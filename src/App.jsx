@@ -62,7 +62,12 @@ function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-slate-50 flex">
+      <div className="min-h-screen bg-[#070412] text-slate-100 flex relative overflow-hidden">
+        {/* Background ambient glowing spheres */}
+        <div className="absolute top-[-10%] left-[20%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-br from-indigo-500/10 to-purple-600/10 blur-[120px] pointer-events-none z-0" />
+        <div className="absolute bottom-[-10%] right-[10%] w-[40vw] h-[40vw] rounded-full bg-gradient-to-br from-fuchsia-500/10 to-pink-500/10 blur-[100px] pointer-events-none z-0" />
+        <div className="absolute top-[40%] left-[-10%] w-[30vw] h-[30vw] rounded-full bg-gradient-to-br from-violet-500/5 to-purple-500/5 blur-[90px] pointer-events-none z-0" />
+
         {/* Sidebar */}
         <Sidebar
           collapsed={collapsed}
@@ -73,11 +78,11 @@ function App() {
 
         {/* Main content */}
         <div
-          className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out min-w-0 ${collapsed ? 'lg:ml-16' : 'lg:ml-64'
+          className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out min-w-0 relative z-10 ${collapsed ? 'lg:ml-20' : 'lg:ml-60'
             }`}
         >
           {/* Page content */}
-          <main className="flex-1 overflow-auto min-w-0">
+          <main className="flex-1 overflow-auto min-w-0 scrollbar-thin">
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/employees" element={<Employees />} />

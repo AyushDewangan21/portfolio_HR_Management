@@ -93,28 +93,34 @@ export default function Dashboard() {
                     name: 'Active',
                     count: active,
                     percentage: total ? Math.round((active / total) * 100) : 0,
-                    color: '#10b981',
-                    bgColor: 'bg-green-100',
-                    badgeColor: 'bg-green-100 text-green-700',
-                    textColor: 'text-green-600'
+                    color: '#06d6a0',
+                    gradStart: '#06d6a0',
+                    gradEnd: '#0ea5e9',
+                    bgColor: 'bg-emerald-100',
+                    badgeColor: 'bg-emerald-100 text-emerald-700',
+                    textColor: 'text-emerald-400'
                 },
                 {
                     name: 'Inactive',
                     count: inactive,
                     percentage: total ? Math.round((inactive / total) * 100) : 0,
-                    color: '#f59e0b',
+                    color: '#fbbf24',
+                    gradStart: '#fbbf24',
+                    gradEnd: '#fb923c',
                     bgColor: 'bg-amber-100',
                     badgeColor: 'bg-amber-100 text-amber-700',
-                    textColor: 'text-amber-600'
+                    textColor: 'text-amber-400'
                 },
                 {
                     name: 'Left',
                     count: left,
                     percentage: total ? Math.round((left / total) * 100) : 0,
-                    color: '#ef4444',
-                    bgColor: 'bg-red-100',
-                    badgeColor: 'bg-red-100 text-red-700',
-                    textColor: 'text-red-600'
+                    color: '#f43f5e',
+                    gradStart: '#f43f5e',
+                    gradEnd: '#c026d3',
+                    bgColor: 'bg-rose-100',
+                    badgeColor: 'bg-rose-100 text-rose-700',
+                    textColor: 'text-rose-400'
                 }
             ]
             setStatusDistribution(statusData)
@@ -148,9 +154,9 @@ export default function Dashboard() {
                 .from('attendance_logs')
                 .select('status, employee_id, store_name, in_time, late_minute')
                 .eq('attendance_date', todayStr)
- 
+
             if (attError) throw attError
- 
+
             const logsMap = new Map()
             attendanceLogs?.forEach(log => {
                 logsMap.set(log.employee_id, log)
@@ -331,286 +337,542 @@ export default function Dashboard() {
         return `conic-gradient(${segments.join(', ')})`
     }
 
-    const StatCard = ({ icon: Icon, title, value, color, bgColor, trend, subtext, onClick }) => (
+    // SVG Donut chart helper
+    const DonutChart = ({ data, total }) => {
+        const size = 220
+        const cx = size / 2
+        const cy = size / 2
+        const outerR = 88
+        const innerR = 56
+        const gap = 3
+
+        let cumulative = 0
+        const segments = data.filter(d => d.count > 0).map(d => {
+            const startAngle = (cumulative / total) * 360
+            const sliceAngle = (d.count / total) * 360 - gap
+            cumulative += (d.count / total) * 360
+            return { ...d, startAngle, sliceAngle }
+        })
+
+        const polarToXY = (angle, r) => {
+            const rad = ((angle - 90) * Math.PI) / 180
+            return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) }
+        }
+
+        const describeArc = (startAngle, sliceAngle) => {
+            if (sliceAngle >= 359.9) {
+                return `M ${cx} ${cy - outerR} A ${outerR} ${outerR} 0 1 1 ${cx - 0.001} ${cy - outerR} Z
+                        M ${cx} ${cy - innerR} A ${innerR} ${innerR} 0 1 0 ${cx - 0.001} ${cy - innerR} Z`
+            }
+            const s = polarToXY(startAngle, outerR)
+            const e = polarToXY(startAngle + sliceAngle, outerR)
+            const is = polarToXY(startAngle, innerR)
+            const ie = polarToXY(startAngle + sliceAngle, innerR)
+            const large = sliceAngle > 180 ? 1 : 0
+            return [
+                `M ${s.x} ${s.y}`,
+                `A ${outerR} ${outerR} 0 ${large} 1 ${e.x} ${e.y}`,
+                `L ${ie.x} ${ie.y}`,
+                `A ${innerR} ${innerR} 0 ${large} 0 ${is.x} ${is.y}`,
+                'Z'
+            ].join(' ')
+        }
+
+        return (
+            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+                <defs>
+                    {data.map(d => (
+                        <radialGradient key={`grad-${d.name}`} id={`grad-${d.name}`} cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stopColor={d.gradStart || d.color} stopOpacity="1" />
+                            <stop offset="100%" stopColor={d.gradEnd || d.color} stopOpacity="0.8" />
+                        </radialGradient>
+                    ))}
+                    <filter id="seg-glow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="4" result="blur" />
+                        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                    </filter>
+                    <filter id="center-glow" x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="8" result="blur" />
+                        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                    </filter>
+                </defs>
+
+                {/* Outer ambient glow ring */}
+                <circle cx={cx} cy={cy} r={outerR + 6} fill="none" stroke="rgba(139,92,246,0.08)" strokeWidth="12" />
+                <circle cx={cx} cy={cy} r={outerR + 1} fill="none" stroke="rgba(139,92,246,0.12)" strokeWidth="2" />
+
+                {/* Track ring */}
+                <circle cx={cx} cy={cy} r={(outerR + innerR) / 2} fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth={outerR - innerR} />
+
+                {segments.length === 0 ? (
+                    <circle cx={cx} cy={cy} r={(outerR + innerR) / 2} fill="none" stroke="rgba(139,92,246,0.1)" strokeWidth={outerR - innerR} />
+                ) : (
+                    segments.map((seg) => (
+                        <path
+                            key={seg.name}
+                            d={describeArc(seg.startAngle, seg.sliceAngle)}
+                            fill={`url(#grad-${seg.name})`}
+                            filter="url(#seg-glow)"
+                            style={{ transition: 'opacity 0.4s' }}
+                            className="hover:opacity-80 cursor-pointer"
+                        />
+                    ))
+                )}
+
+                {/* Center dark disc */}
+                <circle cx={cx} cy={cy} r={innerR - 3} fill="#070412" />
+                <circle cx={cx} cy={cy} r={innerR - 3} fill="rgba(139,92,246,0.06)" />
+
+                {/* Center text */}
+                <text x={cx} y={cy - 10} textAnchor="middle" fill="white" fontSize="28" fontWeight="900" fontFamily="system-ui, sans-serif">{total}</text>
+                <text x={cx} y={cy + 8} textAnchor="middle" fill="rgba(167,139,250,0.6)" fontSize="8" fontFamily="system-ui" letterSpacing="3" fontWeight="600">EMPLOYEES</text>
+            </svg>
+        )
+    }
+
+    const StatCard = ({ icon: Icon, title, value, accentColor, glowClass, subtext, onClick, delay = '' }) => (
         <div
             onClick={onClick}
-            className={`bg-white border border-gray-200 p-4 hover:shadow-md transition-all hover:-translate-y-0.5 ${onClick ? 'cursor-pointer hover:bg-slate-50' : ''}`}
+            className={`relative glass-card rounded-2xl p-5 border border-white/8 ${delay} group ${
+                onClick ? 'cursor-pointer' : ''
+            } overflow-hidden transition-all duration-300`}
+            style={{
+                background: `linear-gradient(145deg, rgba(15,10,40,0.9) 0%, rgba(13,9,36,0.6) 100%)`,
+                boxShadow: `0 0 0 1px ${accentColor}22, 0 4px 24px rgba(0,0,0,0.5)`
+            }}
         >
-            <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                    <p className="text-sm text-gray-500 font-medium">{title}</p>
-                    <h3 className="text-3xl font-bold text-gray-900">{value}</h3>
-                    {trend && <p className="text-xs text-green-600">{trend}</p>}
-                    {subtext && <p className="text-xs text-gray-400">{subtext}</p>}
+            {/* Ambient glow blob */}
+            <div
+                className="absolute -top-4 -right-4 w-20 h-20 rounded-full blur-2xl pointer-events-none"
+                style={{ background: accentColor, opacity: 0.18 }}
+            />
+            {/* Top accent bar */}
+            <div
+                className="absolute top-0 left-0 right-0 h-[2px] rounded-t-2xl"
+                style={{ background: `linear-gradient(90deg, ${accentColor}, transparent)` }}
+            />
+
+            <div className="flex items-start justify-between mb-4">
+                <div
+                    className="p-2.5 rounded-xl"
+                    style={{
+                        background: accentColor + '18',
+                        border: `1px solid ${accentColor}30`,
+                        color: accentColor,
+                        boxShadow: `0 0 12px ${accentColor}25`
+                    }}
+                >
+                    <Icon size={20} />
                 </div>
-                <div className={`p-3  ${bgColor}`}>
-                    <Icon size={24} className={color} />
-                </div>
+                {onClick && (
+                    <span
+                        className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full group-hover:opacity-100 opacity-60 transition-opacity"
+                        style={{ background: accentColor + '15', color: accentColor, border: `1px solid ${accentColor}25` }}
+                    >
+                        View
+                    </span>
+                )}
             </div>
+            <div>
+                <h3
+                    className="text-4xl font-black tracking-tight mb-1"
+                    style={{ color: '#ffffff', fontVariantNumeric: 'tabular-nums', textShadow: `0 0 20px ${accentColor}40` }}
+                >
+                    {value}
+                </h3>
+                <p className="text-[11px] font-bold uppercase tracking-widest mb-2" style={{ color: accentColor }}>
+                    {title}
+                </p>
+                {subtext && (
+                    <p className="text-[11px] font-medium leading-relaxed" style={{ color: '#cbd5e1' }}>{subtext}</p>
+                )}
+            </div>
+            {/* Hover bottom glow line */}
+            <div
+                className="absolute bottom-0 left-0 h-[2px] w-0 group-hover:w-full transition-all duration-500 rounded-b-2xl"
+                style={{ background: `linear-gradient(90deg, ${accentColor}, transparent)` }}
+            />
         </div>
     )
 
     return (
-        <div className="p-10 pt-5">
+        <div className="px-8 py-6 mesh-surface min-h-screen">
             {/* Header */}
-            <div className="flex justify-between items-center mb-6">
-                <div>
-                    <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                        <PieChart size={28} />
-                        Dashboard
-                    </h1>
-                    <p className="text-gray-500 text-sm mt-1">
-                        Overview of employee statistics and today's attendance
-                    </p>
+            <div className="flex justify-between items-center mb-8">
+                <div className="animate-fade-in-up">
+                    <div className="flex items-center gap-3 mb-1">
+                        <div className="p-2 rounded-xl glow-icon-violet">
+                            <PieChart size={18} />
+                        </div>
+                        <h1 className="text-2xl font-black glow-text tracking-tight">Dashboard</h1>
+                    </div>
+                    <p className="text-xs font-semibold ml-11 tracking-wide" style={{ color: '#cbd5e1' }}>Live HR intelligence — updated in real time</p>
                 </div>
-                <div className="text-right">
-                    <p className="text-sm text-gray-500">
-                        {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })}
+                <div className="text-right animate-fade-in-up stagger-2 flex flex-col items-end gap-2">
+                    <p className="text-xs font-bold px-3 py-1.5 glass-card rounded-lg border-violet-500/20" style={{ color: '#e2e8f0' }}>
+                        📅 {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })}
                     </p>
                     <button
                         onClick={refreshAttendance}
-                        className="mt-1 text-xs text-indigo-600 hover:text-indigo-800 font-medium"
+                        className="text-xs btn-secondary px-3 py-1.5 rounded-lg cursor-pointer font-semibold flex items-center gap-1.5"
                     >
-                        Refresh Data
+                        <span className="text-sm">↻</span> Refresh
                     </button>
                 </div>
             </div>
 
             {/* Loading State */}
             {loading ? (
-                <div className="flex justify-center py-12">
-                    <div className="flex items-center gap-2 text-gray-500">
-                        <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                        Loading dashboard data...
+                <div className="flex justify-center items-center py-24">
+                    <div className="flex flex-col items-center gap-4">
+                        <div className="w-12 h-12 rounded-full border-2 border-violet-500/20 border-t-violet-500 animate-spin" />
+                        <p className="text-slate-500 text-sm">Loading dashboard data...</p>
                     </div>
                 </div>
             ) : (
                 <>
-                    {/* Today's Attendance Stats Cards */}
-                    <div className="mb-6">
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {/* Today's Attendance — 4 stat cards */}
+                    <div className="mb-7">
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="live-dot" />
+                            <span className="text-[11px] font-black uppercase tracking-widest text-violet-300">Today's Attendance</span>
+                            <div className="flex-1 h-px bg-gradient-to-r from-violet-500/30 to-transparent" />
+                            <span className="text-[11px] font-bold font-mono" style={{ color: '#cbd5e1' }}>
+                                {new Date().toLocaleDateString('en-IN', { weekday: 'long' })}
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                             <StatCard
                                 icon={UserCheck}
                                 title="Present"
                                 value={todayAttendance.present}
-                                color="text-green-600"
-                                bgColor="bg-green-50"
-                                subtext={`${presentEmployeesList.length} on-time, ${lateEmployeesList.length} late`}
+                                accentColor="#06d6a0"
+                                glowClass="glow-icon-green"
+                                subtext={`${presentEmployeesList.length} on-time · ${lateEmployeesList.length} late arrivals`}
                                 onClick={() => handleCardClick('Present')}
+                                delay="stagger-1"
                             />
                             <StatCard
                                 icon={Clock}
                                 title="Late Arrivals"
                                 value={todayAttendance.late}
-                                color="text-orange-600"
-                                bgColor="bg-orange-50"
+                                accentColor="#fb923c"
+                                glowClass="glow-icon-orange"
                                 subtext="Clocked in after 10:10 AM"
                                 onClick={() => handleCardClick('Late')}
+                                delay="stagger-2"
                             />
                             <StatCard
                                 icon={UserX}
                                 title="Absent"
                                 value={todayAttendance.absent}
-                                color="text-red-600"
-                                bgColor="bg-red-50"
-                                subtext="No attendance log today"
+                                accentColor="#f43f5e"
+                                glowClass="glow-icon-red"
+                                subtext="No attendance log for today"
                                 onClick={() => handleCardClick('Absent')}
+                                delay="stagger-3"
                             />
                             <StatCard
                                 icon={AlertCircle}
                                 title="Half Day"
                                 value={todayAttendance.halfDay}
-                                color="text-yellow-600"
-                                bgColor="bg-yellow-50"
-                                subtext="Marked on half day status"
+                                accentColor="#fbbf24"
+                                glowClass="glow-icon-yellow"
+                                subtext="Marked on half-day status"
                                 onClick={() => handleCardClick('Half Day')}
+                                delay="stagger-4"
                             />
                         </div>
                     </div>
 
-                    {/* Charts and Activity Section */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-                        {/* Employee Status Distribution - Pie Chart */}
-                        <div className="lg:col-span-2 bg-white  border border-gray-200 p-6">
+                    {/* Donut Chart + Recent Joiners */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-7">
+                        {/* Donut Chart Card */}
+                        <div className="lg:col-span-2 glass-card rounded-2xl p-6 border-violet-500/20 animate-fade-in-up stagger-1">
                             <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-lg font-semibold text-gray-900">Employee Status Distribution</h2>
-                                <PieChart size={20} className="text-gray-400" />
+                                <div className="flex items-center gap-2.5">
+                                    <div className="p-1.5 rounded-lg glow-icon-violet">
+                                        <PieChart size={15} />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: '#ffffff' }}>Workforce Status</h2>
+                                        <p className="text-[11px] font-medium" style={{ color: '#cbd5e1' }}>Employee distribution overview</p>
+                                    </div>
+                                </div>
+                                <div className="flex gap-2">
+                                    {statusDistribution.map(s => (
+                                        <span
+                                            key={s.name}
+                                            className="text-[10px] px-2.5 py-1 rounded-full font-bold"
+                                            style={{
+                                                background: s.color + '18',
+                                                color: s.color,
+                                                border: `1px solid ${s.color}35`,
+                                                textShadow: `0 0 8px ${s.color}80`
+                                            }}
+                                        >
+                                            {s.name}
+                                        </span>
+                                    ))}
+                                </div>
                             </div>
 
                             {totalEmployee > 0 ? (
                                 <div className="flex flex-col lg:flex-row items-center gap-8">
-                                    {/* Pie Chart */}
-                                    <div className="relative w-48 h-48">
-                                        <div
-                                            className="w-full h-full rounded-full shadow-sm transition-all duration-500"
-                                            style={{ background: getPieChartGradient() }}
-                                        />
-                                        <div className="absolute inset-0 flex items-center justify-center">
-                                            <div className="text-center">
-                                                <p className="text-2xl font-bold text-gray-900">{totalEmployee}</p>
-                                                <p className="text-xs text-gray-500">Total</p>
-                                            </div>
-                                        </div>
+                                    {/* SVG Donut */}
+                                    <div className="relative shrink-0 flex items-center justify-center">
+                                        <DonutChart data={statusDistribution} total={totalEmployee} />
                                     </div>
 
-                                    {/* Legend */}
-                                    <div className="flex-1 space-y-3">
+                                    {/* Legend with progress bars */}
+                                    <div className="flex-1 space-y-5 w-full">
                                         {statusDistribution.map((status) => (
-                                            <div key={status.name} className="flex items-center justify-between p-3  hover:bg-gray-50 transition-colors">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`w-3 h-3 rounded-full ${status.bgColor.replace('100', '500')}`} />
-                                                    <span className="text-sm font-medium text-gray-700">{status.name}</span>
+                                            <div key={status.name}>
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <div
+                                                            className="w-2.5 h-2.5 rounded-full"
+                                                            style={{
+                                                                background: `linear-gradient(135deg, ${status.gradStart || status.color}, ${status.gradEnd || status.color})`,
+                                                                boxShadow: `0 0 10px ${status.color}99`
+                                                            }}
+                                                        />
+                                                        <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#f1f5f9' }}>{status.name}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-3">
+                                                        <span
+                                                            className="text-xl font-black"
+                                                            style={{ color: status.color, fontVariantNumeric: 'tabular-nums', textShadow: `0 0 15px ${status.color}60` }}
+                                                        >
+                                                            {status.count}
+                                                        </span>
+                                                        <span
+                                                            className="text-[11px] font-bold px-2 py-0.5 rounded-full"
+                                                            style={{ background: status.color + '18', color: status.color, border: `1px solid ${status.color}30` }}
+                                                        >
+                                                            {status.percentage}%
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                                <div className="text-right">
-                                                    <span className="text-sm font-semibold text-gray-900">{status.count}</span>
-                                                    <span className="text-xs text-gray-500 ml-1">({status.percentage}%)</span>
+                                                <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.05)' }}>
+                                                    <div
+                                                        className="h-full rounded-full transition-all duration-1000"
+                                                        style={{
+                                                            width: `${status.percentage}%`,
+                                                            background: `linear-gradient(90deg, ${status.gradStart || status.color}, ${status.gradEnd || status.color})`,
+                                                            boxShadow: `0 0 10px ${status.color}80`
+                                                        }}
+                                                    />
                                                 </div>
                                             </div>
                                         ))}
+
+                                        {/* Mini stat strip */}
+                                        <div className="mt-4 pt-4 border-t border-violet-500/10 grid grid-cols-3 gap-3">
+                                            {[
+                                                { label: 'Active Rate', value: `${totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}%`, color: '#06d6a0' },
+                                                { label: 'Inactive', value: `${totalEmployee ? Math.round((inactiveEmployee / totalEmployee) * 100) : 0}%`, color: '#fbbf24' },
+                                                { label: 'Retention', value: `${totalEmployee ? Math.round(((totalEmployee - leftEmployee) / totalEmployee) * 100) : 0}%`, color: '#818cf8' },
+                                            ].map(item => (
+                                                <div
+                                                    key={item.label}
+                                                    className="rounded-xl p-3 text-center"
+                                                    style={{
+                                                        background: item.color + '0d',
+                                                        border: `1px solid ${item.color}20`
+                                                    }}
+                                                >
+                                                    <p className="text-[10px] uppercase tracking-widest mb-1.5 font-bold" style={{ color: '#cbd5e1' }}>{item.label}</p>
+                                                    <p className="text-xl font-black" style={{ color: item.color, textShadow: `0 0 12px ${item.color}60` }}>{item.value}</p>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
                             ) : (
-                                <div className="text-center py-8">
-                                    <p className="text-gray-400">No employee data available</p>
+                                <div className="flex flex-col items-center justify-center py-16">
+                                    <div className="w-16 h-16 rounded-full glow-icon-violet flex items-center justify-center mb-4">
+                                        <PieChart size={28} className="text-violet-400" />
+                                    </div>
+                                    <p className="text-slate-400 font-medium">No employee data available</p>
+                                    <p className="text-slate-600 text-xs mt-1">Add employees to see distribution</p>
                                 </div>
                             )}
-
-                            {/* Quick Stats */}
-                            <div className="mt-6 pt-6 border-t border-gray-200 grid grid-cols-3 gap-4">
-                                <div className="text-center">
-                                    <p className="text-xs text-gray-500 mb-1">Active Rate</p>
-                                    <p className="text-xl font-bold text-green-600">
-                                        {totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}%
-                                    </p>
-                                </div>
-                                <div className="text-center">
-                                    <p className="text-xs text-gray-500 mb-1">Inactive Rate</p>
-                                    <p className="text-xl font-bold text-amber-600">
-                                        {totalEmployee ? Math.round((inactiveEmployee / totalEmployee) * 100) : 0}%
-                                    </p>
-                                </div>
-                                <div className="text-center">
-                                    <p className="text-xs text-gray-500 mb-1">Retention Rate</p>
-                                    <p className="text-xl font-bold text-blue-600">
-                                        {totalEmployee ? Math.round(((totalEmployee - leftEmployee) / totalEmployee) * 100) : 0}%
-                                    </p>
-                                </div>
-                            </div>
                         </div>
 
-                        {/* Recent Activities */}
-                        <div className="bg-white  border border-gray-200 p-6">
-                            <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-lg font-semibold text-gray-900">Recent Activities</h2>
-                                <Calendar size={20} className="text-gray-400" />
+                        {/* Recent Joiners */}
+                        <div className="glass-card rounded-2xl p-5 border-violet-500/20 animate-fade-in-up stagger-2 flex flex-col">
+                            <div className="flex items-center justify-between mb-5">
+                                <div className="flex items-center gap-2">
+                                    <div className="p-1.5 rounded-lg glow-icon-violet">
+                                        <Calendar size={15} />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-sm font-black text-white uppercase tracking-wider">Recent Joiners</h2>
+                                        <p className="text-[10px] text-slate-500">Latest 5 employees</p>
+                                    </div>
+                                </div>
+                                <span className="text-[10px] px-2 py-1 rounded-full bg-violet-500/10 text-violet-400 border border-violet-500/20 font-semibold">
+                                    {recentEmployees.length} shown
+                                </span>
                             </div>
-                            <div className="space-y-4">
+                            <div className="space-y-2.5 flex-1">
                                 {recentEmployees.length > 0 ? (
-                                    recentEmployees.map((emp) => (
-                                        <div key={emp.id} className="flex items-start gap-3 pb-3 border-b border-gray-100 last:border-0">
-                                            <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-sm font-bold shrink-0">
+                                    recentEmployees.map((emp, i) => (
+                                        <div
+                                            key={emp.id}
+                                            className="flex items-center gap-3 p-2.5 rounded-xl bg-white/3 border border-white/5 hover:border-violet-500/25 hover:bg-violet-500/5 transition-all group"
+                                            style={{ animationDelay: `${i * 0.07}s` }}
+                                        >
+                                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shrink-0 avatar-ring group-hover:scale-105 transition-transform">
                                                 {emp.name_as_per_aadhar?.charAt(0) || '?'}
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium text-gray-900">{emp.name_as_per_aadhar}</p>
-                                                <p className="text-xs text-gray-500">{emp.designation || 'Employee'} joined</p>
+                                                <p className="text-xs font-black truncate" style={{ color: '#ffffff' }}>{emp.name_as_per_aadhar}</p>
+                                                <p className="text-[10px] font-semibold truncate" style={{ color: '#cbd5e1' }}>{emp.designation || 'Employee'}</p>
                                             </div>
-                                            <div className="text-right">
-                                                <p className="text-xs text-gray-400">{formatDate(emp.date_of_joining)}</p>
-                                                <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${emp.status === 'Active' ? 'bg-green-100 text-green-700' :
-                                                    emp.status === 'Inactive' ? 'bg-amber-100 text-amber-700' :
-                                                        'bg-red-100 text-red-700'
-                                                    }`}>
-                                                    {emp.status}
-                                                </span>
-                                            </div>
+                                            <span className={`badge-chip shrink-0 ${
+                                                emp.status === 'Active' ? 'badge-active' :
+                                                emp.status === 'Inactive' ? 'badge-inactive' : 'badge-left'
+                                            }`}>
+                                                {emp.status}
+                                            </span>
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="text-center py-8">
-                                        <p className="text-gray-400">No recent activities</p>
+                                    <div className="flex flex-col items-center justify-center py-8 text-slate-500">
+                                        <Calendar size={24} className="mb-2 text-slate-600" />
+                                        <p className="text-sm">No recent joiners</p>
                                     </div>
                                 )}
                             </div>
                         </div>
                     </div>
 
-                    {/* Bottom Stats Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="bg-gradient-to-br from-blue-500 to-blue-600  shadow-lg p-6 text-white">
-                            <div className="flex items-center justify-between mb-4">
-                                <TrendingUp size={28} />
-                                <span className="text-xs bg-white/20 px-2 py-1 rounded-full">This Year</span>
-                            </div>
-                            <p className="text-3xl font-bold">{totalEmployee}</p>
-                            <p className="text-sm opacity-90 mt-1">Total Employees</p>
-                            <div className="mt-4 pt-4 border-t border-white/20">
-                                <p className="text-xs opacity-75">+{activeEmployee} active employees</p>
-                            </div>
-                        </div>
+                    {/* Workforce Summary — bottom cards */}
+                    <div className="flex items-center gap-3 mb-4">
+                        <span className="text-[11px] font-black uppercase tracking-widest text-violet-300">Workforce Summary</span>
+                        <div className="flex-1 h-px bg-gradient-to-r from-violet-500/30 to-transparent" />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-6">
+                        {[
+                            {
+                                icon: TrendingUp,
+                                label: 'Total Employees',
+                                value: totalEmployee,
+                                note: `${activeEmployee} currently active`,
+                                tag: 'This Year',
+                                color: '#818cf8',
+                                grad: 'linear-gradient(135deg, #818cf8, #6366f1)',
+                            },
+                            {
+                                icon: Award,
+                                label: 'Active Employees',
+                                value: activeEmployee,
+                                note: `${totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}% of total workforce`,
+                                tag: 'Current',
+                                color: '#06d6a0',
+                                grad: 'linear-gradient(135deg, #06d6a0, #0ea5e9)',
+                            },
+                            {
+                                icon: UserX,
+                                label: 'Absent Today',
+                                value: todayAttendance.absent,
+                                note: `${Math.round((todayAttendance.absent / (activeEmployee || 1)) * 100)}% of active workforce`,
+                                tag: 'Today',
+                                color: '#f43f5e',
+                                grad: 'linear-gradient(135deg, #f43f5e, #c026d3)',
+                            },
+                        ].map((item, i) => (
+                            <div
+                                key={item.label}
+                                className="relative rounded-2xl p-5 overflow-hidden group transition-all duration-300"
+                                style={{
+                                    background: 'linear-gradient(145deg, rgba(15,10,40,0.95) 0%, rgba(13,9,36,0.7) 100%)',
+                                    border: `1px solid ${item.color}25`,
+                                    boxShadow: `0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)`
+                                }}
+                            >
+                                {/* Ambient blob */}
+                                <div
+                                    className="absolute -bottom-6 -right-6 w-28 h-28 rounded-full blur-3xl pointer-events-none"
+                                    style={{ background: item.color, opacity: 0.12 }}
+                                />
+                                {/* Top gradient bar */}
+                                <div
+                                    className="absolute top-0 left-0 right-0 h-[2px] rounded-t-2xl"
+                                    style={{ background: item.grad }}
+                                />
 
-                        <div className="bg-gradient-to-br from-green-500 to-green-600  shadow-lg p-6 text-white">
-                            <div className="flex items-center justify-between mb-4">
-                                <Award size={28} />
-                                <span className="text-xs bg-white/20 px-2 py-1 rounded-full">Current</span>
-                            </div>
-                            <p className="text-3xl font-bold">{activeEmployee}</p>
-                            <p className="text-sm opacity-90 mt-1">Active Employees</p>
-                            <div className="mt-4 pt-4 border-t border-white/20">
-                                <p className="text-xs opacity-75">{totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}% of total workforce</p>
-                            </div>
-                        </div>
-
-                        <div className="bg-gradient-to-br from-red-500 to-red-600  shadow-lg p-6 text-white">
-                            <div className="flex items-center justify-between mb-4">
-                                <UserX size={28} />
-                                <span className="text-xs bg-white/20 px-2 py-1 rounded-full">Today</span>
-                            </div>
-                            <p className="text-3xl font-bold">{todayAttendance.absent}</p>
-                            <p className="text-sm opacity-90 mt-1">Absent Today</p>
-                            <div className="mt-4 pt-4 border-t border-white/20">
-                                <p className="text-xs opacity-75">
-                                    {(() => {
-                                        const totalActive = activeEmployee || 1;
-                                        return `${Math.round((todayAttendance.absent / totalActive) * 100)}% of active employees`
-                                    })()}
+                                <div className="flex items-start justify-between mb-5">
+                                    <div
+                                        className="p-2.5 rounded-xl"
+                                        style={{
+                                            background: item.color + '18',
+                                            border: `1px solid ${item.color}30`,
+                                            color: item.color,
+                                            boxShadow: `0 0 12px ${item.color}25`
+                                        }}
+                                    >
+                                        <item.icon size={20} />
+                                    </div>
+                                    <span
+                                        className="text-[10px] font-bold px-2.5 py-1 rounded-full"
+                                        style={{ background: item.color + '18', color: item.color, border: `1px solid ${item.color}30` }}
+                                    >
+                                        {item.tag}
+                                    </span>
+                                </div>
+                                <p
+                                    className="text-5xl font-black mb-1"
+                                    style={{ color: '#fff', fontVariantNumeric: 'tabular-nums', textShadow: `0 0 25px ${item.color}50` }}
+                                >
+                                    {item.value}
                                 </p>
+                                <p className="text-[11px] font-black uppercase tracking-widest mb-3" style={{ background: item.grad, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                                    {item.label}
+                                </p>
+                                <div className="pt-3 border-t" style={{ borderColor: item.color + '18' }}>
+                                    <p className="text-[11px] font-semibold" style={{ color: '#cbd5e1' }}>{item.note}</p>
+                                </div>
                             </div>
-                        </div>
+                        ))}
                     </div>
                 </>
             )}
 
             {/* Detailed Employees Modal */}
             {detailModal.isOpen && (
-                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setDetailModal({ ...detailModal, isOpen: false })}>
-                    <div className="bg-white max-w-4xl w-full max-h-[80vh] shadow-2xl overflow-hidden border border-slate-100 flex flex-col" onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setDetailModal({ ...detailModal, isOpen: false })}>
+                    <div className="glass-card max-w-4xl w-full max-h-[80vh] shadow-2xl rounded-2xl overflow-hidden border border-violet-500/20 flex flex-col"
+                        style={{ background: 'linear-gradient(180deg, #0a0620 0%, #070412 100%)' }}
+                        onClick={e => e.stopPropagation()}
+                    >
                         {/* Modal Header */}
-                        <div className="flex justify-between items-center p-5 border-b bg-gray-50">
+                        <div className="flex justify-between items-center p-5 border-b border-violet-500/15" style={{ background: 'rgba(10,6,32,0.8)' }}>
                             <div>
-                                <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                <h3 className="text-lg font-black text-white flex items-center gap-2">
                                     {(() => {
                                         switch (detailModal.type) {
-                                            case 'Present': return <UserCheck size={20} className="text-green-600" />;
-                                            case 'Late': return <Clock size={20} className="text-orange-600" />;
-                                            case 'Absent': return <UserX size={20} className="text-red-600" />;
-                                            case 'Half Day': return <AlertCircle size={20} className="text-yellow-600" />;
-                                            default: return <UserCheck size={20} className="text-indigo-600" />;
+                                            case 'Present': return <UserCheck size={20} className="text-emerald-400" />;
+                                            case 'Late': return <Clock size={20} className="text-orange-400" />;
+                                            case 'Absent': return <UserX size={20} className="text-rose-400" />;
+                                            case 'Half Day': return <AlertCircle size={20} className="text-yellow-400" />;
+                                            default: return <UserCheck size={20} className="text-violet-400" />;
                                         }
                                     })()}
                                     {detailModal.title}
-                                    <span className="text-sm font-normal text-gray-500 ml-2">
+                                    <span className="text-xs font-semibold text-slate-400 ml-2 font-mono">
                                         ({detailModal.employees.length} employees)
                                     </span>
                                 </h3>
-                                <p className="text-xs text-gray-500 mt-1">
+                                <p className="text-xs text-slate-400 mt-1">
                                     {detailModal.subtitle}
                                 </p>
                             </div>
                             <button
                                 onClick={() => setDetailModal({ ...detailModal, isOpen: false })}
-                                className="p-2 hover:bg-gray-200 text-gray-400 hover:text-gray-600 rounded transition-colors"
+                                className="p-2 hover:bg-white/10 text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -622,56 +884,48 @@ export default function Dashboard() {
                         <div className="p-5 overflow-y-auto max-h-[60vh] flex-1">
                             {detailModal.employees.length === 0 ? (
                                 <div className="text-center py-12">
-                                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                        <Users size={32} className="text-gray-400" />
+                                    <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/10">
+                                        <Users size={32} className="text-slate-500" />
                                     </div>
-                                    <p className="text-lg font-semibold text-gray-700">No employees to show</p>
-                                    <p className="text-sm text-gray-400">There are no records matching this category today.</p>
+                                    <p className="text-base font-bold text-slate-300">No employees to show</p>
+                                    <p className="text-xs text-slate-500 mt-1">There are no records matching this category today.</p>
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm">
-                                        <thead className="bg-gray-50 border-b border-gray-200">
-                                            <tr>
-                                                <th className="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">#</th>
-                                                <th className="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">Employee ID</th>
-                                                <th className="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">Employee Name</th>
-                                                <th className="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">Designation</th>
-                                                <th className="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">Store</th>
-                                                <th className="text-left px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">Attendance Details</th>
+                                <div className="overflow-x-auto rounded-xl border border-white/5">
+                                    <table className="w-full text-xs">
+                                        <thead>
+                                            <tr className="border-b border-white/10" style={{ background: 'rgba(15,10,40,0.95)' }}>
+                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">#</th>
+                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Employee ID</th>
+                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Employee Name</th>
+                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Designation</th>
+                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Store</th>
+                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Attendance Details</th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-gray-100">
+                                        <tbody className="divide-y divide-white/5">
                                             {detailModal.employees.map((emp, index) => (
                                                 <tr
                                                     key={emp.employee_id}
-                                                    className={(() => {
-                                                        switch (detailModal.type) {
-                                                            case 'Present': return 'hover:bg-green-50 transition-colors';
-                                                            case 'Late': return 'hover:bg-orange-50 transition-colors';
-                                                            case 'Absent': return 'hover:bg-red-50 transition-colors';
-                                                            case 'Half Day': return 'hover:bg-yellow-50 transition-colors';
-                                                            default: return 'hover:bg-slate-50 transition-colors';
-                                                        }
-                                                    })()}
+                                                    className="hover:bg-violet-500/10 transition-colors border-b border-white/5"
                                                 >
-                                                    <td className="px-4 py-3 text-gray-500 text-xs">{index + 1}</td>
-                                                    <td className="px-4 py-3 font-mono text-xs font-medium text-gray-900">{emp.employee_id}</td>
-                                                    <td className="px-4 py-3 font-medium text-gray-900">{emp.name_as_per_aadhar}</td>
-                                                    <td className="px-4 py-3 text-gray-600">{emp.designation || '-'}</td>
-                                                    <td className="px-4 py-3 text-gray-600">{emp.joining_place || '-'}</td>
+                                                    <td className="px-4 py-3 text-slate-500 font-mono text-[10px]">{index + 1}</td>
+                                                    <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-300">{emp.employee_id}</td>
+                                                    <td className="px-4 py-3 font-bold" style={{ color: '#ffffff' }}>{emp.name_as_per_aadhar}</td>
+                                                    <td className="px-4 py-3 text-slate-400">{emp.designation || '-'}</td>
+                                                    <td className="px-4 py-3 text-slate-400">{emp.joining_place || '-'}</td>
                                                     <td className="px-4 py-3">
                                                         {(() => {
                                                             const currentStatus = emp.status || detailModal.type;
                                                             if (currentStatus === 'Late') {
                                                                 return (
                                                                     <div className="flex flex-col">
-                                                                        <span className="text-xs text-orange-600 font-semibold flex items-center gap-1">
+                                                                        <span className="text-xs text-orange-300 font-bold flex items-center gap-1">
                                                                             <Clock size={12} />
                                                                             Late ({emp.late_minute || 0} mins)
                                                                         </span>
                                                                         {emp.in_time && (
-                                                                            <span className="text-[10px] text-gray-500 font-mono">
+                                                                            <span className="text-[10px] text-slate-500 font-mono">
                                                                                 In: {formatTimeIST(emp.in_time)}
                                                                             </span>
                                                                         )}
@@ -680,12 +934,12 @@ export default function Dashboard() {
                                                             } else if (currentStatus === 'Present') {
                                                                 return (
                                                                     <div className="flex flex-col">
-                                                                        <span className="text-xs text-green-600 font-semibold flex items-center gap-1">
+                                                                        <span className="text-xs text-emerald-300 font-bold flex items-center gap-1">
                                                                             <UserCheck size={12} />
                                                                             Present
                                                                         </span>
                                                                         {emp.in_time && (
-                                                                            <span className="text-[10px] text-gray-500 font-mono">
+                                                                            <span className="text-[10px] text-slate-500 font-mono">
                                                                                 In: {formatTimeIST(emp.in_time)}
                                                                             </span>
                                                                         )}
@@ -693,14 +947,14 @@ export default function Dashboard() {
                                                                 );
                                                             } else if (currentStatus === 'Half Day') {
                                                                 return (
-                                                                    <span className="text-xs text-yellow-600 font-semibold flex items-center gap-1">
+                                                                    <span className="text-xs text-yellow-300 font-bold flex items-center gap-1">
                                                                         <AlertCircle size={12} />
                                                                         Half Day
                                                                     </span>
                                                                 );
                                                             } else {
                                                                 return (
-                                                                    <span className="text-xs text-red-600 font-semibold flex items-center gap-1">
+                                                                    <span className="text-xs text-rose-300 font-bold flex items-center gap-1">
                                                                         <UserX size={12} />
                                                                         Absent
                                                                     </span>
@@ -717,13 +971,10 @@ export default function Dashboard() {
                         </div>
 
                         {/* Modal Footer */}
-                        <div className="flex justify-between items-center p-4 border-t bg-gray-50">
-                            <p className="text-xs text-gray-500">
-                                Total active employees: {activeEmployee}
-                            </p>
+                        <div className="p-4 border-t border-violet-500/15 flex justify-end" style={{ background: 'rgba(10,6,32,0.8)' }}>
                             <button
                                 onClick={() => setDetailModal({ ...detailModal, isOpen: false })}
-                                className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md text-sm font-medium transition-colors"
+                                className="px-4 py-2 btn-secondary rounded-xl text-xs font-bold text-slate-200 cursor-pointer"
                             >
                                 Close
                             </button>

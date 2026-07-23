@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Users, UserPlus, Search, Eye, Edit, Trash2, X, Save, XCircle, Sparkles, Filter, Upload, Image, File, User, CreditCard, BookOpen, FileText, ExternalLink, ChevronLeft } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Users, UserPlus, Search, Eye, Edit, Trash2, X, Save, XCircle, Sparkles, Filter, Upload, Image, File, User, CreditCard, BookOpen, FileText, ExternalLink, ChevronLeft, ChevronDown, Building2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import JoiningCompany from './JoiningCompany'
 
 // Storage bucket name
 const STORAGE_BUCKET = 'employee_documents'
 
 export default function EmployeeManagement() {
+  const navigate = useNavigate()
+  const [showJoiningShopModal, setShowJoiningShopModal] = useState(false)
   const [employees, setEmployees] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -485,12 +489,12 @@ export default function EmployeeManagement() {
         payment_mode: formData.payment_mode,
         beneficiary_name: formData.beneficiary_name || null,
         status: formData.status || 'Active',
-        aadhar_front_image: uploadedUrls.aadharFront || null,
-        aadhar_back_image: uploadedUrls.aadharBack || null,
-        candidate_photo: uploadedUrls.candidatePhoto || null,
-        pan_card_image: uploadedUrls.panCard || null,
-        bank_passbook_image: uploadedUrls.bankPassbook || null,
-        resume_url: uploadedUrls.resume || null
+        aadhar_front_image: uploadedUrls.aadharFront || '',
+        aadhar_back_image: uploadedUrls.aadharBack || '',
+        candidate_photo: uploadedUrls.candidatePhoto || '',
+        pan_card_image: uploadedUrls.panCard || '',
+        bank_passbook_image: uploadedUrls.bankPassbook || '',
+        resume_url: uploadedUrls.resume || ''
       }
 
       const { data: newEmployee, error: insertError } = await supabase
@@ -1055,18 +1059,21 @@ export default function EmployeeManagement() {
   }
 
   return (
-    <div className="p-10 pt-5 pb-0">
+    <div className="p-6 space-y-4">
       {/* Header */}
-      <div className="flex justify-between items-center mb-2">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Users size={22} />
-            Employees
+          <h1 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
+            <div className="p-2 rounded-xl glow-icon-violet">
+              <Users size={18} className="text-violet-400" />
+            </div>
+            Employees Directory
           </h1>
+          <p className="text-slate-400 text-xs mt-0.5 ml-10">Manage employee profiles, onboarding records, and shop assignments</p>
         </div>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-2 px-3 py-2 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer text-xs font-semibold rounded shadow-sm">
-            <Upload size={14} />
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-1.5 px-3 py-1.5 glass-card text-slate-300 hover:text-white transition-all cursor-pointer text-xs font-bold rounded-xl border border-white/10">
+            <Upload size={13} className="text-violet-400" />
             Import CSV
             <input
               type="file"
@@ -1077,17 +1084,24 @@ export default function EmployeeManagement() {
           </label>
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-2 px-3 py-2 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors text-xs font-semibold rounded shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-1.5 glass-card text-slate-300 hover:text-white transition-all text-xs font-bold rounded-xl border border-white/10 cursor-pointer"
           >
-            <ExternalLink size={14} />
+            <ExternalLink size={13} className="text-sky-400" />
             Export CSV
+          </button>
+          <button
+            onClick={() => setShowJoiningShopModal(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 glass-card text-slate-300 hover:text-white transition-all text-xs font-bold rounded-xl border border-white/10 cursor-pointer"
+          >
+            <Building2 size={13} className="text-amber-400" />
+            Joining Shop
           </button>
           <button
             onClick={() => {
               resetForm()
               setShowForm(true)
             }}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700 transition-colors text-xs font-semibold rounded shadow-sm"
+            className="flex items-center gap-1.5 px-4 py-1.5 btn-primary text-white font-bold text-xs rounded-xl shadow-lg cursor-pointer"
           >
             <UserPlus size={14} />
             New Employee
@@ -1096,66 +1110,56 @@ export default function EmployeeManagement() {
       </div>
 
       {/* Filter and Search Section */}
-      <div className="flex gap-4 mb-4 items-center flex-wrap">
-        <div className="relative flex-1 max-w-sm">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+      <div className="flex gap-4 items-center flex-wrap">
+        <div className="relative flex-1 max-w-md">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             type="text"
             placeholder="Search by name, ID, designation, mobile or shop..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 border border-gray-200 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="w-full pl-9 pr-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs text-white placeholder-slate-500 transition-colors"
           />
         </div>
 
-        <div className="relative w-56" ref={shopDropdownRef}>
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="All Shops"
-              value={isShopDropdownOpen ? shopSearchInput : (shopFilter || '')}
-              onChange={(e) => {
-                setShopSearchInput(e.target.value)
-                setIsShopDropdownOpen(true)
-                if (!e.target.value) {
-                  setShopFilter('')
-                }
-              }}
-              onFocus={() => {
-                setShopSearchInput(shopFilter)
-                setIsShopDropdownOpen(true)
-              }}
-              className="w-full pl-3 pr-8 py-2 border border-gray-200 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white text-gray-700"
-            />
-            {shopFilter ? (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setShopFilter('')
-                  setShopSearchInput('')
-                  setIsShopDropdownOpen(false)
-                }}
-                className="absolute right-7 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <X size={14} />
-              </button>
-            ) : null}
-            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
-              ▼
-            </span>
+        {/* Company / Shop Filter */}
+        <div className="relative min-w-[200px]">
+          <div
+            onClick={() => setIsShopDropdownOpen(!isShopDropdownOpen)}
+            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl text-xs text-slate-200 cursor-pointer font-bold flex items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-1.5 truncate">
+              <Building2 size={13} className="text-violet-400 shrink-0" />
+              <span className="truncate">{shopFilter || 'All Company'}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              {shopFilter ? (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setShopFilter('')
+                    setShopSearchInput('')
+                  }}
+                  className="p-0.5 hover:bg-white/10 rounded text-slate-400 hover:text-white"
+                >
+                  <X size={12} />
+                </button>
+              ) : null}
+              <ChevronDown size={12} className="text-slate-400" />
+            </div>
           </div>
 
           {isShopDropdownOpen && (
-            <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-gray-200 shadow-lg max-h-60 overflow-y-auto rounded-md">
+            <div className="absolute z-50 left-0 right-0 mt-1 glass-card rounded-xl border border-violet-500/20 shadow-2xl max-h-60 overflow-y-auto p-1 text-xs backdrop-blur-xl" style={{ background: '#0a0620' }}>
               <div
                 onClick={() => {
                   setShopFilter('')
                   setShopSearchInput('')
                   setIsShopDropdownOpen(false)
                 }}
-                className="px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 cursor-pointer font-medium border-b border-gray-100"
+                className="px-3 py-2 text-slate-300 hover:bg-violet-500/20 hover:text-white cursor-pointer font-bold rounded-lg border-b border-white/5"
               >
-                All Shops (Clear)
+                All Company (Clear)
               </div>
               {joiningCompanies
                 .filter(company =>
@@ -1170,128 +1174,123 @@ export default function EmployeeManagement() {
                       setShopSearchInput(company.company_name)
                       setIsShopDropdownOpen(false)
                     }}
-                    className={`px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 cursor-pointer ${shopFilter === company.company_name ? 'bg-indigo-50 font-medium text-indigo-600' : ''
-                      }`}
+                    className={`px-3 py-2 text-slate-300 hover:bg-violet-500/20 hover:text-white cursor-pointer rounded-lg transition-colors ${shopFilter === company.company_name ? 'bg-violet-500/20 font-bold text-violet-300' : ''}`}
                   >
                     {company.company_name}
                   </div>
                 ))}
-              {joiningCompanies.filter(company =>
-                !shopSearchInput ||
-                company.company_name?.toLowerCase().includes(shopSearchInput.toLowerCase())
-              ).length === 0 && (
-                  <div className="px-3 py-2 text-sm text-gray-400 italic">
-                    No shops found
-                  </div>
-                )}
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 px-4 py-2 bg-indigo-50 border border-indigo-200 ">
-            <Users size={18} className="text-indigo-600" />
-            <span className="text-sm font-semibold text-gray-700">Total Employees:</span>
-            <span className="text-sm font-bold text-indigo-600">{filteredEmployees.length}</span>
+        <div className="flex items-center gap-4 ml-auto">
+          <div className="flex items-center gap-2 px-3 py-1.5 glass-card rounded-xl border border-violet-500/20">
+            <Users size={14} className="text-violet-400" />
+            <span className="text-xs font-bold text-slate-400">Total Employees:</span>
+            <span className="text-xs font-black text-violet-300">{filteredEmployees.length}</span>
           </div>
         </div>
       </div>
 
-
-      {/* Table */}
-      <div className="bg-white rounded-md overflow-hidden border border-gray-200 shadow-sm">
-        <div className="overflow-x-auto overflow-y-scroll max-h-[73vh] scrollbar-thin">
-          <table className="w-full text-xs ">
-            <thead className="bg-gray-100 border-b border-gray-100 sticky top-0">
-              <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Employee ID</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Name</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Date Of Joining</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Mobile Number</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Father Name</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Work Location</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Designation</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Shop name</th>
-
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Actions</th>
+      {/* Table - Dark Glass */}
+      <div className="glass-card rounded-2xl overflow-hidden border border-violet-500/20 shadow-2xl">
+        <div className="overflow-x-auto overflow-y-auto max-h-[70vh] scrollbar-thin">
+          <table className="w-full text-xs border-collapse">
+            <thead className="sticky top-0 z-10">
+              <tr className="border-b border-white/10" style={{ background: 'rgba(15,10,40,0.95)' }}>
+                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Employee ID</th>
+                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Name</th>
+                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Date Of Joining</th>
+                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Mobile Number</th>
+                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Father Name</th>
+                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Work Location</th>
+                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Designation</th>
+                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Shop Name</th>
+                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-white/5">
               {loading ? (
                 <tr>
-                  <td colSpan="10" className="text-center py-8 text-gray-500">Loading...</td>
+                  <td colSpan="9" className="text-center py-10 text-slate-400 text-xs">
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="w-5 h-5 border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
+                      Loading employees data...
+                    </div>
+                  </td>
                 </tr>
               ) : filteredEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan="10" className="text-center py-8 text-gray-500">No employees found</td>
+                  <td colSpan="9" className="text-center py-10 text-slate-500 text-xs">No employees found</td>
                 </tr>
               ) : (
                 paginatedEmployees.map((emp) => (
                   <tr
                     key={emp.id}
-                    className="hover:bg-gray-50 cursor-pointer transition-colors"
+                    className="hover:bg-violet-500/10 cursor-pointer transition-colors border-b border-white/5"
                     onClick={() => handleViewDetails(emp)}
                   >
-                    <td className="px-4 py-3 text-gray-900">
+                    <td className="px-4 py-3 font-mono font-semibold text-slate-300 text-xs">
                       {emp.employee_id}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         {emp.candidate_photo ? (
                           <img
                             src={emp.candidate_photo}
                             alt={emp.name_as_per_aadhar}
-                            className="w-7 h-7 rounded-full object-cover"
+                            className="w-7 h-7 rounded-full object-cover border border-violet-500/30 avatar-ring flex-shrink-0"
                           />
                         ) : (
-                          <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-medium">
+                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center text-xs font-bold avatar-ring flex-shrink-0">
                             {emp.name_as_per_aadhar?.charAt(0) || '?'}
                           </div>
                         )}
-                        {emp.name_as_per_aadhar}
+                        <span className="font-bold text-xs" style={{ color: '#ffffff' }}>
+                          {emp.name_as_per_aadhar}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-gray-600">
+                    <td className="px-4 py-3 text-slate-400 font-mono text-[11px]">
                       {emp.date_of_joining}
                     </td>
-                    <td className="px-4 py-3 text-gray-600">
+                    <td className="px-4 py-3 text-slate-400 font-mono text-[11px]">
                       {emp.mobile_no}
                     </td>
-                    <td className="px-4 py-3 text-gray-600">
+                    <td className="px-4 py-3 text-slate-400">
                       {emp.father_name || '-'}
                     </td>
-                    <td className="px-4 py-3 text-gray-600">
+                    <td className="px-4 py-3 text-slate-400">
                       {emp.joining_place}
                     </td>
-                    <td className="px-4 py-3 text-gray-600">
+                    <td className="px-4 py-3 font-semibold text-slate-300">
                       {emp.designation}
                     </td>
-                    <td className="px-4 py-3 text-gray-600">
-                      {emp.joining_company_name}
+                    <td className="px-4 py-3 text-slate-400">
+                      {emp.joining_company_name || '-'}
                     </td>
 
-
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex gap-1">
+                      <div className="flex items-center gap-1.5">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             openEditPanel(emp);
                           }}
-                          className="p-1 text-blue-600 hover:text-blue-700 transition-colors"
-                          title="Edit"
+                          className="p-1.5 rounded-lg glow-icon-blue transition-all hover:scale-110 cursor-pointer text-sky-400"
+                          title="Edit Employee"
                         >
-                          <Edit size={16} />
+                          <Edit size={14} />
                         </button>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDelete(emp);
                           }}
-                          className="p-1 text-red-600 hover:text-red-700 transition-colors"
-                          title="Delete"
+                          className="p-1.5 rounded-lg glow-icon-red transition-all hover:scale-110 cursor-pointer text-rose-400"
+                          title="Delete Employee"
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </td>
@@ -1567,9 +1566,9 @@ export default function EmployeeManagement() {
                       Documents
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                      {renderFileUpload('candidatePhoto', 'Photo', <User size={14} />, true)}
-                      {renderFileUpload('aadharFront', 'Aadhar Front', <Image size={14} />, true)}
-                      {renderFileUpload('aadharBack', 'Aadhar Back', <Image size={14} />, true)}
+                      {renderFileUpload('candidatePhoto', 'Photo', <User size={14} />)}
+                      {renderFileUpload('aadharFront', 'Aadhar Front', <Image size={14} />)}
+                      {renderFileUpload('aadharBack', 'Aadhar Back', <Image size={14} />)}
                       {renderFileUpload('panCard', 'PAN Card', <CreditCard size={14} />)}
                       {renderFileUpload('bankPassbook', 'Passbook', <BookOpen size={14} />)}
                       {renderFileUpload('resume', 'Resume', <FileText size={14} />)}
@@ -1579,11 +1578,11 @@ export default function EmployeeManagement() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 p-4 border-t bg-gray-50 sticky bottom-0">
-                <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 text-gray-700 border border-gray-300 hover:bg-gray-50 transition-colors">
+              <div className="flex justify-end gap-3 p-4 border-t border-violet-500/15 bg-[#0a0620]/40 sticky bottom-0 rounded-b-2xl">
+                <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 btn-secondary rounded-lg text-sm font-medium cursor-pointer">
                   Cancel
                 </button>
-                <button type="submit" disabled={saving || uploading} className="px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors flex items-center gap-2">
+                <button type="submit" disabled={saving || uploading} className="px-4 py-2 btn-primary rounded-lg disabled:opacity-50 transition-colors flex items-center gap-2 text-sm font-semibold cursor-pointer">
                   {(saving || uploading) && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
                   {uploading ? 'Uploading...' : saving ? 'Saving...' : 'Save Employee'}
                 </button>
@@ -2417,6 +2416,35 @@ export default function EmployeeManagement() {
           )}
         </div>
       </div>
+
+      {/* Joining Shop Modal popup */}
+      {showJoiningShopModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="glass-card w-full max-w-4xl rounded-2xl overflow-hidden shadow-2xl relative max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
+            {/* Modal Header/Title and Close Button */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-violet-500/10 bg-[#0d0924]/60">
+              <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
+                <Building2 size={20} className="text-violet-400 drop-shadow-[0_0_8px_rgba(139,92,246,0.5)]" />
+                Configure Shops
+              </h2>
+              <button
+                onClick={() => {
+                  setShowJoiningShopModal(false)
+                  fetchJoiningCompanies() // Refresh company options in parent component dropdown
+                }}
+                className="text-slate-400 hover:text-white p-1 hover:bg-violet-500/10 rounded-lg transition-all cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Modal Scrollable Body */}
+            <div className="overflow-y-auto p-4 scrollbar-thin bg-[#070412]/30">
+              <JoiningCompany />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

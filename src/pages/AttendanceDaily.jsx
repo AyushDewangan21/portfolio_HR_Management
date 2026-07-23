@@ -184,16 +184,16 @@ const formatDateIST = (utcDateStr) => {
   }
 };
 
-// Status colors and labels - compact version
+// Status colors and labels - dark glass theme
 const STATUS_CONFIG = {
-  'Present': { color: 'bg-green-100 text-green-700', label: 'P', fullLabel: 'Present', bgColor: 'bg-green-200/60' },
-  'Late': { color: 'bg-orange-100 text-orange-700', label: 'L', fullLabel: 'Late', bgColor: 'bg-orange-200/60' },
-  'Absent': { color: 'bg-red-100 text-red-700', label: 'A', fullLabel: 'Absent', bgColor: 'bg-red-200/40' },
-  'Half Day': { color: 'bg-yellow-100 text-yellow-700', label: 'H', fullLabel: 'Half Day', bgColor: 'bg-yellow-200/60' },
-  'Holiday': { color: 'bg-purple-100 text-purple-700', label: 'Hol', fullLabel: 'Holiday', bgColor: 'bg-purple-200' },
-  'Day Off': { color: 'bg-gray-100 text-gray-700', label: 'DO', fullLabel: 'Day Off', bgColor: 'bg-gray-200' },
-  'On Leave': { color: 'bg-blue-100 text-blue-700', label: 'Lv', fullLabel: 'On Leave', bgColor: 'bg-blue-200' },
-  'Future': { color: 'bg-transparent border-transparent', label: '-', fullLabel: '', bgColor: 'bg-transparent' }
+  'Present': { color: 'text-emerald-300', label: 'P', fullLabel: 'Present', bgColor: 'bg-emerald-500/20 border border-emerald-500/30', rowBg: 'bg-emerald-500/5' },
+  'Late': { color: 'text-orange-300', label: 'L', fullLabel: 'Late', bgColor: 'bg-orange-500/20 border border-orange-500/30', rowBg: 'bg-orange-500/5' },
+  'Absent': { color: 'text-rose-300', label: 'A', fullLabel: 'Absent', bgColor: 'bg-rose-500/20 border border-rose-500/30', rowBg: 'bg-rose-500/5' },
+  'Half Day': { color: 'text-yellow-300', label: 'H', fullLabel: 'Half Day', bgColor: 'bg-yellow-500/20 border border-yellow-500/30', rowBg: 'bg-yellow-500/5' },
+  'Holiday': { color: 'text-violet-300', label: 'Hol', fullLabel: 'Holiday', bgColor: 'bg-violet-500/20 border border-violet-500/30', rowBg: 'bg-violet-500/8' },
+  'Day Off': { color: 'text-slate-400', label: 'DO', fullLabel: 'Day Off', bgColor: 'bg-slate-500/15 border border-slate-500/20', rowBg: '' },
+  'On Leave': { color: 'text-sky-300', label: 'Lv', fullLabel: 'On Leave', bgColor: 'bg-sky-500/20 border border-sky-500/30', rowBg: 'bg-sky-500/5' },
+  'Future': { color: 'text-transparent', label: '-', fullLabel: '', bgColor: 'border-transparent bg-transparent', rowBg: '' }
 };
 
 const AttendanceDaily = () => {
@@ -1334,7 +1334,7 @@ const AttendanceDaily = () => {
         updateData.punch_miss_msg = metrics.punch_miss_msg;
         updateData.working_hour = metrics.working_hour;
         updateData.late_minute = metrics.late_minute;
-        updateData.is_Late = metrics.late_minute > 0;
+        updateData.is_late = metrics.late_minute > 0;
 
         // ── Status resolution ─────────────────────────────────────────────
         // If marked as Absent manually → keep Absent.
@@ -1695,14 +1695,14 @@ const AttendanceDaily = () => {
           emp.id?.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesStore = selectedStore === 'ALL' || emp.store_name === selectedStore;
         const isMatched = isEmployeeInTable(emp.id);
-        
+
         let matchesFilterMode = true;
         if (matchFilter === 'MATCHED') {
           matchesFilterMode = isMatched;
         } else if (matchFilter === 'UNMATCHED') {
           matchesFilterMode = !isMatched;
         }
-        
+
         return matchesSearch && matchesStore && matchesFilterMode;
       });
 
@@ -1754,15 +1754,15 @@ const AttendanceDaily = () => {
   const renderPagination = () => {
     if (totalPages <= 1) return null;
     return (
-      <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-t border-gray-100 text-xs">
-        <div className="text-gray-500">
-          Showing <span className="font-semibold">{(activePage - 1) * pageSize + 1}</span> to <span className="font-semibold">{Math.min(activePage * pageSize, filteredEmployees.length)}</span> of <span className="font-semibold">{filteredEmployees.length}</span> employees
+      <div className="flex items-center justify-between px-4 py-3 border-t border-violet-500/15 text-xs">
+        <div className="text-slate-500">
+          Showing <span className="font-semibold text-slate-300">{(activePage - 1) * pageSize + 1}</span> to <span className="font-semibold text-slate-300">{Math.min(activePage * pageSize, filteredEmployees.length)}</span> of <span className="font-semibold text-violet-300">{filteredEmployees.length}</span> employees
         </div>
         <div className="flex items-center gap-1.5">
           <button
             disabled={activePage === 1}
             onClick={() => setCurrentPage(activePage - 1)}
-            className="px-2.5 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium rounded shadow-sm"
+            className="px-2.5 py-1.5 btn-secondary rounded-lg text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
           >
             Previous
           </button>
@@ -1773,12 +1773,12 @@ const AttendanceDaily = () => {
                 const showEllipsis = index > 0 && page - arr[index - 1] > 1;
                 return (
                   <React.Fragment key={page}>
-                    {showEllipsis && <span className="text-gray-400 px-1">...</span>}
+                    {showEllipsis && <span className="text-slate-600 px-1">...</span>}
                     <button
                       onClick={() => setCurrentPage(page)}
-                      className={`w-7 h-7 flex items-center justify-center font-medium rounded transition-colors ${activePage === page
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-white border border-gray-300 hover:bg-gray-50 text-gray-700'
+                      className={`w-7 h-7 flex items-center justify-center font-bold rounded-lg transition-colors text-xs cursor-pointer ${activePage === page
+                          ? 'bg-violet-500/30 text-violet-300 border border-violet-500/50'
+                          : 'btn-secondary text-slate-400 hover:text-white'
                         }`}
                     >
                       {page}
@@ -1790,7 +1790,7 @@ const AttendanceDaily = () => {
           <button
             disabled={activePage === totalPages}
             onClick={() => setCurrentPage(activePage + 1)}
-            className="px-2.5 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium rounded shadow-sm"
+            className="px-2.5 py-1.5 btn-secondary rounded-lg text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
           >
             Next
           </button>
@@ -1956,9 +1956,9 @@ const AttendanceDaily = () => {
 
           <button
             onClick={() => setIsMarkModalOpen(true)}
-            className="flex h-10 items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs transition-colors shadow-sm"
+            className="flex h-9 items-center gap-1.5 px-3 py-1.5 btn-primary text-white font-bold text-xs rounded-xl transition-all shadow-lg cursor-pointer"
           >
-            <Plus size={12} />
+            <Plus size={13} />
             Mark Attendance
           </button>
 
@@ -1966,86 +1966,83 @@ const AttendanceDaily = () => {
             <select
               value={matchFilter}
               onChange={(e) => setMatchFilter(e.target.value)}
-              className={`flex h-10 appearance-none items-center gap-1.5 pl-3 pr-8 py-1.5 font-semibold text-xs border rounded-md cursor-pointer transition-all focus:outline-none ${
-                matchFilter === 'ALL'
-                  ? 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200'
+              className={`flex h-9 appearance-none items-center gap-1.5 pl-3 pr-8 font-bold text-xs rounded-xl cursor-pointer transition-all focus:outline-none border ${matchFilter === 'ALL'
+                  ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
                   : matchFilter === 'MATCHED'
-                  ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
-                  : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-200'
-              }`}
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                }`}
             >
-              <option value="ALL">All Employees</option>
-              <option value="MATCHED">Matched Only</option>
-              <option value="UNMATCHED">Unmatched Only</option>
+              <option value="ALL" className="bg-slate-900 text-slate-200">All Employees</option>
+              <option value="MATCHED" className="bg-slate-900 text-slate-200">Matched Only</option>
+              <option value="UNMATCHED" className="bg-slate-900 text-slate-200">Unmatched Only</option>
             </select>
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
               <ChevronDown size={12} className={
                 matchFilter === 'ALL'
-                  ? 'text-blue-700'
+                  ? 'text-violet-400'
                   : matchFilter === 'MATCHED'
-                  ? 'text-emerald-700'
-                  : 'text-amber-700'
+                    ? 'text-emerald-400'
+                    : 'text-amber-400'
               } />
             </div>
           </div>
         </div>
 
         {viewMode === 'daily' && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               onClick={handleRefresh}
               disabled={loading}
               type="button"
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-white text-gray-700 hover:bg-gray-50 transition-all active:scale-95 text-xs font-semibold rounded border border-gray-200 mr-2 disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 glass-card text-slate-300 hover:text-white transition-all active:scale-95 text-xs font-bold rounded-xl border border-white/10 disabled:opacity-50 cursor-pointer"
               title="Refresh Data"
             >
-              <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
+              <RefreshCw size={12} className={loading ? 'animate-spin text-violet-400' : 'text-violet-400'} />
               <span>Refresh</span>
             </button>
-            <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Date:</span>
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Date:</span>
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => handleDateChange(e.target.value)}
-              className="px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs"
+              className="px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs text-white cursor-pointer"
             />
           </div>
         )}
       </div>
 
-
-
-      {/* Filter Section - Compact */}
-      <div className="bg-white rounded-md p-2 mb-3">
+      {/* Filter Section - Dark Glass */}
+      <div className="glass-card rounded-2xl p-3 mb-4 border border-violet-500/20">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex-1 min-w-[200px]">
-            <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Search Employee</label>
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Search Employee</label>
             <div className="relative">
-              <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
-                placeholder="Search..."
-                className="w-full pl-7 pr-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs"
+                placeholder="Search by name or code..."
+                className="w-full pl-8 pr-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs text-white placeholder-slate-500 transition-colors"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
           </div>
 
-          <div className="min-w-[150px]">
-            <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Filter by Store</label>
+          <div className="min-w-[170px]">
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Filter by Store</label>
             <div className="relative">
               <select
                 value={selectedStore}
                 onChange={(e) => setSelectedStore(e.target.value)}
-                className="w-full appearance-none pl-2 pr-6 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs bg-white font-medium text-gray-700"
+                className="w-full appearance-none pl-3 pr-8 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs text-slate-200 cursor-pointer font-bold"
               >
-                <option value="ALL">All Stores</option>
+                <option value="ALL" className="bg-slate-900 text-slate-200">🏬 All Stores</option>
                 {stores.map(store => (
-                  <option key={store} value={store}>{store}</option>
+                  <option key={store} value={store} className="bg-slate-900 text-slate-200">{store}</option>
                 ))}
               </select>
-              <Filter size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+              <Filter size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
             </div>
           </div>
 
@@ -2240,39 +2237,39 @@ const AttendanceDaily = () => {
       ) : (
         /* Daily List View - Compact */
         <>
-          <div className="bg-white rounded-md overflow-hidden shadow-sm">
+          <div className="glass-card rounded-xl overflow-hidden border-violet-500/20">
             <div className="overflow-x-auto overflow-y-auto max-h-[calc(89vh-220px)] scrollbar-thin">
               <table className="w-full text-xs relative border-collapse">
-                <thead className=" border-b border-gray-200 sticky top-0 z-10 shadow-sm">
+                <thead className="sticky top-0 z-10">
                   <tr>
-                    <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[40px] z-10">#</th>
-                    <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[10vw] z-10">Employee</th>
-                    <th className="sticky top-0 bg-gray-50 text-left px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[100px] z-10">Store</th>
-                    <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[80px] z-10">Status</th>
-                    <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[90px] z-10">In Time (IST)</th>
-                    <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[90px] z-10">Out Time (IST)</th>
-                    <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[180px] z-10">Manual Log & Punch Log</th>
-                    <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[120px] z-10">Lunch Hours</th>
-                    <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[70px] z-10">Hours</th>
-                    <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[60px] z-10">Late</th>
-                    <th className="sticky top-0 bg-gray-50 text-center px-2 py-1.5 font-medium text-gray-600 text-[10px] w-[50px] z-10">Action</th>
+                    <th className="sticky top-0 text-left px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[40px] z-10">#</th>
+                    <th className="sticky top-0 text-left px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[10vw] z-10">Employee</th>
+                    <th className="sticky top-0 text-left px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[100px] z-10">Store</th>
+                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[80px] z-10">Status</th>
+                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[90px] z-10">In Time</th>
+                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[90px] z-10">Out Time</th>
+                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[180px] z-10">Punch Logs</th>
+                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[120px] z-10">Lunch Hrs</th>
+                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[70px] z-10">Hours</th>
+                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[60px] z-10">Late</th>
+                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[50px] z-10">Edit</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={11} className="text-center py-6">
-                        <div className="flex items-center justify-center gap-1 text-gray-500 text-xs">
-                          <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                          Loading...
+                      <td colSpan={11} className="text-center py-8">
+                        <div className="flex items-center justify-center gap-2 text-slate-400 text-xs">
+                          <div className="w-5 h-5 border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
+                          Loading attendance data...
                         </div>
                       </td>
                     </tr>
                   ) : error ? (
                     <tr>
                       <td colSpan={11} className="text-center py-6">
-                        <p className="text-red-600 text-xs mb-2">{error}</p>
-                        <button onClick={syncDeviceLogs} className="px-3 py-1 bg-indigo-600 text-white rounded text-xs">Retry</button>
+                        <p className="text-rose-400 text-xs mb-2">{error}</p>
+                        <button onClick={syncDeviceLogs} className="px-3 py-1 btn-primary rounded-lg text-white text-xs">Retry</button>
                       </td>
                     </tr>
                   ) : paginatedEmployees.length > 0 ? (
@@ -2403,9 +2400,14 @@ const AttendanceDaily = () => {
                       return (
                         <tr
                           key={employee.id}
-                          className={`transition-colors ${employee.isRemaining ? 'bg-blue-100 hover:bg-blue-200' : isInEmployeesTable ? 'bg-blue-50 hover:bg-blue-100' : 'hover:bg-gray-50 bg-white'}`}
+                          className={`transition-all border-b border-white/4 hover:bg-violet-500/8 ${employee.isRemaining
+                              ? 'bg-sky-500/8'
+                              : isInEmployeesTable
+                                ? config.rowBg || ''
+                                : 'bg-rose-500/5'
+                            }`}
                         >
-                          <td className="px-2 py-1.5 text-[10px] text-gray-500 font-medium">{(activePage - 1) * pageSize + idx + 1}</td>
+                          <td className="px-2 py-2 text-[10px] text-slate-500 font-mono">{(activePage - 1) * pageSize + idx + 1}</td>
                           <td className="px-2 py-1.5 pl-0">
                             <div className="flex items-center justify-between w-full gap-1.5">
                               <div className="flex items-center gap-1.5">
@@ -2414,10 +2416,10 @@ const AttendanceDaily = () => {
                                     <img
                                       src={candidatePhoto}
                                       alt={employee.name}
-                                      className="w-7 h-7 rounded-full object-cover border border-gray-200 flex-shrink-0"
+                                      className="w-7 h-7 rounded-full object-cover border border-violet-500/30 flex-shrink-0 avatar-ring"
                                     />
                                   ) : (
-                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold flex-shrink-0 ${employee.isRemaining ? 'bg-blue-200 text-blue-800' : isInEmployeesTable ? 'bg-blue-100 text-blue-600' : 'bg-indigo-50 text-indigo-600'}`}>
+                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-gradient-to-br from-indigo-500 to-violet-600 text-white avatar-ring`}>
                                       {employee.name ? employee.name.charAt(0).toUpperCase() : '?'}
                                     </div>
                                   )}
@@ -2431,12 +2433,12 @@ const AttendanceDaily = () => {
                                   )}
                                 </div>
                                 <div>
-                                  <p className="text-xs font-medium text-gray-900">{employee.name}</p>
+                                  <p className="text-xs font-bold mb-0.5" style={{ color: '#ffffff' }}>{employee.name}</p>
                                   <div className="flex items-center gap-1">
-                                    <p className="text-[9px] text-gray-500">{employee.id}</p>
+                                    <p className="text-[9px] font-mono font-semibold" style={{ color: '#94a3b8' }}>{employee.id}</p>
                                     {employeeRoster && (
                                       <span
-                                        className="inline-flex items-center px-1 rounded bg-indigo-50 border border-indigo-100 text-[8px] font-semibold text-indigo-700 leading-none py-0.5 cursor-help"
+                                        className="inline-flex items-center px-1 rounded bg-violet-500/15 border border-violet-500/25 text-[8px] font-semibold text-violet-300 leading-none py-0.5 cursor-help"
                                         title={`Shift Assigned: ${employeeRoster.shift_type} (${employeeRoster.start_time?.substring(0, 5)} - ${employeeRoster.end_time?.substring(0, 5)})`}
                                       >
                                         📅 {employeeRoster.shift_type?.substring(0, 10)}
@@ -2444,9 +2446,9 @@ const AttendanceDaily = () => {
                                     )}
                                   </div>
                                   {isInEmployeesTable ? (
-                                    <span className="text-[8px] text-blue-600 font-medium block">✓ Matched</span>
+                                    <span className="text-[8px] text-emerald-400 font-semibold block">✓ Matched</span>
                                   ) : (
-                                    <span className="text-[8px] text-amber-600 font-medium block">⚠️ Unmatched</span>
+                                    <span className="text-[8px] text-amber-400 font-semibold block">⚠ Unmatched</span>
                                   )}
                                 </div>
                               </div>
@@ -2456,51 +2458,51 @@ const AttendanceDaily = () => {
                               />
                             </div>
                           </td>
-                          <td className="px-2 py-1.5 text-[10px] text-gray-600">{employee.store_name || '-'}</td>
-                          <td className="px-2 py-1.5 text-center">
-                            <span className={`inline-flex px-1.5 py-0.5 rounded-full text-[9px] font-medium ${config.color} ${config.bgColor}`}>
+                          <td className="px-2 py-2 text-[10px] font-medium" style={{ color: '#cbd5e1' }}>{employee.store_name || '-'}</td>
+                          <td className="px-2 py-2 text-center">
+                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold ${config.bgColor} ${config.color}`}>
                               {config.fullLabel}
                             </span>
                           </td>
-                          <td className="px-2 py-1.5 text-center text-[10px] font-mono">
-                            {attendance.in_time ? formatTimeIST(attendance.in_time) : '-'}
+                          <td className="px-2 py-2 text-center text-[10px] font-mono text-slate-300">
+                            {attendance.in_time ? formatTimeIST(attendance.in_time) : <span className="text-slate-600">-</span>}
                           </td>
-                          <td className="px-2 py-1.5 text-center text-[10px] font-mono">
-                            {attendance.out_time ? formatTimeIST(attendance.out_time) : '-'}
+                          <td className="px-2 py-2 text-center text-[10px] font-mono text-slate-300">
+                            {attendance.out_time ? formatTimeIST(attendance.out_time) : <span className="text-slate-600">-</span>}
                           </td>
-                          <td className="px-2 py-1.5 text-center max-w-[200px]">
+                          <td className="px-2 py-2 text-center max-w-[200px]">
                             {apiPunchesDisplay === '-' && manualPunchesDisplay === '-' ? (
-                              <span className="text-gray-400">-</span>
+                              <span className="text-slate-600">-</span>
                             ) : (
                               <div className="flex flex-col gap-1 items-center justify-center">
                                 {apiPunchesDisplay !== '-' && (
                                   <div className="flex items-center gap-1">
-                                    <span className="text-[8px] font-bold text-gray-500 bg-gray-100 px-1 py-0.5 rounded leading-none">API</span>
+                                    <span className="text-[8px] font-bold text-slate-400 bg-white/8 border border-white/10 px-1 py-0.5 rounded leading-none">API</span>
                                     {renderColoredPunches(apiPunchesDisplay)}
                                   </div>
                                 )}
                                 {manualPunchesDisplay !== '-' && (
                                   <div className="flex items-center gap-1">
-                                    <span className="text-[8px] font-bold text-purple-700 bg-purple-50 px-1 py-0.5 rounded leading-none">MNL</span>
+                                    <span className="text-[8px] font-bold text-violet-300 bg-violet-500/15 border border-violet-500/20 px-1 py-0.5 rounded leading-none">MNL</span>
                                     {renderColoredPunches(manualPunchesDisplay)}
                                   </div>
                                 )}
                               </div>
                             )}
                           </td>
-                          <td className="px-2 py-1.5 text-center text-[10px] font-mono">
+                          <td className="px-2 py-2 text-center text-[10px] font-mono text-slate-400">
                             {attendance.standard_lunch || '-'}
                           </td>
-                          <td className="px-2 py-1.5 text-center text-[10px] font-semibold">{attendance.working_hour || '-'}</td>
-                          <td className="px-2 py-1.5 text-center text-[10px]">
+                          <td className="px-2 py-2 text-center text-[10px] font-semibold text-slate-300">{attendance.working_hour || '-'}</td>
+                          <td className="px-2 py-2 text-center text-[10px]">
                             {attendance.late_minute > 0 ? (
-                              <span className="text-orange-600">{attendance.late_minute}m</span>
-                            ) : '-'}
+                              <span className="text-orange-300 font-semibold">{attendance.late_minute}m</span>
+                            ) : <span className="text-slate-600">-</span>}
                           </td>
-                          <td className="px-2 py-1.5 text-center">
+                          <td className="px-2 py-2 text-center">
                             <button
                               onClick={() => handleEmployeeSelect(employee, selectedDate, status, attendance.in_time, attendance.out_time)}
-                              className="p-1 hover:bg-indigo-50 text-indigo-600 rounded transition-colors"
+                              className="p-1.5 rounded-lg glow-icon-blue transition-all hover:scale-110 cursor-pointer"
                             >
                               <Pencil size={10} />
                             </button>
@@ -2510,9 +2512,9 @@ const AttendanceDaily = () => {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={11} className="text-center py-8">
-                        <div className="flex flex-col items-center justify-center text-gray-400">
-                          <Users size={32} className="mb-2" />
+                      <td colSpan={11} className="text-center py-10">
+                        <div className="flex flex-col items-center justify-center text-slate-500">
+                          <Users size={28} className="mb-2 text-slate-600" />
                           <p className="text-xs font-medium">No employees found</p>
                         </div>
                       </td>
@@ -2532,7 +2534,7 @@ const AttendanceDaily = () => {
       <div className={`fixed inset-0 overflow-hidden z-50 ${isSlidePanelOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
         {/* Overlay */}
         <div
-          className={`absolute inset-0 bg-black transition-opacity duration-300 ${isSlidePanelOpen ? 'opacity-50' : 'opacity-0'}`}
+          className={`absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity duration-300 ${isSlidePanelOpen ? 'opacity-100' : 'opacity-0'}`}
           onClick={() => {
             setIsSlidePanelOpen(false);
             setSelectedEmployee(null);
@@ -2540,18 +2542,20 @@ const AttendanceDaily = () => {
         />
 
         {/* Slide Panel */}
-        <div className={`absolute inset-y-0 right-0 max-w-6xl w-full bg-white shadow-2xl transform transition-transform duration-300 ease-in-out ${isSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className={`absolute inset-y-0 right-0 max-w-6xl w-full shadow-2xl transform transition-transform duration-300 ease-in-out ${isSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}
+          style={{ background: 'linear-gradient(180deg, #0a0620 0%, #070412 100%)', borderLeft: '1px solid rgba(139,92,246,0.2)' }}
+        >
           {selectedEmployee && (
             <div className="h-full flex flex-col">
               {/* Header */}
-              <div className="flex items-center justify-between p-4 border-b bg-gray-50 text-gray-900">
+              <div className="flex items-center justify-between p-4 border-b border-violet-500/15" style={{ background: 'rgba(10,6,32,0.8)' }}>
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center font-black text-sm avatar-ring">
                     {selectedEmployee.name?.charAt(0).toUpperCase() || '?'}
                   </div>
                   <div>
-                    <h3 className="font-semibold text-base text-gray-900">{selectedEmployee.name}</h3>
-                    <p className="text-xs text-gray-500">ID: {selectedEmployee.id}</p>
+                    <h3 className="font-black text-base text-white">{selectedEmployee.name}</h3>
+                    <p className="text-xs text-slate-500 font-mono">ID: {selectedEmployee.id}</p>
                   </div>
                 </div>
                 <button
@@ -2559,7 +2563,7 @@ const AttendanceDaily = () => {
                     setIsSlidePanelOpen(false);
                     setSelectedEmployee(null);
                   }}
-                  className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors"
+                  className="p-1.5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer"
                 >
                   <X size={20} />
                 </button>
@@ -3032,15 +3036,13 @@ const AttendanceDaily = () => {
                             setMarkEmployeeSearch(`(${emp.employee_id}) ${emp.employee_name}`);
                             setIsDropdownOpen(false);
                           }}
-                          className={`w-full text-left px-3 py-2 text-xs hover:bg-indigo-50 transition-colors flex flex-col ${
-                            markEmployeeId === emp.employee_id ? 'bg-indigo-50 font-semibold' : ''
-                          }`}
+                          className={`w-full text-left px-3 py-2 text-xs hover:bg-indigo-50 transition-colors flex flex-col ${markEmployeeId === emp.employee_id ? 'bg-indigo-50 font-semibold' : ''
+                            }`}
                         >
                           <div className="flex items-center justify-between w-full">
                             <span className="text-gray-900 font-medium">{emp.employee_name}</span>
-                            <span className={`text-[9px] px-1 rounded font-semibold ${
-                              emp.is_matched ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-amber-50 text-amber-600 border border-amber-100'
-                            }`}>
+                            <span className={`text-[9px] px-1 rounded font-semibold ${emp.is_matched ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-amber-50 text-amber-600 border border-amber-100'
+                              }`}>
                               {emp.is_matched ? 'Matched' : 'Unmatched'}
                             </span>
                           </div>
