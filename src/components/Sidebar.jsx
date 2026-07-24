@@ -71,7 +71,7 @@ export default function Sidebar({ collapsed, setCollapsed, user, onLogout }) {
           </div>
           {!collapsed && (
             <div className="overflow-hidden">
-              <p className="text-transparent bg-clip-text bg-gradient-to-r from-white via-purple-200 to-indigo-200 font-semibold text-sm leading-tight">HR Management</p>
+              <p className="font-bold text-sm leading-tight" style={{ color: '#ffffff', textShadow: '0 0 12px rgba(167, 139, 250, 0.6)' }}>HR Management</p>
               <p className="text-violet-400/80 text-[10px] font-medium tracking-wider uppercase">System</p>
             </div>
           )}
@@ -91,20 +91,20 @@ export default function Sidebar({ collapsed, setCollapsed, user, onLogout }) {
                       onClick={() => setAttendanceOpen(!attendanceOpen)}
                       className={`
                         w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-r-lg rounded-l-xs
-                        text-sm font-medium transition-all duration-350 cursor-pointer
-                        ${attendanceOpen || location.pathname.startsWith('/attendance')
+                        text-sm font-medium transition-all duration-300 cursor-pointer
+                        ${isAttendanceActive
                           ? 'bg-gradient-to-r from-violet-600/20 to-indigo-600/5 text-purple-200 border-l-[3px] border-violet-500 shadow-[inset_0_0_12px_rgba(139,92,246,0.08)]'
                           : 'text-slate-400 hover:bg-violet-950/20 hover:text-slate-200'
                         }
                       `}
                     >
                       <div className="flex items-center gap-3">
-                        <Icon size={18} className={attendanceOpen || location.pathname.startsWith('/attendance') ? 'text-violet-400 drop-shadow-[0_0_8px_rgba(139,92,246,0.5)]' : 'text-slate-400'} />
+                        <Icon size={18} className={isAttendanceActive ? 'text-violet-400 drop-shadow-[0_0_8px_rgba(139,92,246,0.5)]' : 'text-slate-400'} />
                         {!collapsed && <span>{item.label}</span>}
                       </div>
                       {!collapsed && (
                         attendanceOpen ? (
-                          <ChevronDown size={16} className="text-violet-400" />
+                          <ChevronDown size={16} className={isAttendanceActive ? 'text-violet-400' : 'text-slate-400'} />
                         ) : (
                           <ChevronRight size={16} className="text-slate-400" />
                         )

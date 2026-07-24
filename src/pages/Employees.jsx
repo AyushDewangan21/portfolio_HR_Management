@@ -1072,7 +1072,7 @@ export default function EmployeeManagement() {
           <p className="text-slate-400 text-xs mt-0.5 ml-10">Manage employee profiles, onboarding records, and shop assignments</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 px-3 py-1.5 glass-card text-slate-300 hover:text-white transition-all cursor-pointer text-xs font-bold rounded-xl border border-white/10">
+          <label className="flex items-center gap-1.5 px-3 py-1.5 glass-card hover:brightness-125 transition-all cursor-pointer text-xs font-bold rounded-xl border border-white/10" style={{ color: '#ffffff' }}>
             <Upload size={13} className="text-violet-400" />
             Import CSV
             <input
@@ -1084,27 +1084,30 @@ export default function EmployeeManagement() {
           </label>
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-1.5 px-3 py-1.5 glass-card text-slate-300 hover:text-white transition-all text-xs font-bold rounded-xl border border-white/10 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 glass-card hover:brightness-125 transition-all text-xs font-bold rounded-xl border border-white/10 cursor-pointer"
+            style={{ color: '#ffffff' }}
           >
             <ExternalLink size={13} className="text-sky-400" />
             Export CSV
           </button>
           <button
             onClick={() => setShowJoiningShopModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 glass-card text-slate-300 hover:text-white transition-all text-xs font-bold rounded-xl border border-white/10 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 glass-card hover:brightness-125 transition-all text-xs font-bold rounded-xl border border-white/10 cursor-pointer"
+            style={{ color: '#ffffff' }}
           >
             <Building2 size={13} className="text-amber-400" />
-            Joining Shop
+            Joining Company
           </button>
           <button
             onClick={() => {
               resetForm()
               setShowForm(true)
             }}
-            className="flex items-center gap-1.5 px-4 py-1.5 btn-primary text-white font-bold text-xs rounded-xl shadow-lg cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-1.5 btn-primary font-bold text-xs rounded-xl shadow-lg cursor-pointer"
+            style={{ color: '#ffffff' }}
           >
-            <UserPlus size={14} />
-            New Employee
+            <UserPlus size={14} style={{ color: '#ffffff' }} />
+            <span style={{ color: '#ffffff' }}>New Employee</span>
           </button>
         </div>
       </div>
@@ -1118,7 +1121,8 @@ export default function EmployeeManagement() {
             placeholder="Search by name, ID, designation, mobile or shop..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs text-white placeholder-slate-500 transition-colors"
+            className="w-full pl-9 pr-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs placeholder-slate-500 transition-colors"
+            style={{ color: '#ffffff' }}
           />
         </div>
 
@@ -1126,11 +1130,12 @@ export default function EmployeeManagement() {
         <div className="relative min-w-[200px]">
           <div
             onClick={() => setIsShopDropdownOpen(!isShopDropdownOpen)}
-            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl text-xs text-slate-200 cursor-pointer font-bold flex items-center justify-between gap-2"
+            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl text-xs cursor-pointer font-bold flex items-center justify-between gap-2"
+            style={{ color: '#ffffff' }}
           >
-            <div className="flex items-center gap-1.5 truncate">
+            <div className="flex items-center gap-1.5 truncate" style={{ color: '#ffffff' }}>
               <Building2 size={13} className="text-violet-400 shrink-0" />
-              <span className="truncate">{shopFilter || 'All Company'}</span>
+              <span className="truncate" style={{ color: '#ffffff' }}>{shopFilter || 'All Company'}</span>
             </div>
             <div className="flex items-center gap-1">
               {shopFilter ? (

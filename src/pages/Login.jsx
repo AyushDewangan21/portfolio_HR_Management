@@ -212,6 +212,19 @@ export default function Login({ onLogin }) {
                                         'Sign In'
                                     )}
                                 </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setEmail('admin@gmail.com')
+                                        setPassword('123456')
+                                        toast.success('Demo admin credentials filled!')
+                                    }}
+                                    className="w-full py-2 px-3 rounded-lg border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 text-xs font-medium transition-all flex items-center justify-center gap-2 cursor-pointer mt-3"
+                                >
+                                    <Sparkles size={14} className="text-violet-400" />
+                                    Fill Demo Admin (admin@gmail.com)
+                                </button>
                             </form>
                         ) : (
                             <form onSubmit={handleRegisterSubmit} className="space-y-4">

@@ -21,9 +21,17 @@ export default function Dashboard() {
     })
 
     const [loading, setLoading] = useState(true)
+    const getTodayStr = () => {
+        const today = new Date()
+        const yyyy = today.getFullYear()
+        const mm = String(today.getMonth() + 1).padStart(2, '0')
+        const dd = String(today.getDate()).padStart(2, '0')
+        return `${yyyy}-${mm}-${dd}`
+    }
+
     const [recentEmployees, setRecentEmployees] = useState([])
     const [statusDistribution, setStatusDistribution] = useState([])
-    const [todayDate, setTodayDate] = useState('')
+    const [selectedDate, setSelectedDate] = useState(getTodayStr())
 
     // States for unified detailed employees modal and lists
     const [presentEmployeesList, setPresentEmployeesList] = useState([])
@@ -38,17 +46,17 @@ export default function Dashboard() {
         type: 'Present'
     })
 
-    // Fetch employees and calculate stats
+    // Fetch employees on mount
     useEffect(() => {
-        const today = new Date()
-        const yyyy = today.getFullYear()
-        const mm = String(today.getMonth() + 1).padStart(2, '0')
-        const dd = String(today.getDate()).padStart(2, '0')
-        setTodayDate(`${yyyy}-${mm}-${dd}`)
-
         fetchEmployees()
-        fetchTodayAttendance()
     }, [])
+
+    // Fetch attendance whenever selectedDate changes
+    useEffect(() => {
+        if (selectedDate) {
+            fetchAttendanceForDate(selectedDate)
+        }
+    }, [selectedDate])
 
     const fetchEmployees = async () => {
         try {
@@ -132,15 +140,10 @@ export default function Dashboard() {
         }
     }
 
-    // Fetch today's attendance statistics and categorize employees
-    const fetchTodayAttendance = async () => {
+    // Fetch attendance statistics for selected date and categorize employees
+    const fetchAttendanceForDate = async (targetDate) => {
+        const dateStr = targetDate || selectedDate || getTodayStr()
         try {
-            const today = new Date()
-            const yyyy = today.getFullYear()
-            const mm = String(today.getMonth() + 1).padStart(2, '0')
-            const dd = String(today.getDate()).padStart(2, '0')
-            const todayStr = `${yyyy}-${mm}-${dd}`
-
             // Fetch all active employees
             const { data: activeEmployees, error: empError } = await supabase
                 .from('employees')
@@ -149,11 +152,11 @@ export default function Dashboard() {
 
             if (empError) throw empError
 
-            // Fetch today's attendance logs
+            // Fetch attendance logs for selected date
             const { data: attendanceLogs, error: attError } = await supabase
                 .from('attendance_logs')
                 .select('status, employee_id, store_name, in_time, late_minute')
-                .eq('attendance_date', todayStr)
+                .eq('attendance_date', dateStr)
 
             if (attError) throw attError
 
@@ -214,7 +217,7 @@ export default function Dashboard() {
             })
 
         } catch (error) {
-            console.error('Error fetching today\'s attendance:', error)
+            console.error('Error fetching attendance for date:', error)
         }
     }
 
@@ -223,25 +226,27 @@ export default function Dashboard() {
         let subtitle = ''
         let employeesList = []
 
+        const dateDisplay = selectedDate === getTodayStr() ? 'today' : selectedDate
+
         switch (type) {
             case 'Present':
                 title = 'Present Employees'
-                subtitle = `Employees who marked attendance for ${todayDate}`
+                subtitle = `Employees who marked attendance for ${dateDisplay}`
                 employeesList = [...presentEmployeesList, ...lateEmployeesList]
                 break
             case 'Late':
                 title = 'Late Arrivals'
-                subtitle = `Employees who clocked in after 10:10 AM IST for ${todayDate}`
+                subtitle = `Employees who clocked in after 10:10 AM IST for ${dateDisplay}`
                 employeesList = lateEmployeesList
                 break
             case 'Absent':
                 title = 'Absent Employees'
-                subtitle = `Active employees who have no attendance record or are marked absent for ${todayDate}`
+                subtitle = `Active employees who have no attendance record or are marked absent for ${dateDisplay}`
                 employeesList = absentEmployeesList
                 break
             case 'Half Day':
                 title = 'Half Day Employees'
-                subtitle = `Employees marked on half day for ${todayDate}`
+                subtitle = `Employees marked on half day for ${dateDisplay}`
                 employeesList = halfDayEmployeesList
                 break
             default:
@@ -257,9 +262,9 @@ export default function Dashboard() {
         })
     }
 
-    // Refresh attendance data (can be called after sync)
+    // Refresh attendance data
     const refreshAttendance = async () => {
-        await fetchTodayAttendance()
+        await fetchAttendanceForDate(selectedDate)
         await fetchEmployees()
     }
 
@@ -433,7 +438,7 @@ export default function Dashboard() {
     const StatCard = ({ icon: Icon, title, value, accentColor, glowClass, subtext, onClick, delay = '' }) => (
         <div
             onClick={onClick}
-            className={`relative glass-card rounded-2xl p-5 border border-white/8 ${delay} group ${
+            className={`relative glass-card  p-5 border border-white/8 ${delay} group ${
                 onClick ? 'cursor-pointer' : ''
             } overflow-hidden transition-all duration-300`}
             style={{
@@ -454,7 +459,7 @@ export default function Dashboard() {
 
             <div className="flex items-start justify-between mb-4">
                 <div
-                    className="p-2.5 rounded-xl"
+                    className="p-2.5 "
                     style={{
                         background: accentColor + '18',
                         border: `1px solid ${accentColor}30`,
@@ -501,20 +506,36 @@ export default function Dashboard() {
             <div className="flex justify-between items-center mb-8">
                 <div className="animate-fade-in-up">
                     <div className="flex items-center gap-3 mb-1">
-                        <div className="p-2 rounded-xl glow-icon-violet">
+                        <div className="p-2  glow-icon-violet">
                             <PieChart size={18} />
                         </div>
-                        <h1 className="text-2xl font-black glow-text tracking-tight">Dashboard</h1>
+                        <h1 className="text-2xl font-black tracking-tight" style={{ color: '#ffffff', textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' }}>Dashboard</h1>
                     </div>
                     <p className="text-xs font-semibold ml-11 tracking-wide" style={{ color: '#cbd5e1' }}>Live HR intelligence — updated in real time</p>
                 </div>
-                <div className="text-right animate-fade-in-up stagger-2 flex flex-col items-end gap-2">
-                    <p className="text-xs font-bold px-3 py-1.5 glass-card rounded-lg border-violet-500/20" style={{ color: '#e2e8f0' }}>
-                        📅 {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })}
-                    </p>
+                <div className="text-right animate-fade-in-up stagger-2 flex items-center gap-2">
+                    <div className="relative flex items-center glass-card px-3 py-1.5 rounded-lg border border-violet-500/30 hover:border-violet-500/50 transition-all shadow-sm">
+                        <Calendar size={15} className="text-violet-400 mr-2 shrink-0 pointer-events-none" />
+                        <input
+                            type="date"
+                            value={selectedDate}
+                            onChange={(e) => setSelectedDate(e.target.value)}
+                            className="bg-transparent text-xs font-bold text-slate-100 outline-none cursor-pointer scheme-dark"
+                        />
+                        {selectedDate !== getTodayStr() && (
+                            <button
+                                type="button"
+                                onClick={() => setSelectedDate(getTodayStr())}
+                                className="ml-2 text-[10px] bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 px-1.5 py-0.5 rounded font-semibold transition-colors cursor-pointer"
+                                title="Reset to Today"
+                            >
+                                Today
+                            </button>
+                        )}
+                    </div>
                     <button
                         onClick={refreshAttendance}
-                        className="text-xs btn-secondary px-3 py-1.5 rounded-lg cursor-pointer font-semibold flex items-center gap-1.5"
+                        className="text-xs btn-secondary px-3 py-2 rounded-lg cursor-pointer font-semibold flex items-center gap-1.5"
                     >
                         <span className="text-sm">↻</span> Refresh
                     </button>
@@ -531,14 +552,16 @@ export default function Dashboard() {
                 </div>
             ) : (
                 <>
-                    {/* Today's Attendance — 4 stat cards */}
+                    {/* Attendance stats section */}
                     <div className="mb-7">
                         <div className="flex items-center gap-3 mb-4">
                             <div className="live-dot" />
-                            <span className="text-[11px] font-black uppercase tracking-widest text-violet-300">Today's Attendance</span>
+                            <span className="text-[11px] font-black uppercase tracking-widest text-violet-300">
+                                {selectedDate === getTodayStr() ? "Today's Attendance" : `Attendance for ${selectedDate}`}
+                            </span>
                             <div className="flex-1 h-px bg-gradient-to-r from-violet-500/30 to-transparent" />
                             <span className="text-[11px] font-bold font-mono" style={{ color: '#cbd5e1' }}>
-                                {new Date().toLocaleDateString('en-IN', { weekday: 'long' })}
+                                {new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' })}
                             </span>
                         </div>
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -568,7 +591,7 @@ export default function Dashboard() {
                                 value={todayAttendance.absent}
                                 accentColor="#f43f5e"
                                 glowClass="glow-icon-red"
-                                subtext="No attendance log for today"
+                                subtext={selectedDate === getTodayStr() ? "No attendance log for today" : `No attendance log for ${selectedDate}`}
                                 onClick={() => handleCardClick('Absent')}
                                 delay="stagger-3"
                             />
@@ -588,7 +611,7 @@ export default function Dashboard() {
                     {/* Donut Chart + Recent Joiners */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-7">
                         {/* Donut Chart Card */}
-                        <div className="lg:col-span-2 glass-card rounded-2xl p-6 border-violet-500/20 animate-fade-in-up stagger-1">
+                        <div className="lg:col-span-2 glass-card  p-6 border-violet-500/20 animate-fade-in-up stagger-1">
                             <div className="flex items-center justify-between mb-6">
                                 <div className="flex items-center gap-2.5">
                                     <div className="p-1.5 rounded-lg glow-icon-violet">
@@ -676,7 +699,7 @@ export default function Dashboard() {
                                             ].map(item => (
                                                 <div
                                                     key={item.label}
-                                                    className="rounded-xl p-3 text-center"
+                                                    className=" p-3 text-center"
                                                     style={{
                                                         background: item.color + '0d',
                                                         border: `1px solid ${item.color}20`
@@ -701,7 +724,7 @@ export default function Dashboard() {
                         </div>
 
                         {/* Recent Joiners */}
-                        <div className="glass-card rounded-2xl p-5 border-violet-500/20 animate-fade-in-up stagger-2 flex flex-col">
+                        <div className="glass-card  p-5 border-violet-500/20 animate-fade-in-up stagger-2 flex flex-col">
                             <div className="flex items-center justify-between mb-5">
                                 <div className="flex items-center gap-2">
                                     <div className="p-1.5 rounded-lg glow-icon-violet">
@@ -721,7 +744,7 @@ export default function Dashboard() {
                                     recentEmployees.map((emp, i) => (
                                         <div
                                             key={emp.id}
-                                            className="flex items-center gap-3 p-2.5 rounded-xl bg-white/3 border border-white/5 hover:border-violet-500/25 hover:bg-violet-500/5 transition-all group"
+                                            className="flex items-center gap-3 p-2.5  bg-white/3 border border-white/5 hover:border-violet-500/25 hover:bg-violet-500/5 transition-all group"
                                             style={{ animationDelay: `${i * 0.07}s` }}
                                         >
                                             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shrink-0 avatar-ring group-hover:scale-105 transition-transform">
@@ -786,7 +809,7 @@ export default function Dashboard() {
                         ].map((item, i) => (
                             <div
                                 key={item.label}
-                                className="relative rounded-2xl p-5 overflow-hidden group transition-all duration-300"
+                                className="relative  p-5 overflow-hidden group transition-all duration-300"
                                 style={{
                                     background: 'linear-gradient(145deg, rgba(15,10,40,0.95) 0%, rgba(13,9,36,0.7) 100%)',
                                     border: `1px solid ${item.color}25`,
@@ -806,7 +829,7 @@ export default function Dashboard() {
 
                                 <div className="flex items-start justify-between mb-5">
                                     <div
-                                        className="p-2.5 rounded-xl"
+                                        className="p-2.5 "
                                         style={{
                                             background: item.color + '18',
                                             border: `1px solid ${item.color}30`,
@@ -844,7 +867,7 @@ export default function Dashboard() {
             {/* Detailed Employees Modal */}
             {detailModal.isOpen && (
                 <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setDetailModal({ ...detailModal, isOpen: false })}>
-                    <div className="glass-card max-w-4xl w-full max-h-[80vh] shadow-2xl rounded-2xl overflow-hidden border border-violet-500/20 flex flex-col"
+                    <div className="glass-card max-w-4xl w-full max-h-[80vh] shadow-2xl  overflow-hidden border border-violet-500/20 flex flex-col"
                         style={{ background: 'linear-gradient(180deg, #0a0620 0%, #070412 100%)' }}
                         onClick={e => e.stopPropagation()}
                     >
@@ -872,7 +895,7 @@ export default function Dashboard() {
                             </div>
                             <button
                                 onClick={() => setDetailModal({ ...detailModal, isOpen: false })}
-                                className="p-2 hover:bg-white/10 text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+                                className="p-2 hover:bg-white/10 text-slate-400 hover:text-white  transition-colors cursor-pointer"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -891,7 +914,7 @@ export default function Dashboard() {
                                     <p className="text-xs text-slate-500 mt-1">There are no records matching this category today.</p>
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto rounded-xl border border-white/5">
+                                <div className="overflow-x-auto  border border-white/5">
                                     <table className="w-full text-xs">
                                         <thead>
                                             <tr className="border-b border-white/10" style={{ background: 'rgba(15,10,40,0.95)' }}>
@@ -974,7 +997,7 @@ export default function Dashboard() {
                         <div className="p-4 border-t border-violet-500/15 flex justify-end" style={{ background: 'rgba(10,6,32,0.8)' }}>
                             <button
                                 onClick={() => setDetailModal({ ...detailModal, isOpen: false })}
-                                className="px-4 py-2 btn-secondary rounded-xl text-xs font-bold text-slate-200 cursor-pointer"
+                                className="px-4 py-2 btn-secondary  text-xs font-bold text-slate-200 cursor-pointer"
                             >
                                 Close
                             </button>

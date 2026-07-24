@@ -690,25 +690,28 @@ const Payroll = () => {
     };
 
     return (
-        <div className="p-8 pt-4 w-full max-w-full overflow-x-hidden">
+        <div className="px-8 py-6 mesh-surface min-h-screen space-y-5 w-full max-w-full overflow-x-hidden">
             {/* Header Area */}
-            <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
+            <div className="flex flex-wrap justify-between items-center gap-4 mb-2">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                        <DollarSign size={24} className="text-indigo-600" />
+                    <h1 className="text-2xl font-black tracking-tight flex items-center gap-2" style={{ color: '#ffffff', textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' }}>
+                        <div className="p-2 rounded-xl glow-icon-violet">
+                            <DollarSign size={20} className="text-violet-400" />
+                        </div>
                         Payroll Management
                     </h1>
-                    <p className="text-gray-500 text-xs mt-0.5">
+                    <p className="text-slate-400 text-xs mt-0.5 ml-11">
                         Dynamic payroll generated directly from employees table and attendance monthly database logs
                     </p>
                 </div>
                 <div className="flex items-center gap-3">
                     <div className="relative">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                         <input
                             type="text"
                             placeholder="Search records..."
-                            className="pl-9 pr-3 py-1.5 border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 w-60 bg-white"
+                            className="pl-9 pr-3 py-1.5 bg-white/5 border border-white/10 rounded-xl text-xs focus:outline-none focus:border-violet-500 w-60 placeholder-slate-500 font-medium"
+                            style={{ color: '#ffffff' }}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -718,29 +721,32 @@ const Payroll = () => {
                             <select
                                 value={sortOrder}
                                 onChange={(e) => setSortOrder(e.target.value)}
-                                className="appearance-none pl-3 pr-8 py-1.5 border border-gray-200 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white font-semibold text-slate-700 rounded cursor-pointer"
+                                className="appearance-none pl-3 pr-8 py-1.5 bg-white/5 border border-white/10 rounded-xl text-xs focus:outline-none focus:border-violet-500 font-bold cursor-pointer"
+                                style={{ color: '#ffffff' }}
                             >
-                                <option value="ASC">Sort: ID Ascending</option>
-                                <option value="DESC">Sort: ID Descending</option>
-                                <option value="DEFAULT">Sort: Default</option>
+                                <option value="ASC" className="bg-slate-900 text-slate-200">Sort: ID Ascending</option>
+                                <option value="DESC" className="bg-slate-900 text-slate-200">Sort: ID Descending</option>
+                                <option value="DEFAULT" className="bg-slate-900 text-slate-200">Sort: Default</option>
                             </select>
-                            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
+                            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                         </div>
                     )}
                     <button
                         onClick={handleExportExcel}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 bg-green-600 hover:bg-green-700 text-white font-medium text-xs transition-colors rounded shadow-sm cursor-pointer"
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 btn-primary font-bold text-xs transition-all rounded-xl shadow-lg cursor-pointer"
+                        style={{ color: '#ffffff' }}
                     >
-                        <Download size={14} />
-                        Export Excel
+                        <Download size={14} style={{ color: '#ffffff' }} />
+                        <span style={{ color: '#ffffff' }}>Export Excel</span>
                     </button>
                     {activeTab === 'salary' && (
                         <button
                             onClick={handleExportBankCSV}
-                            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-medium text-xs transition-colors rounded shadow-sm cursor-pointer"
+                            className="flex items-center gap-1.5 px-3.5 py-1.5 glass-card font-bold text-xs transition-all rounded-xl border border-white/10 cursor-pointer hover:brightness-125"
+                            style={{ color: '#ffffff' }}
                         >
-                            <Download size={14} />
-                            Export Bank CSV
+                            <Download size={14} className="text-sky-400" />
+                            <span style={{ color: '#ffffff' }}>Export Bank CSV</span>
                         </button>
                     )}
                     {activeTab === 'salary' && (
@@ -748,18 +754,20 @@ const Payroll = () => {
                             <button
                                 onClick={fetchPayrollData}
                                 disabled={loading}
-                                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs transition-colors rounded disabled:opacity-50 shadow-sm cursor-pointer"
+                                className="flex items-center gap-1.5 px-3.5 py-1.5 glass-card font-bold text-xs transition-all rounded-xl border border-white/10 disabled:opacity-50 cursor-pointer hover:brightness-125"
+                                style={{ color: '#ffffff' }}
                             >
-                                <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-                                {loading ? 'Refreshing...' : 'Refresh'}
+                                <RefreshCw size={14} className={loading ? "animate-spin text-violet-400" : "text-violet-400"} />
+                                <span style={{ color: '#ffffff' }}>{loading ? 'Refreshing...' : 'Refresh'}</span>
                             </button>
                             <button
                                 onClick={handleSavePayrollToDB}
                                 disabled={isSavingToDB || !salaryData?.rows?.length}
-                                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors rounded disabled:opacity-50 shadow-sm cursor-pointer"
+                                className="flex items-center gap-1.5 px-3.5 py-1.5 btn-primary font-bold text-xs transition-all rounded-xl disabled:opacity-50 shadow-lg cursor-pointer"
+                                style={{ color: '#ffffff' }}
                             >
-                                {isSavingToDB ? <Loader2 size={14} className="animate-spin" /> : <Database size={14} />}
-                                {isSavingToDB ? 'Saving...' : 'Save to Storage'}
+                                {isSavingToDB ? <Loader2 size={14} className="animate-spin" style={{ color: '#ffffff' }} /> : <Database size={14} style={{ color: '#ffffff' }} />}
+                                <span style={{ color: '#ffffff' }}>{isSavingToDB ? 'Saving...' : 'Save to Storage'}</span>
                             </button>
                         </div>
                     )}

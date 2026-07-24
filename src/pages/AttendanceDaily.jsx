@@ -1777,8 +1777,8 @@ const AttendanceDaily = () => {
                     <button
                       onClick={() => setCurrentPage(page)}
                       className={`w-7 h-7 flex items-center justify-center font-bold rounded-lg transition-colors text-xs cursor-pointer ${activePage === page
-                          ? 'bg-violet-500/30 text-violet-300 border border-violet-500/50'
-                          : 'btn-secondary text-slate-400 hover:text-white'
+                        ? 'bg-violet-500/30 text-violet-300 border border-violet-500/50'
+                        : 'btn-secondary text-slate-400 hover:text-white'
                         }`}
                     >
                       {page}
@@ -1895,21 +1895,28 @@ const AttendanceDaily = () => {
   };
 
   return (
-    <div className="p-3">
-      {/* Header - Compact */}
-      <div className="flex justify-between items-center mb-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
-            <Calendar size={18} />
-            {viewMode === 'calendar' ? 'Daily Attendance Calendar' : 'Daily Attendance Sheet'}
-          </h1>
-
+    <div className="px-8 py-6 mesh-surface min-h-screen space-y-5">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="animate-fade-in-up">
+          <div className="flex items-center gap-3 mb-1">
+            <div className="p-2 glow-icon-violet">
+              <Calendar size={18} className="text-violet-400" />
+            </div>
+            <h1 className="text-2xl font-black tracking-tight" style={{ color: '#ffffff', textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' }}>
+              {viewMode === 'calendar' ? 'Daily Attendance Calendar' : 'Daily Attendance Sheet'}
+            </h1>
+          </div>
+          <p className="text-xs font-semibold ml-11 tracking-wide" style={{ color: '#cbd5e1' }}>
+            {viewMode === 'calendar' ? 'Monthly grid overview of employee attendance records' : 'Real-time daily attendance logs and manual punch management'}
+          </p>
         </div>
-        <div className="flex gap-2">
+
+        <div className="flex flex-wrap items-center gap-2.5 animate-fade-in-up stagger-2">
           {syncing && (
-            <div className="flex items-center gap-1.5 px-2 py-1.5 bg-indigo-50 border border-indigo-200 rounded-md">
-              <Loader2 size={10} className="text-indigo-600 animate-spin" />
-              <span className="text-[10px] text-indigo-600 font-medium">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 glass-card rounded-xl border border-violet-500/30">
+              <Loader2 size={12} className="text-violet-400 animate-spin" />
+              <span className="text-xs text-violet-300 font-bold font-mono">
                 {syncProgress}%
               </span>
             </div>
@@ -1917,40 +1924,41 @@ const AttendanceDaily = () => {
           <button
             onClick={downloadExcel}
             disabled={filteredEmployees.length === 0}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-white font-medium text-xs transition-colors ${filteredEmployees.length === 0
-              ? 'bg-gray-400 cursor-not-allowed'
-              : 'bg-green-600 hover:bg-green-700'
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer shadow-lg ${filteredEmployees.length === 0
+              ? 'bg-slate-800 text-slate-600 border border-white/5 cursor-not-allowed'
+              : 'btn-primary hover:brightness-110 active:scale-95'
               }`}
+            style={{ color: '#ffffff' }}
           >
-            <Download size={12} />
-            Export
+            <Download size={14} style={{ color: '#ffffff' }} />
+            <span className="font-bold" style={{ color: '#ffffff' }}>Export Excel</span>
           </button>
         </div>
       </div>
 
-      {/* View Toggle - Compact */}
-      <div className="flex flex-wrap justify-between items-center gap-2 mb-3 border-gray-200">
-        <div className="flex items-center gap-2">
-          <div className="flex bg-gray-100 p-0.5 rounded-md">
+      {/* View Toggle Bar */}
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+        <div className="flex items-center gap-3">
+          <div className="flex glass-card p-1 rounded-xl border border-violet-500/20">
             <button
               onClick={() => setViewMode('daily')}
-              className={`flex items-center gap-1.5 px-4 py-1 text-xs font-medium rounded transition-all ${viewMode === 'daily'
-                ? 'bg-white text-indigo-600 '
-                : 'text-gray-600 hover:text-gray-900'
+              className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${viewMode === 'daily'
+                ? 'bg-violet-500/30 text-violet-300 border border-violet-500/50 shadow-sm'
+                : 'text-slate-400 hover:text-white'
                 }`}
             >
-              <Clock size={12} />
-              Daily
+              <Clock size={13} />
+              Daily Sheet
             </button>
             <button
               onClick={() => setViewMode('calendar')}
-              className={`flex items-center gap-1.5 px-3 h-10 py-1 text-xs font-medium rounded transition-all ${viewMode === 'calendar'
-                ? 'bg-white text-indigo-600 '
-                : 'text-gray-600 hover:text-gray-900'
+              className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${viewMode === 'calendar'
+                ? 'bg-violet-500/30 text-violet-300 border border-violet-500/50 shadow-sm'
+                : 'text-slate-400 hover:text-white'
                 }`}
             >
-              <Calendar size={12} />
-              Monthly
+              <Calendar size={13} />
+              Monthly View
             </button>
           </div>
 
@@ -1967,10 +1975,10 @@ const AttendanceDaily = () => {
               value={matchFilter}
               onChange={(e) => setMatchFilter(e.target.value)}
               className={`flex h-9 appearance-none items-center gap-1.5 pl-3 pr-8 font-bold text-xs rounded-xl cursor-pointer transition-all focus:outline-none border ${matchFilter === 'ALL'
-                  ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
-                  : matchFilter === 'MATCHED'
-                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                    : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
+                : matchFilter === 'MATCHED'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                  : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                 }`}
             >
               <option value="ALL" className="bg-slate-900 text-slate-200">All Employees</option>
@@ -2047,20 +2055,20 @@ const AttendanceDaily = () => {
           </div>
 
           <div>
-            <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Month</label>
-            <div className="flex items-center gap-1">
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Select Month</label>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 glass-card rounded-xl border border-white/10">
               <button
                 onClick={() => changeMonth(-1)}
-                className="p-1 hover:bg-gray-100 rounded transition-colors"
+                className="p-1 hover:bg-violet-500/20 text-slate-300 hover:text-white rounded transition-colors cursor-pointer"
               >
                 <ChevronLeft size={14} />
               </button>
-              <span className="text-xs font-semibold text-gray-800 min-w-[140px] text-center">
+              <span className="text-xs font-bold min-w-[130px] text-center" style={{ color: '#ffffff' }}>
                 {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
               </span>
               <button
                 onClick={() => changeMonth(1)}
-                className="p-1 hover:bg-gray-100 rounded transition-colors"
+                className="p-1 hover:bg-violet-500/20 text-slate-300 hover:text-white rounded transition-colors cursor-pointer"
               >
                 <ChevronRight size={14} />
               </button>
@@ -2070,42 +2078,42 @@ const AttendanceDaily = () => {
       </div>
 
       {viewMode === 'calendar' ? (
-        /* Calendar View - Compact */
-        <div className="bg-white rounded-md border border-gray-200 overflow-hidden">
+        /* Calendar View - Dark Glass */
+        <div className="glass-card rounded-2xl border border-violet-500/20 overflow-hidden shadow-2xl">
           <div className="overflow-x-auto overflow-y-auto max-h-[calc(88vh-220px)] scrollbar-thin">
             <table className="w-full text-xs relative border-collapse">
-              <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-20 shadow-sm">
-                <tr>
-                  <th className="sticky top-0 left-0 bg-gray-50 px-2 py-1.5 font-medium text-gray-600 text-[10px] z-30 min-w-[80px] border-">
+              <thead className="sticky top-0 z-20">
+                <tr className="border-b border-violet-500/20" style={{ background: 'rgba(13, 9, 36, 0.95)' }}>
+                  <th className="sticky top-0 left-0 px-3 py-2.5 font-bold text-violet-300 text-[10px] uppercase tracking-wider z-30 min-w-[130px] border-b border-violet-500/20" style={{ background: 'rgba(13, 9, 36, 0.95)' }}>
                     Employee
                   </th>
                   {days.map((day, idx) => (
-                    <th key={idx} className={`sticky top-0 bg-gray-50 px-0.5 py-1.5 font-medium text-center text-[10px] min-w-[32px] ${day.isWeekend ? 'bg-red-50' : ''} z-10`}>
-                      <div className="font-semibold text-gray-700">{day.date}</div>
-                      <div className="text-gray-400 text-[8px] mt-0.5">
+                    <th key={idx} className={`sticky top-0 px-1 py-2 font-bold text-center text-[10px] min-w-[34px] border-b border-violet-500/20 z-20 ${day.isWeekend ? 'bg-rose-500/10 text-rose-300' : 'text-slate-300'}`}>
+                      <div className="font-mono font-black text-xs text-white">{day.date}</div>
+                      <div className="text-slate-400 text-[8px] mt-0.5 uppercase tracking-tight font-semibold">
                         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day.dayOfWeek]}
                       </div>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-white/5">
                 {loading ? (
                   <tr>
-                    <td colSpan={days.length + 2} className="text-center py-6">
-                      <div className="flex items-center justify-center gap-1 text-gray-500 text-xs">
-                        <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                        Loading...
+                    <td colSpan={days.length + 2} className="text-center py-16">
+                      <div className="flex flex-col items-center justify-center gap-2 text-slate-400 text-xs">
+                        <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
+                        Loading monthly view...
                       </div>
                     </td>
                   </tr>
                 ) : error ? (
                   <tr>
-                    <td colSpan={days.length + 2} className="text-center py-6">
-                      <p className="text-red-600 text-xs mb-2">{error}</p>
+                    <td colSpan={days.length + 2} className="text-center py-12">
+                      <p className="text-rose-400 text-xs mb-2 font-medium">{error}</p>
                       <button
                         onClick={syncDeviceLogs}
-                        className="px-3 py-1 bg-indigo-600 text-white rounded text-xs"
+                        className="px-4 py-2 btn-primary rounded-xl text-white text-xs font-bold shadow-lg"
                       >
                         Retry
                       </button>
@@ -2122,48 +2130,48 @@ const AttendanceDaily = () => {
                     return (
                       <tr
                         key={employee.id}
-                        className={`transition-colors ${employee.isRemaining ? 'bg-blue-100 hover:bg-blue-200' : isInEmployeesTable ? 'bg-blue-50 hover:bg-blue-100' : 'hover:bg-gray-50 bg-white'}`}
+                        className={`transition-all duration-200 border-b border-violet-500/10 hover:bg-violet-500/10 ${employee.isRemaining ? 'bg-sky-500/5' : isInEmployeesTable ? 'bg-emerald-500/5' : 'bg-rose-500/5'}`}
                       >
-                        <td className={`sticky left-0 px-2 py-1.5 border-r z-10 ${employee.isRemaining ? 'bg-blue-100' : isInEmployeesTable ? 'bg-blue-50' : 'bg-white'}`}>
-                          <div className="flex items-center gap-1.5">
-                            <div className="relative flex-shrink-0">
+                        <td className="sticky left-0 px-3 py-2 border-r border-violet-500/20 z-10 backdrop-blur-md" style={{ background: 'rgba(13, 9, 36, 0.95)' }}>
+                          <div className="flex items-center gap-2">
+                            <div className="relative shrink-0">
                               {candidatePhoto ? (
                                 <img
                                   src={candidatePhoto}
                                   alt={employee.name}
-                                  className="w-6 h-6 rounded-full object-cover border border-gray-200 flex-shrink-0"
+                                  className="w-6 h-6 rounded-full object-cover border border-violet-500/30 shrink-0 avatar-ring"
                                 />
                               ) : (
-                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold flex-shrink-0 ${employee.isRemaining ? 'bg-blue-200 text-blue-800' : isInEmployeesTable ? 'bg-blue-100 text-blue-600' : 'bg-indigo-50 text-indigo-600'}`}>
+                                <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 bg-gradient-to-br from-indigo-500 to-violet-600 text-white avatar-ring">
                                   {employee.name ? employee.name.charAt(0).toUpperCase() : '?'}
                                 </div>
                               )}
                               {employeeRoster && (
                                 <span
-                                  className="absolute -top-1 -left-1 w-3 h-3 bg-indigo-600 rounded-full border border-white flex items-center justify-center text-[7px] text-white font-bold leading-none select-none shadow-sm cursor-help animate-pulse"
+                                  className="absolute -top-1 -left-1 w-3 h-3 bg-violet-600 rounded-full border border-slate-900 flex items-center justify-center text-[7px] text-white font-bold leading-none select-none shadow-sm cursor-help animate-pulse"
                                   title={`Shift Assigned: ${employeeRoster.shift_type} (${employeeRoster.start_time?.substring(0, 5)} - ${employeeRoster.end_time?.substring(0, 5)})`}
                                 >
                                   S
                                 </span>
                               )}
                             </div>
-                            <div>
-                              <p className="text-xs font-medium text-gray-900">{employee.name}</p>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold truncate" style={{ color: '#ffffff' }}>{employee.name}</p>
                               <div className="flex items-center gap-1">
-                                <p className="text-[9px] text-gray-500">{employee.id}</p>
+                                <p className="text-[9px] font-mono text-slate-400">{employee.id}</p>
                                 {employeeRoster && (
                                   <span
-                                    className="inline-flex items-center px-1 rounded bg-indigo-50 border border-indigo-100 text-[8px] font-semibold text-indigo-700 leading-none py-0.5 cursor-help"
+                                    className="inline-flex items-center px-1 rounded bg-violet-500/20 border border-violet-500/30 text-[8px] font-semibold text-violet-300 leading-none py-0.5 cursor-help"
                                     title={`Shift Assigned: ${employeeRoster.shift_type} (${employeeRoster.start_time?.substring(0, 5)} - ${employeeRoster.end_time?.substring(0, 5)})`}
                                   >
-                                    📅 {employeeRoster.shift_type?.substring(0, 10)}
+                                    📅 {employeeRoster.shift_type?.substring(0, 8)}
                                   </span>
                                 )}
                               </div>
                               {isInEmployeesTable ? (
-                                <span className="text-[8px] text-blue-600 font-medium block">✓ Matched</span>
+                                <span className="text-[8px] text-emerald-400 font-bold block">✓ Matched</span>
                               ) : (
-                                <span className="text-[8px] text-amber-600 font-medium block">⚠️ Unmatched</span>
+                                <span className="text-[8px] text-amber-400 font-bold block">⚠️ Unmatched</span>
                               )}
                             </div>
                           </div>
@@ -2181,11 +2189,11 @@ const AttendanceDaily = () => {
                           return (
                             <td
                               key={idx}
-                              className={`px-0.5 py-1 text-center cursor-pointer transition-all hover:opacity-80 relative ${day.isWeekend ? 'bg-gray-50' : ''}`}
+                              className={`px-0.5 py-1 text-center cursor-pointer transition-all hover:bg-violet-500/15 relative border-b border-violet-500/10 ${day.isWeekend ? 'bg-rose-500/5' : ''}`}
                               onClick={() => handleEmployeeSelect(employee, day.fullDate, status, attendance.in_time, attendance.out_time)}
                             >
                               <div className="relative inline-block">
-                                <div className={`inline-flex items-center justify-center w-5 h-5 rounded-full ${config.color} font-medium text-[10px] transition-transform hover:scale-105`}>
+                                <div className={`inline-flex items-center justify-center w-5 h-5 rounded-full ${config.bgColor || 'bg-slate-800'} ${config.color} font-bold text-[10px] transition-transform hover:scale-110 shadow-sm`}>
                                   {config.label}
                                 </div>
                                 {(() => {
@@ -2195,21 +2203,21 @@ const AttendanceDaily = () => {
                                     : attendance.manual_punches;
                                   const hasManual = Object.values(punches).some(v => v && v !== '' && typeof v === 'string');
                                   return hasManual ? (
-                                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-purple-500 rounded-full border border-white" title="Manual punch log" />
+                                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-purple-400 rounded-full border border-slate-900" title="Manual punch log" />
                                   ) : null;
                                 })()}
                                 {(() => {
                                   const dayRoster = getEmployeeRoster(employee.id, day.fullDate);
                                   return dayRoster ? (
                                     <span
-                                      className="absolute -bottom-0.5 -left-0.5 w-1.5 h-1.5 bg-indigo-600 rounded-full border border-white cursor-help"
+                                      className="absolute -bottom-0.5 -left-0.5 w-1.5 h-1.5 bg-indigo-400 rounded-full border border-slate-900 cursor-help"
                                       title={`Shift: ${dayRoster.shift_type} (${dayRoster.start_time?.substring(0, 5)} - ${dayRoster.end_time?.substring(0, 5)})`}
                                     />
                                   ) : null;
                                 })()}
                               </div>
                               {attendance.late_minute > 0 && (
-                                <div className="text-[8px] text-gray-400 mt-0.5">
+                                <div className="text-[8px] font-bold text-orange-400 mt-0.5">
                                   {attendance.late_minute}m
                                 </div>
                               )}
@@ -2221,10 +2229,10 @@ const AttendanceDaily = () => {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={days.length + 2} className="text-center py-8">
-                      <div className="flex flex-col items-center justify-center text-gray-400">
-                        <Users size={32} className="mb-2" />
-                        <p className="text-xs font-medium">No employees found</p>
+                    <td colSpan={days.length + 2} className="text-center py-12">
+                      <div className="flex flex-col items-center justify-center text-slate-500">
+                        <Users size={32} className="mb-2 text-slate-600" />
+                        <p className="text-xs font-bold text-slate-400">No employees found</p>
                       </div>
                     </td>
                   </tr>
@@ -2401,10 +2409,10 @@ const AttendanceDaily = () => {
                         <tr
                           key={employee.id}
                           className={`transition-all border-b border-white/4 hover:bg-violet-500/8 ${employee.isRemaining
-                              ? 'bg-sky-500/8'
-                              : isInEmployeesTable
-                                ? config.rowBg || ''
-                                : 'bg-rose-500/5'
+                            ? 'bg-sky-500/8'
+                            : isInEmployeesTable
+                              ? config.rowBg || ''
+                              : 'bg-rose-500/5'
                             }`}
                         >
                           <td className="px-2 py-2 text-[10px] text-slate-500 font-mono">{(activePage - 1) * pageSize + idx + 1}</td>

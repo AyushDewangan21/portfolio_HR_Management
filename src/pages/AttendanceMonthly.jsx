@@ -42,106 +42,110 @@ const AttendanceMonthly = () => {
     const monthNames = [
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"
-    ];  
+    ];
 
     const fetchAttendanceData = async (forceSync = false) => {
         setLoading(true);
         setError(null);
 
         try {
-            if (selectedYear < 2026 || (selectedYear === 2026 && selectedMonth < 4)) {
-                setAttendanceData([]);
-                setLastSynced(null);
-                setLoading(false);
-                return;
+            const daysInMonth = getDaysInMonth(selectedMonth, selectedYear);
+            const mm = String(selectedMonth).padStart(2, '0');
+            const startDate = `${selectedYear}-${mm}-01`;
+            const endDate = `${selectedYear}-${mm}-${String(daysInMonth).padStart(2, '0')}`;
+
+            // Fetch attendance logs directly from Supabase attendance_logs table
+            let query = supabase
+                .from('attendance_logs')
+                .select('*')
+                .gte('attendance_date', startDate)
+                .lte('attendance_date', endDate);
+
+            if (selectedDevice && selectedDevice.name !== 'ALL DEVICES') {
+                query = query.or(`store_name.ilike.%${selectedDevice.name}%,device_id.ilike.%${selectedDevice.name}%`);
             }
 
-            if (selectedDevice.serial === 'ALL') {
-                const allDevicesPromises = DEVICES.map(async (device) => {
-                    let dbRecords = await getMonthlyAttendanceFromSupabase(selectedMonth, selectedYear, device.serial);
+            const { data: logs, error: logsErr } = await query;
+            if (logsErr) throw logsErr;
 
-                    const isCurrentMonth = selectedYear === new Date().getFullYear() && selectedMonth === (new Date().getMonth() + 1);
-                    let needsSync = false;
-
-                    if (dbRecords.length === 0) {
-                        needsSync = true;
-                    } else if (isCurrentMonth) {
-                        const lastSyncedAt = dbRecords[0]?.lastSyncedAt;
-                        if (lastSyncedAt) {
-                            const diffMs = new Date() - new Date(lastSyncedAt);
-                            const diffHrs = diffMs / (1000 * 60 * 60);
-                            if (diffHrs > 6) {
-                                needsSync = true;
-                            }
-                        } else {
-                            needsSync = true;
-                        }
+            if (logs && logs.length > 0) {
+                // Group logs by employee_id for monthly aggregation
+                const empMap = {};
+                logs.forEach((log) => {
+                    const code = log.employee_id || 'UNKNOWN';
+                    if (!empMap[code]) {
+                        empMap[code] = {
+                            month: monthNames[selectedMonth - 1],
+                            year: selectedYear,
+                            employeeCode: code,
+                            employeeName: log.employee_name || 'Employee',
+                            storeName: log.store_name || '-',
+                            deviceId: log.device_id || '-',
+                            serialNo: log.serial_number || '-',
+                            presentDays: 0,
+                            absentDays: 0,
+                            lateDays: 0,
+                            halfDays: 0,
+                            totalWorkSecs: 0,
+                            totalLunchSecs: 0
+                        };
                     }
 
-                    if (forceSync || needsSync) {
-                        setSyncing(true);
-                        try {
-                            await syncMonthlyAttendanceFromApi(selectedMonth, selectedYear, device);
-                            dbRecords = await getMonthlyAttendanceFromSupabase(selectedMonth, selectedYear, device.serial);
-                        } catch (syncErr) {
-                            console.error(`Sync error for ${device.name}:`, syncErr);
+                    const st = (log.status || '').toLowerCase();
+                    if (st === 'present' || st === 'late') {
+                        empMap[code].presentDays += 1;
+                        if (st === 'late' || (log.late_minute && log.late_minute > 0)) {
+                            empMap[code].lateDays += 1;
                         }
+                    } else if (st === 'absent') {
+                        empMap[code].absentDays += 1;
+                    } else if (st === 'half day') {
+                        empMap[code].halfDays += 1;
+                        empMap[code].presentDays += 0.5;
                     }
 
-                    return dbRecords;
+                    if (log.working_hour) {
+                        const parts = log.working_hour.split(':');
+                        if (parts.length >= 2) {
+                            const secs = (parseInt(parts[0], 10) || 0) * 3600 + (parseInt(parts[1], 10) || 0) * 60 + (parseInt(parts[2], 10) || 0);
+                            empMap[code].totalWorkSecs += secs;
+                        }
+                    }
                 });
 
-                const allResults = await Promise.all(allDevicesPromises);
-                const combinedData = allResults.flat();
-
-                setAttendanceData(combinedData);
+                const aggregatedRecords = Object.values(empMap);
+                setAttendanceData(aggregatedRecords);
                 setLastSynced(new Date().toISOString());
             } else {
+                // Fallback to legacy monthly_attendance table / API if attendance_logs is empty for this month
                 let dbRecords = await getMonthlyAttendanceFromSupabase(selectedMonth, selectedYear, selectedDevice.serial);
 
-                const isCurrentMonth = selectedYear === new Date().getFullYear() && selectedMonth === (new Date().getMonth() + 1);
-                let needsSync = false;
-
-                if (dbRecords.length === 0) {
-                    needsSync = true;
-                } else if (isCurrentMonth) {
-                    const lastSyncedAt = dbRecords[0]?.lastSyncedAt;
-                    if (lastSyncedAt) {
-                        const diffMs = new Date() - new Date(lastSyncedAt);
-                        const diffHrs = diffMs / (1000 * 60 * 60);
-                        if (diffHrs > 6) {
-                            needsSync = true;
+                if (dbRecords.length === 0 || forceSync) {
+                    if (selectedDevice.serial === 'ALL') {
+                        for (const device of DEVICES) {
+                            try {
+                                await syncMonthlyAttendanceFromApi(selectedMonth, selectedYear, device);
+                            } catch (e) {
+                                console.error(`Sync error for ${device.name}:`, e);
+                            }
                         }
+                        dbRecords = await getMonthlyAttendanceFromSupabase(selectedMonth, selectedYear, 'ALL');
                     } else {
-                        needsSync = true;
-                    }
-                }
-
-                if (forceSync || needsSync) {
-                    setSyncing(true);
-                    try {
-                        await syncMonthlyAttendanceFromApi(selectedMonth, selectedYear, selectedDevice);
-                        dbRecords = await getMonthlyAttendanceFromSupabase(selectedMonth, selectedYear, selectedDevice.serial);
-                    } catch (syncErr) {
-                        console.error("Sync error:", syncErr);
-                        if (dbRecords.length === 0) {
-                            throw syncErr;
+                        try {
+                            await syncMonthlyAttendanceFromApi(selectedMonth, selectedYear, selectedDevice);
+                            dbRecords = await getMonthlyAttendanceFromSupabase(selectedMonth, selectedYear, selectedDevice.serial);
+                        } catch (e) {
+                            console.error('Sync error:', e);
                         }
-                    } finally {
-                        setSyncing(false);
                     }
                 }
 
-                setAttendanceData(dbRecords);
-                if (dbRecords.length > 0 && dbRecords[0]?.lastSyncedAt) {
-                    setLastSynced(dbRecords[0].lastSyncedAt);
-                } else {
-                    setLastSynced(null);
-                }
+                setAttendanceData(dbRecords || []);
+                setLastSynced(dbRecords && dbRecords[0]?.lastSyncedAt ? dbRecords[0].lastSyncedAt : new Date().toISOString());
             }
         } catch (err) {
-            console.error(err);
-            setError(err.message);
+            console.error('Error fetching monthly attendance:', err);
+            setError(err.message || 'Failed to fetch attendance');
             setAttendanceData([]);
             setLastSynced(null);
         } finally {
@@ -225,7 +229,7 @@ const AttendanceMonthly = () => {
             const matchesYear = selectedYear ? item.year?.toString() === selectedYear.toString() : true;
 
             const isMatched = isEmployeeInTable(item.employeeCode);
-            
+
             let matchesFilterMode = true;
             if (matchFilter === 'MATCHED') {
                 matchesFilterMode = isMatched;
@@ -344,13 +348,12 @@ const AttendanceMonthly = () => {
                         <select
                             value={matchFilter}
                             onChange={(e) => setMatchFilter(e.target.value)}
-                            className={`flex h-9 appearance-none items-center gap-1.5 pl-3 pr-8 font-bold text-xs rounded-xl cursor-pointer transition-all focus:outline-none border ${
-                                matchFilter === 'ALL'
+                            className={`flex h-9 appearance-none items-center gap-1.5 pl-3 pr-8 font-bold text-xs rounded-xl cursor-pointer transition-all focus:outline-none border ${matchFilter === 'ALL'
                                     ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
                                     : matchFilter === 'MATCHED'
-                                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                    : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                            }`}
+                                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                        : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                }`}
                         >
                             <option value="ALL" className="bg-slate-900 text-slate-200">All Employees</option>
                             <option value="MATCHED" className="bg-slate-900 text-slate-200">Matched Only</option>
@@ -361,8 +364,8 @@ const AttendanceMonthly = () => {
                                 matchFilter === 'ALL'
                                     ? 'text-violet-400'
                                     : matchFilter === 'MATCHED'
-                                    ? 'text-emerald-400'
-                                    : 'text-amber-400'
+                                        ? 'text-emerald-400'
+                                        : 'text-amber-400'
                             } />
                         </div>
                     </div>
@@ -370,11 +373,10 @@ const AttendanceMonthly = () => {
                     <button
                         onClick={downloadExcel}
                         disabled={filteredData.length === 0}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                            filteredData.length === 0
-                            ? 'bg-slate-800 text-slate-600 border border-white/5 cursor-not-allowed'
-                            : 'btn-primary text-white shadow-lg'
-                        }`}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${filteredData.length === 0
+                                ? 'bg-slate-800 text-slate-600 border border-white/5 cursor-not-allowed'
+                                : 'btn-primary text-white shadow-lg'
+                            }`}
                     >
                         <Download size={13} />
                         Export Excel
@@ -429,7 +431,8 @@ const AttendanceMonthly = () => {
                         <select
                             value={selectedMonth}
                             onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs text-slate-200 cursor-pointer"
+                            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs font-bold cursor-pointer"
+                            style={{ color: '#ffffff' }}
                         >
                             {monthNames.map((m, idx) => (
                                 <option key={m} value={idx + 1} className="bg-slate-900 text-slate-200">{m}</option>
@@ -442,7 +445,8 @@ const AttendanceMonthly = () => {
                         <select
                             value={selectedYear}
                             onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs text-slate-200 cursor-pointer"
+                            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs font-bold cursor-pointer"
+                            style={{ color: '#ffffff' }}
                         >
                             {[2024, 2025, 2026].map(y => (
                                 <option key={y} value={y} className="bg-slate-900 text-slate-200">{y}</option>
@@ -503,13 +507,12 @@ const AttendanceMonthly = () => {
                                     return (
                                         <tr
                                             key={index}
-                                            className={`transition-colors hover:bg-violet-500/10 ${
-                                                item.isRemaining
+                                            className={`transition-colors hover:bg-violet-500/10 ${item.isRemaining
                                                     ? 'bg-sky-500/5'
                                                     : isInEmployeesTable
-                                                    ? 'bg-emerald-500/5'
-                                                    : 'bg-rose-500/5'
-                                            }`}
+                                                        ? 'bg-emerald-500/5'
+                                                        : 'bg-rose-500/5'
+                                                }`}
                                         >
                                             <td className="px-3 py-2 text-[10px] font-mono text-slate-500">{actualIndex + 1}</td>
                                             <td className="px-3 py-2 text-[10px] font-bold text-slate-300">{item.month} {item.year}</td>
@@ -600,11 +603,10 @@ const AttendanceMonthly = () => {
                                                 {showEllipsis && <span className="text-slate-600 px-1">...</span>}
                                                 <button
                                                     onClick={() => setCurrentPage(page)}
-                                                    className={`w-7 h-7 flex items-center justify-center font-bold rounded-lg transition-colors text-xs cursor-pointer ${
-                                                        activePage === page
+                                                    className={`w-7 h-7 flex items-center justify-center font-bold rounded-lg transition-colors text-xs cursor-pointer ${activePage === page
                                                             ? 'bg-violet-500/30 text-violet-300 border border-violet-500/50'
                                                             : 'btn-secondary text-slate-400 hover:text-white'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {page}
                                                 </button>
