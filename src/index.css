@@ -24,11 +24,42 @@
   --color-indigo-700: #a78bfa;
 }
 
-/* Custom Global Refurbishment Styles */
+/* Base Body Transition & Theme Styles */
 body {
   background-color: #070412;
   color: #f1f5f9;
   overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+html.light body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+/* Light Theme Variable Overrides for Tailwind Color System */
+html.light {
+  --color-slate-50: #f8fafc;
+  --color-gray-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-gray-100: #f1f5f9;
+  --color-white: #ffffff;
+  --color-gray-200: #e2e8f0;
+  --color-slate-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-slate-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-slate-400: #64748b;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+
+  --color-indigo-50: #e0e7ff;
+  --color-indigo-100: #c7d2fe;
+  --color-indigo-600: #4f46e5;
+  --color-indigo-700: #4338ca;
 }
 
 /* Glassmorphism Card Utility */
@@ -44,6 +75,63 @@ body {
 .glass-card:hover {
   border-color: rgba(139, 92, 246, 0.3);
   box-shadow: 0 8px 32px 0 rgba(139, 92, 246, 0.1);
+}
+
+html.light .glass-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(12px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
+  border: 1px solid rgba(226, 232, 240, 0.9) !important;
+  box-shadow: 0 8px 24px 0 rgba(148, 163, 184, 0.14) !important;
+}
+
+html.light .glass-card:hover {
+  border-color: rgba(99, 102, 241, 0.35) !important;
+  box-shadow: 0 8px 24px 0 rgba(99, 102, 241, 0.18) !important;
+}
+
+/* Page Containers & Section Overrides in Light Mode */
+html.light div[class*="bg-[#070412]"],
+html.light div[class*="bg-[#0d0924]"],
+html.light div[class*="bg-[#0a0620]"],
+html.light div[class*="bg-[#0f0b29]"],
+html.light div[class*="bg-[#0f0a28]"],
+html.light section[class*="bg-[#070412]"],
+html.light section[class*="bg-[#0d0924]"] {
+  background-color: #ffffff !important;
+}
+
+html.light div[class*="bg-[#070412]/30"],
+html.light div[class*="bg-[#0d0924]/40"],
+html.light div[class*="bg-[#0d0924]/30"],
+html.light div[class*="bg-[#0d0924]/60"],
+html.light div[class*="bg-[#0a0620]/40"] {
+  background-color: rgba(241, 245, 249, 0.85) !important;
+}
+
+/* Modals & Dialog Overlays in Light Mode */
+html.light .bg-slate-900\/60,
+html.light .bg-black\/60,
+html.light .bg-black\/80 {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+html.light .bg-slate-950,
+html.light .bg-slate-900,
+html.light .bg-indigo-950\/80,
+html.light .bg-violet-950\/20,
+html.light .bg-violet-950\/15 {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light .bg-slate-900\/30,
+html.light .bg-slate-900\/40,
+html.light .bg-slate-800\/40,
+html.light .bg-slate-800\/50 {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
 }
 
 /* Table styling for dark theme glass look */
@@ -71,6 +159,25 @@ td {
   color: #e2e8f0 !important;
 }
 
+/* Light Theme Table Overrides */
+html.light tr {
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+html.light tr:hover {
+  background-color: #f1f5f9 !important;
+}
+
+html.light th {
+  background-color: #f8fafc !important;
+  color: #4338ca !important;
+  border-bottom: 2px solid #cbd5e1 !important;
+}
+
+html.light td {
+  color: #1e293b !important;
+}
+
 /* Input, Select, Textarea Refinement */
 input,
 select,
@@ -90,12 +197,38 @@ textarea:focus {
   outline: none;
 }
 
-/* Native Dropdown Option List Dark Sync */
+/* Light Mode Input Overrides */
+html.light input,
+html.light select,
+html.light textarea {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light input:focus,
+html.light select:focus,
+html.light textarea:focus {
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2) !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Native Dropdown Option List Dark/Light Sync */
 select option {
   background-color: #0f0a28 !important;
   color: #e2e8f0 !important;
   padding: 10px 14px !important;
   font-size: 13px !important;
+}
+
+html.light select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
 }
 
 select option:hover,
@@ -119,14 +252,14 @@ select option:checked {
   box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
 }
 
-/* Global Scrollbar Hide - Preserve full scrolling functionality without showing scrollbars */
+/* Global Scrollbar Hide */
 * {
-  -ms-overflow-style: none !important;  /* IE and Edge */
-  scrollbar-width: none !important;  /* Firefox */
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
 }
 
 *::-webkit-scrollbar {
-  display: none !important; /* Chrome, Safari and Opera */
+  display: none !important;
   width: 0 !important;
   height: 0 !important;
 }
@@ -180,4 +313,82 @@ select option:checked {
 .text-rose-700,
 .text-rose-600 {
   color: #f87171 !important;
+}
+
+/* Light Theme Badge Overrides */
+html.light .bg-green-100,
+html.light .bg-emerald-100 {
+  background-color: #d1fae5 !important;
+  color: #065f46 !important;
+}
+
+html.light .bg-amber-100,
+html.light .bg-yellow-100 {
+  background-color: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+html.light .bg-red-100,
+html.light .bg-rose-100 {
+  background-color: #fee2e2 !important;
+  color: #991b1b !important;
+}
+
+html.light .text-green-700,
+html.light .text-green-600,
+html.light .text-emerald-700,
+html.light .text-emerald-600 {
+  color: #059669 !important;
+}
+
+html.light .text-amber-700,
+html.light .text-amber-600,
+html.light .text-yellow-700,
+html.light .text-yellow-600 {
+  color: #d97706 !important;
+}
+
+html.light .text-red-700,
+html.light .text-red-600,
+html.light .text-rose-700,
+html.light .text-rose-600 {
+  color: #dc2626 !important;
+}
+
+/* Global Light Theme Utility Color Adaptations */
+html.light .text-white,
+html.light .text-slate-100,
+html.light .text-slate-200,
+html.light .text-slate-300,
+html.light .text-gray-100,
+html.light .text-gray-200 {
+  color: #0f172a !important;
+}
+
+html.light .text-slate-400,
+html.light .text-slate-500,
+html.light .text-gray-400,
+html.light .text-gray-500 {
+  color: #475569 !important;
+}
+
+html.light .text-violet-400,
+html.light .text-violet-300,
+html.light .text-purple-300,
+html.light .text-purple-200 {
+  color: #4f46e5 !important;
+}
+
+html.light [class*="border-violet-500"],
+html.light [class*="border-violet-400"],
+html.light [class*="border-slate-800"],
+html.light [class*="border-white/"] {
+  border-color: #e2e8f0 !important;
+}
+
+html.light .bg-slate-900\/50,
+html.light .bg-slate-800\/50,
+html.light .bg-indigo-950\/15 {
+  background-color: rgba(241, 245, 249, 0.85) !important;
+  border-color: #cbd5e1 !important;
 }

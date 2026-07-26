@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Users, UserCheck, Clock, UserX, Briefcase, Calendar, TrendingUp, Award, PieChart, Filter, Search, AlertCircle, Eye } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { useTheme } from '../context/ThemeContext'
 
 export default function Dashboard() {
+    const { theme } = useTheme()
     // Employee stats
     const [totalEmployee, setTotalEmployee] = useState(0)
     const [activeEmployee, setActiveEmployee] = useState(0)
@@ -403,11 +405,11 @@ export default function Dashboard() {
                 </defs>
 
                 {/* Outer ambient glow ring */}
-                <circle cx={cx} cy={cy} r={outerR + 6} fill="none" stroke="rgba(139,92,246,0.08)" strokeWidth="12" />
-                <circle cx={cx} cy={cy} r={outerR + 1} fill="none" stroke="rgba(139,92,246,0.12)" strokeWidth="2" />
+                <circle cx={cx} cy={cy} r={outerR + 6} fill="none" stroke={theme === 'light' ? 'rgba(99,102,241,0.1)' : 'rgba(139,92,246,0.08)'} strokeWidth="12" />
+                <circle cx={cx} cy={cy} r={outerR + 1} fill="none" stroke={theme === 'light' ? 'rgba(99,102,241,0.15)' : 'rgba(139,92,246,0.12)'} strokeWidth="2" />
 
                 {/* Track ring */}
-                <circle cx={cx} cy={cy} r={(outerR + innerR) / 2} fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth={outerR - innerR} />
+                <circle cx={cx} cy={cy} r={(outerR + innerR) / 2} fill="none" stroke={theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.03)'} strokeWidth={outerR - innerR} />
 
                 {segments.length === 0 ? (
                     <circle cx={cx} cy={cy} r={(outerR + innerR) / 2} fill="none" stroke="rgba(139,92,246,0.1)" strokeWidth={outerR - innerR} />
@@ -424,13 +426,13 @@ export default function Dashboard() {
                     ))
                 )}
 
-                {/* Center dark disc */}
-                <circle cx={cx} cy={cy} r={innerR - 3} fill="#070412" />
-                <circle cx={cx} cy={cy} r={innerR - 3} fill="rgba(139,92,246,0.06)" />
+                {/* Center disc */}
+                <circle cx={cx} cy={cy} r={innerR - 3} fill={theme === 'light' ? '#ffffff' : '#070412'} />
+                <circle cx={cx} cy={cy} r={innerR - 3} fill={theme === 'light' ? 'rgba(99,102,241,0.04)' : 'rgba(139,92,246,0.06)'} />
 
                 {/* Center text */}
-                <text x={cx} y={cy - 10} textAnchor="middle" fill="white" fontSize="28" fontWeight="900" fontFamily="system-ui, sans-serif">{total}</text>
-                <text x={cx} y={cy + 8} textAnchor="middle" fill="rgba(167,139,250,0.6)" fontSize="8" fontFamily="system-ui" letterSpacing="3" fontWeight="600">EMPLOYEES</text>
+                <text x={cx} y={cy - 10} textAnchor="middle" fill={theme === 'light' ? '#0f172a' : 'white'} fontSize="28" fontWeight="900" fontFamily="system-ui, sans-serif">{total}</text>
+                <text x={cx} y={cy + 8} textAnchor="middle" fill={theme === 'light' ? '#4f46e5' : 'rgba(167,139,250,0.6)'} fontSize="8" fontFamily="system-ui" letterSpacing="3" fontWeight="600">EMPLOYEES</text>
             </svg>
         )
     }
@@ -438,18 +440,18 @@ export default function Dashboard() {
     const StatCard = ({ icon: Icon, title, value, accentColor, glowClass, subtext, onClick, delay = '' }) => (
         <div
             onClick={onClick}
-            className={`relative glass-card  p-5 border border-white/8 ${delay} group ${
-                onClick ? 'cursor-pointer' : ''
-            } overflow-hidden transition-all duration-300`}
+            className={`relative glass-card p-5 border ${delay} group ${onClick ? 'cursor-pointer' : ''
+                } overflow-hidden transition-all duration-300 ${theme === 'light' ? 'bg-white/90 border-slate-200/90 shadow-sm' : 'border-white/8'
+                }`}
             style={{
-                background: `linear-gradient(145deg, rgba(15,10,40,0.9) 0%, rgba(13,9,36,0.6) 100%)`,
-                boxShadow: `0 0 0 1px ${accentColor}22, 0 4px 24px rgba(0,0,0,0.5)`
+                background: theme === 'light' ? 'linear-gradient(145deg, #ffffff 0%, #f8fafc 100%)' : `linear-gradient(145deg, rgba(15,10,40,0.9) 0%, rgba(13,9,36,0.6) 100%)`,
+                boxShadow: theme === 'light' ? `0 0 0 1px ${accentColor}30, 0 4px 20px rgba(148,163,184,0.12)` : `0 0 0 1px ${accentColor}22, 0 4px 24px rgba(0,0,0,0.5)`
             }}
         >
             {/* Ambient glow blob */}
             <div
                 className="absolute -top-4 -right-4 w-20 h-20 rounded-full blur-2xl pointer-events-none"
-                style={{ background: accentColor, opacity: 0.18 }}
+                style={{ background: accentColor, opacity: theme === 'light' ? 0.12 : 0.18 }}
             />
             {/* Top accent bar */}
             <div
@@ -459,7 +461,7 @@ export default function Dashboard() {
 
             <div className="flex items-start justify-between mb-4">
                 <div
-                    className="p-2.5 "
+                    className="p-2.5 rounded-xl"
                     style={{
                         background: accentColor + '18',
                         border: `1px solid ${accentColor}30`,
@@ -481,7 +483,7 @@ export default function Dashboard() {
             <div>
                 <h3
                     className="text-4xl font-black tracking-tight mb-1"
-                    style={{ color: '#ffffff', fontVariantNumeric: 'tabular-nums', textShadow: `0 0 20px ${accentColor}40` }}
+                    style={{ color: theme === 'light' ? '#0f172a' : '#ffffff', fontVariantNumeric: 'tabular-nums', textShadow: theme === 'dark' ? `0 0 20px ${accentColor}40` : 'none' }}
                 >
                     {value}
                 </h3>
@@ -489,7 +491,7 @@ export default function Dashboard() {
                     {title}
                 </p>
                 {subtext && (
-                    <p className="text-[11px] font-medium leading-relaxed" style={{ color: '#cbd5e1' }}>{subtext}</p>
+                    <p className="text-[11px] font-medium leading-relaxed" style={{ color: theme === 'light' ? '#475569' : '#cbd5e1' }}>{subtext}</p>
                 )}
             </div>
             {/* Hover bottom glow line */}
@@ -506,27 +508,33 @@ export default function Dashboard() {
             <div className="flex justify-between items-center mb-8">
                 <div className="animate-fade-in-up">
                     <div className="flex items-center gap-3 mb-1">
-                        <div className="p-2  glow-icon-violet">
-                            <PieChart size={18} />
+                        <div className={`p-2 rounded-xl border ${theme === 'light' ? 'bg-indigo-50 border-indigo-200 text-indigo-600 shadow-sm' : 'glow-icon-violet text-violet-400'
+                            }`}>
+                            <PieChart size={18} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
                         </div>
-                        <h1 className="text-2xl font-black tracking-tight" style={{ color: '#ffffff', textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' }}>Dashboard</h1>
+                        <h1 className={`text-2xl font-black tracking-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'
+                            }`} style={theme === 'dark' ? { textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' } : {}}>Dashboard</h1>
                     </div>
-                    <p className="text-xs font-semibold ml-11 tracking-wide" style={{ color: '#cbd5e1' }}>Live HR intelligence — updated in real time</p>
+                    <p className={`text-xs font-semibold ml-11 tracking-wide ${theme === 'light' ? 'text-slate-600' : 'text-white'
+                        }`}>Live HR intelligence — updated in real time</p>
                 </div>
                 <div className="text-right animate-fade-in-up stagger-2 flex items-center gap-2">
-                    <div className="relative flex items-center glass-card px-3 py-1.5 rounded-lg border border-violet-500/30 hover:border-violet-500/50 transition-all shadow-sm">
-                        <Calendar size={15} className="text-violet-400 mr-2 shrink-0 pointer-events-none" />
+                    <div className={`relative flex items-center glass-card px-3 py-1.5 rounded-xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-slate-300 text-slate-900' : 'border-violet-500/30 hover:border-violet-500/50'
+                        }`}>
+                        <Calendar size={15} className={`${theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} mr-2 shrink-0 pointer-events-none`} />
                         <input
                             type="date"
                             value={selectedDate}
                             onChange={(e) => setSelectedDate(e.target.value)}
-                            className="bg-transparent text-xs font-bold text-slate-100 outline-none cursor-pointer scheme-dark"
+                            className={`bg-transparent text-xs font-bold outline-none cursor-pointer ${theme === 'light' ? 'text-slate-900' : 'text-white scheme-dark'
+                                }`}
                         />
                         {selectedDate !== getTodayStr() && (
                             <button
                                 type="button"
                                 onClick={() => setSelectedDate(getTodayStr())}
-                                className="ml-2 text-[10px] bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 px-1.5 py-0.5 rounded font-semibold transition-colors cursor-pointer"
+                                className={`ml-2 text-[10px] px-1.5 py-0.5 rounded font-semibold transition-colors cursor-pointer ${theme === 'light' ? 'bg-indigo-100 hover:bg-indigo-200 text-indigo-700' : 'bg-violet-500/20 hover:bg-violet-500/30 text-violet-300'
+                                    }`}
                                 title="Reset to Today"
                             >
                                 Today
@@ -535,7 +543,10 @@ export default function Dashboard() {
                     </div>
                     <button
                         onClick={refreshAttendance}
-                        className="text-xs btn-secondary px-3 py-2 rounded-lg cursor-pointer font-semibold flex items-center gap-1.5"
+                        className={`text-xs px-3 py-2 rounded-xl cursor-pointer font-semibold flex items-center gap-1.5 transition-all shadow-sm ${theme === 'light'
+                                ? 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-sm'
+                                : 'btn-secondary text-slate-200'
+                            }`}
                     >
                         <span className="text-sm">↻</span> Refresh
                     </button>
@@ -546,8 +557,9 @@ export default function Dashboard() {
             {loading ? (
                 <div className="flex justify-center items-center py-24">
                     <div className="flex flex-col items-center gap-4">
-                        <div className="w-12 h-12 rounded-full border-2 border-violet-500/20 border-t-violet-500 animate-spin" />
-                        <p className="text-slate-500 text-sm">Loading dashboard data...</p>
+                        <div className={`w-12 h-12 rounded-full border-2 border-t-indigo-500 animate-spin ${theme === 'light' ? 'border-indigo-200' : 'border-violet-500/20 border-t-violet-500'
+                            }`} />
+                        <p className={`text-sm ${theme === 'light' ? 'text-slate-600' : 'text-slate-500'}`}>Loading dashboard data...</p>
                     </div>
                 </div>
             ) : (
@@ -556,11 +568,14 @@ export default function Dashboard() {
                     <div className="mb-7">
                         <div className="flex items-center gap-3 mb-4">
                             <div className="live-dot" />
-                            <span className="text-[11px] font-black uppercase tracking-widest text-violet-300">
+                            <span className={`text-[11px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-indigo-900' : 'text-violet-300'
+                                }`}>
                                 {selectedDate === getTodayStr() ? "Today's Attendance" : `Attendance for ${selectedDate}`}
                             </span>
-                            <div className="flex-1 h-px bg-gradient-to-r from-violet-500/30 to-transparent" />
-                            <span className="text-[11px] font-bold font-mono" style={{ color: '#cbd5e1' }}>
+                            <div className={`flex-1 h-px ${theme === 'light' ? 'bg-slate-200' : 'bg-gradient-to-r from-violet-500/30 to-transparent'
+                                }`} />
+                            <span className={`text-[11px] font-bold font-mono ${theme === 'light' ? 'text-slate-600' : 'text-white'
+                                }`}>
                                 {new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' })}
                             </span>
                         </div>
@@ -569,7 +584,7 @@ export default function Dashboard() {
                                 icon={UserCheck}
                                 title="Present"
                                 value={todayAttendance.present}
-                                accentColor="#06d6a0"
+                                accentColor={theme === 'light' ? '#059669' : '#06d6a0'}
                                 glowClass="glow-icon-green"
                                 subtext={`${presentEmployeesList.length} on-time · ${lateEmployeesList.length} late arrivals`}
                                 onClick={() => handleCardClick('Present')}
@@ -579,7 +594,7 @@ export default function Dashboard() {
                                 icon={Clock}
                                 title="Late Arrivals"
                                 value={todayAttendance.late}
-                                accentColor="#fb923c"
+                                accentColor={theme === 'light' ? '#ea580c' : '#fb923c'}
                                 glowClass="glow-icon-orange"
                                 subtext="Clocked in after 10:10 AM"
                                 onClick={() => handleCardClick('Late')}
@@ -589,7 +604,7 @@ export default function Dashboard() {
                                 icon={UserX}
                                 title="Absent"
                                 value={todayAttendance.absent}
-                                accentColor="#f43f5e"
+                                accentColor={theme === 'light' ? '#e11d48' : '#f43f5e'}
                                 glowClass="glow-icon-red"
                                 subtext={selectedDate === getTodayStr() ? "No attendance log for today" : `No attendance log for ${selectedDate}`}
                                 onClick={() => handleCardClick('Absent')}
@@ -599,7 +614,7 @@ export default function Dashboard() {
                                 icon={AlertCircle}
                                 title="Half Day"
                                 value={todayAttendance.halfDay}
-                                accentColor="#fbbf24"
+                                accentColor={theme === 'light' ? '#d97706' : '#fbbf24'}
                                 glowClass="glow-icon-yellow"
                                 subtext="Marked on half-day status"
                                 onClick={() => handleCardClick('Half Day')}
@@ -611,15 +626,19 @@ export default function Dashboard() {
                     {/* Donut Chart + Recent Joiners */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-7">
                         {/* Donut Chart Card */}
-                        <div className="lg:col-span-2 glass-card  p-6 border-violet-500/20 animate-fade-in-up stagger-1">
+                        <div className={`lg:col-span-2 glass-card p-6 rounded-2xl border animate-fade-in-up stagger-1 ${theme === 'light' ? 'bg-white/90 border-slate-200/90 shadow-sm text-slate-800' : 'border-violet-500/20'
+                            }`}>
                             <div className="flex items-center justify-between mb-6">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-1.5 rounded-lg glow-icon-violet">
+                                    <div className={`p-1.5 rounded-lg ${theme === 'light' ? 'bg-indigo-50 text-indigo-600 border border-indigo-200' : 'glow-icon-violet text-violet-400'
+                                        }`}>
                                         <PieChart size={15} />
                                     </div>
                                     <div>
-                                        <h2 className="text-sm font-black uppercase tracking-wider" style={{ color: '#ffffff' }}>Workforce Status</h2>
-                                        <p className="text-[11px] font-medium" style={{ color: '#cbd5e1' }}>Employee distribution overview</p>
+                                        <h2 className={`text-sm font-black uppercase tracking-wider ${theme === 'light' ? 'text-slate-900' : 'text-white'
+                                            }`}>Workforce Status</h2>
+                                        <p className={`text-[11px] font-medium ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'
+                                            }`}>Employee distribution overview</p>
                                     </div>
                                 </div>
                                 <div className="flex gap-2">
@@ -628,10 +647,10 @@ export default function Dashboard() {
                                             key={s.name}
                                             className="text-[10px] px-2.5 py-1 rounded-full font-bold"
                                             style={{
-                                                background: s.color + '18',
+                                                background: s.color + (theme === 'light' ? '20' : '18'),
                                                 color: s.color,
                                                 border: `1px solid ${s.color}35`,
-                                                textShadow: `0 0 8px ${s.color}80`
+                                                textShadow: theme === 'dark' ? `0 0 8px ${s.color}80` : 'none'
                                             }}
                                         >
                                             {s.name}
@@ -657,15 +676,16 @@ export default function Dashboard() {
                                                             className="w-2.5 h-2.5 rounded-full"
                                                             style={{
                                                                 background: `linear-gradient(135deg, ${status.gradStart || status.color}, ${status.gradEnd || status.color})`,
-                                                                boxShadow: `0 0 10px ${status.color}99`
+                                                                boxShadow: theme === 'dark' ? `0 0 10px ${status.color}99` : 'none'
                                                             }}
                                                         />
-                                                        <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#f1f5f9' }}>{status.name}</span>
+                                                        <span className={`text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-800' : 'text-slate-100'
+                                                            }`}>{status.name}</span>
                                                     </div>
                                                     <div className="flex items-center gap-3">
                                                         <span
                                                             className="text-xl font-black"
-                                                            style={{ color: status.color, fontVariantNumeric: 'tabular-nums', textShadow: `0 0 15px ${status.color}60` }}
+                                                            style={{ color: status.color, fontVariantNumeric: 'tabular-nums', textShadow: theme === 'dark' ? `0 0 15px ${status.color}60` : 'none' }}
                                                         >
                                                             {status.count}
                                                         </span>
@@ -677,13 +697,14 @@ export default function Dashboard() {
                                                         </span>
                                                     </div>
                                                 </div>
-                                                <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.05)' }}>
+                                                <div className={`h-2 rounded-full overflow-hidden ${theme === 'light' ? 'bg-slate-100' : 'bg-white/5'
+                                                    }`}>
                                                     <div
                                                         className="h-full rounded-full transition-all duration-1000"
                                                         style={{
                                                             width: `${status.percentage}%`,
                                                             background: `linear-gradient(90deg, ${status.gradStart || status.color}, ${status.gradEnd || status.color})`,
-                                                            boxShadow: `0 0 10px ${status.color}80`
+                                                            boxShadow: theme === 'dark' ? `0 0 10px ${status.color}80` : 'none'
                                                         }}
                                                     />
                                                 </div>
@@ -691,22 +712,24 @@ export default function Dashboard() {
                                         ))}
 
                                         {/* Mini stat strip */}
-                                        <div className="mt-4 pt-4 border-t border-violet-500/10 grid grid-cols-3 gap-3">
+                                        <div className={`mt-4 pt-4 border-t grid grid-cols-3 gap-3 ${theme === 'light' ? 'border-slate-200' : 'border-violet-500/10'
+                                            }`}>
                                             {[
-                                                { label: 'Active Rate', value: `${totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}%`, color: '#06d6a0' },
-                                                { label: 'Inactive', value: `${totalEmployee ? Math.round((inactiveEmployee / totalEmployee) * 100) : 0}%`, color: '#fbbf24' },
-                                                { label: 'Retention', value: `${totalEmployee ? Math.round(((totalEmployee - leftEmployee) / totalEmployee) * 100) : 0}%`, color: '#818cf8' },
+                                                { label: 'Active Rate', value: `${totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}%`, color: theme === 'light' ? '#059669' : '#06d6a0' },
+                                                { label: 'Inactive', value: `${totalEmployee ? Math.round((inactiveEmployee / totalEmployee) * 100) : 0}%`, color: theme === 'light' ? '#d97706' : '#fbbf24' },
+                                                { label: 'Retention', value: `${totalEmployee ? Math.round(((totalEmployee - leftEmployee) / totalEmployee) * 100) : 0}%`, color: theme === 'light' ? '#4f46e5' : '#818cf8' },
                                             ].map(item => (
                                                 <div
                                                     key={item.label}
-                                                    className=" p-3 text-center"
+                                                    className="p-3 text-center rounded-xl"
                                                     style={{
-                                                        background: item.color + '0d',
-                                                        border: `1px solid ${item.color}20`
+                                                        background: item.color + (theme === 'light' ? '12' : '0d'),
+                                                        border: `1px solid ${item.color}25`
                                                     }}
                                                 >
-                                                    <p className="text-[10px] uppercase tracking-widest mb-1.5 font-bold" style={{ color: '#cbd5e1' }}>{item.label}</p>
-                                                    <p className="text-xl font-black" style={{ color: item.color, textShadow: `0 0 12px ${item.color}60` }}>{item.value}</p>
+                                                    <p className={`text-[10px] uppercase tracking-widest mb-1.5 font-bold ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'
+                                                        }`}>{item.label}</p>
+                                                    <p className="text-xl font-black" style={{ color: item.color, textShadow: theme === 'dark' ? `0 0 12px ${item.color}60` : 'none' }}>{item.value}</p>
                                                 </div>
                                             ))}
                                         </div>
@@ -714,28 +737,33 @@ export default function Dashboard() {
                                 </div>
                             ) : (
                                 <div className="flex flex-col items-center justify-center py-16">
-                                    <div className="w-16 h-16 rounded-full glow-icon-violet flex items-center justify-center mb-4">
-                                        <PieChart size={28} className="text-violet-400" />
+                                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 ${theme === 'light' ? 'bg-indigo-50 text-indigo-600' : 'glow-icon-violet text-violet-400'
+                                        }`}>
+                                        <PieChart size={28} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
                                     </div>
-                                    <p className="text-slate-400 font-medium">No employee data available</p>
-                                    <p className="text-slate-600 text-xs mt-1">Add employees to see distribution</p>
+                                    <p className={`font-medium ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>No employee data available</p>
+                                    <p className="text-slate-400 text-xs mt-1">Add employees to see distribution</p>
                                 </div>
                             )}
                         </div>
 
                         {/* Recent Joiners */}
-                        <div className="glass-card  p-5 border-violet-500/20 animate-fade-in-up stagger-2 flex flex-col">
+                        <div className={`glass-card p-5 rounded-2xl border animate-fade-in-up stagger-2 flex flex-col ${theme === 'light' ? 'bg-white/90 border-slate-200/90 shadow-sm' : 'border-violet-500/20'
+                            }`}>
                             <div className="flex items-center justify-between mb-5">
                                 <div className="flex items-center gap-2">
-                                    <div className="p-1.5 rounded-lg glow-icon-violet">
+                                    <div className={`p-1.5 rounded-lg ${theme === 'light' ? 'bg-indigo-50 text-indigo-600 border border-indigo-200' : 'glow-icon-violet text-violet-400'
+                                        }`}>
                                         <Calendar size={15} />
                                     </div>
                                     <div>
-                                        <h2 className="text-sm font-black text-white uppercase tracking-wider">Recent Joiners</h2>
-                                        <p className="text-[10px] text-slate-500">Latest 5 employees</p>
+                                        <h2 className={`text-sm font-black uppercase tracking-wider ${theme === 'light' ? 'text-slate-900' : 'text-white'
+                                            }`}>Recent Joiners</h2>
+                                        <p className={`text-[10px] ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>Latest 5 employees</p>
                                     </div>
                                 </div>
-                                <span className="text-[10px] px-2 py-1 rounded-full bg-violet-500/10 text-violet-400 border border-violet-500/20 font-semibold">
+                                <span className={`text-[10px] px-2 py-1 rounded-full font-semibold border ${theme === 'light' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-violet-500/10 text-violet-400 border border-violet-500/20'
+                                    }`}>
                                     {recentEmployees.length} shown
                                 </span>
                             </div>
@@ -744,27 +772,31 @@ export default function Dashboard() {
                                     recentEmployees.map((emp, i) => (
                                         <div
                                             key={emp.id}
-                                            className="flex items-center gap-3 p-2.5  bg-white/3 border border-white/5 hover:border-violet-500/25 hover:bg-violet-500/5 transition-all group"
+                                            className={`flex items-center gap-3 p-2.5 rounded-xl border transition-all group ${theme === 'light'
+                                                    ? 'bg-slate-50/80 border-slate-200/80 hover:bg-indigo-50/70 hover:border-indigo-200'
+                                                    : 'bg-white/3 border-white/5 hover:border-violet-500/25 hover:bg-violet-500/5'
+                                                }`}
                                             style={{ animationDelay: `${i * 0.07}s` }}
                                         >
                                             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shrink-0 avatar-ring group-hover:scale-105 transition-transform">
                                                 {emp.name_as_per_aadhar?.charAt(0) || '?'}
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-xs font-black truncate" style={{ color: '#ffffff' }}>{emp.name_as_per_aadhar}</p>
-                                                <p className="text-[10px] font-semibold truncate" style={{ color: '#cbd5e1' }}>{emp.designation || 'Employee'}</p>
+                                                <p className={`text-xs font-black truncate ${theme === 'light' ? 'text-slate-900' : 'text-white'
+                                                    }`}>{emp.name_as_per_aadhar}</p>
+                                                <p className={`text-[10px] font-semibold truncate ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'
+                                                    }`}>{emp.designation || 'Employee'}</p>
                                             </div>
-                                            <span className={`badge-chip shrink-0 ${
-                                                emp.status === 'Active' ? 'badge-active' :
-                                                emp.status === 'Inactive' ? 'badge-inactive' : 'badge-left'
-                                            }`}>
+                                            <span className={`badge-chip shrink-0 ${emp.status === 'Active' ? 'badge-active' :
+                                                    emp.status === 'Inactive' ? 'badge-inactive' : 'badge-left'
+                                                }`}>
                                                 {emp.status}
                                             </span>
                                         </div>
                                     ))
                                 ) : (
                                     <div className="flex flex-col items-center justify-center py-8 text-slate-500">
-                                        <Calendar size={24} className="mb-2 text-slate-600" />
+                                        <Calendar size={24} className="mb-2 text-slate-400" />
                                         <p className="text-sm">No recent joiners</p>
                                     </div>
                                 )}
@@ -774,8 +806,10 @@ export default function Dashboard() {
 
                     {/* Workforce Summary — bottom cards */}
                     <div className="flex items-center gap-3 mb-4">
-                        <span className="text-[11px] font-black uppercase tracking-widest text-violet-300">Workforce Summary</span>
-                        <div className="flex-1 h-px bg-gradient-to-r from-violet-500/30 to-transparent" />
+                        <span className={`text-[11px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-indigo-900' : 'text-violet-300'
+                            }`}>Workforce Summary</span>
+                        <div className={`flex-1 h-px ${theme === 'light' ? 'bg-slate-200' : 'bg-gradient-to-r from-violet-500/30 to-transparent'
+                            }`} />
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-6">
                         {[
@@ -785,7 +819,7 @@ export default function Dashboard() {
                                 value: totalEmployee,
                                 note: `${activeEmployee} currently active`,
                                 tag: 'This Year',
-                                color: '#818cf8',
+                                color: theme === 'light' ? '#4f46e5' : '#818cf8',
                                 grad: 'linear-gradient(135deg, #818cf8, #6366f1)',
                             },
                             {
@@ -794,7 +828,7 @@ export default function Dashboard() {
                                 value: activeEmployee,
                                 note: `${totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}% of total workforce`,
                                 tag: 'Current',
-                                color: '#06d6a0',
+                                color: theme === 'light' ? '#059669' : '#06d6a0',
                                 grad: 'linear-gradient(135deg, #06d6a0, #0ea5e9)',
                             },
                             {
@@ -803,23 +837,24 @@ export default function Dashboard() {
                                 value: todayAttendance.absent,
                                 note: `${Math.round((todayAttendance.absent / (activeEmployee || 1)) * 100)}% of active workforce`,
                                 tag: 'Today',
-                                color: '#f43f5e',
+                                color: theme === 'light' ? '#e11d48' : '#f43f5e',
                                 grad: 'linear-gradient(135deg, #f43f5e, #c026d3)',
                             },
                         ].map((item, i) => (
                             <div
                                 key={item.label}
-                                className="relative  p-5 overflow-hidden group transition-all duration-300"
+                                className={`relative p-5 overflow-hidden group transition-all duration-300 rounded-2xl border ${theme === 'light' ? 'bg-white/90 border-slate-200/90 shadow-sm' : 'border-white/8'
+                                    }`}
                                 style={{
-                                    background: 'linear-gradient(145deg, rgba(15,10,40,0.95) 0%, rgba(13,9,36,0.7) 100%)',
-                                    border: `1px solid ${item.color}25`,
-                                    boxShadow: `0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)`
+                                    background: theme === 'light' ? 'linear-gradient(145deg, #ffffff 0%, #f8fafc 100%)' : 'linear-gradient(145deg, rgba(15,10,40,0.95) 0%, rgba(13,9,36,0.7) 100%)',
+                                    border: `1px solid ${item.color}${theme === 'light' ? '30' : '25'}`,
+                                    boxShadow: theme === 'light' ? `0 4px 20px rgba(148,163,184,0.12)` : `0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)`
                                 }}
                             >
                                 {/* Ambient blob */}
                                 <div
                                     className="absolute -bottom-6 -right-6 w-28 h-28 rounded-full blur-3xl pointer-events-none"
-                                    style={{ background: item.color, opacity: 0.12 }}
+                                    style={{ background: item.color, opacity: theme === 'light' ? 0.1 : 0.12 }}
                                 />
                                 {/* Top gradient bar */}
                                 <div
@@ -829,7 +864,7 @@ export default function Dashboard() {
 
                                 <div className="flex items-start justify-between mb-5">
                                     <div
-                                        className="p-2.5 "
+                                        className="p-2.5 rounded-xl"
                                         style={{
                                             background: item.color + '18',
                                             border: `1px solid ${item.color}30`,
@@ -848,15 +883,15 @@ export default function Dashboard() {
                                 </div>
                                 <p
                                     className="text-5xl font-black mb-1"
-                                    style={{ color: '#fff', fontVariantNumeric: 'tabular-nums', textShadow: `0 0 25px ${item.color}50` }}
+                                    style={{ color: theme === 'light' ? '#0f172a' : '#fff', fontVariantNumeric: 'tabular-nums', textShadow: theme === 'dark' ? `0 0 25px ${item.color}50` : 'none' }}
                                 >
                                     {item.value}
                                 </p>
                                 <p className="text-[11px] font-black uppercase tracking-widest mb-3" style={{ background: item.grad, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                                     {item.label}
                                 </p>
-                                <div className="pt-3 border-t" style={{ borderColor: item.color + '18' }}>
-                                    <p className="text-[11px] font-semibold" style={{ color: '#cbd5e1' }}>{item.note}</p>
+                                <div className={`pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-white/10'}`}>
+                                    <p className={`text-[11px] font-semibold ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'}`}>{item.note}</p>
                                 </div>
                             </div>
                         ))}
@@ -867,35 +902,39 @@ export default function Dashboard() {
             {/* Detailed Employees Modal */}
             {detailModal.isOpen && (
                 <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setDetailModal({ ...detailModal, isOpen: false })}>
-                    <div className="glass-card max-w-4xl w-full max-h-[80vh] shadow-2xl  overflow-hidden border border-violet-500/20 flex flex-col"
-                        style={{ background: 'linear-gradient(180deg, #0a0620 0%, #070412 100%)' }}
+                    <div className={`glass-card max-w-4xl w-full max-h-[80vh] shadow-2xl rounded-2xl overflow-hidden flex flex-col ${theme === 'light' ? 'bg-white border border-slate-200 text-slate-900' : 'bg-gradient-to-b from-[#0a0620] to-[#070412] border border-violet-500/20 text-white'
+                        }`}
                         onClick={e => e.stopPropagation()}
                     >
                         {/* Modal Header */}
-                        <div className="flex justify-between items-center p-5 border-b border-violet-500/15" style={{ background: 'rgba(10,6,32,0.8)' }}>
+                        <div className={`flex justify-between items-center p-5 border-b ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-[#0a0620]/80 border-violet-500/15'
+                            }`}>
                             <div>
-                                <h3 className="text-lg font-black text-white flex items-center gap-2">
+                                <h3 className={`text-lg font-black flex items-center gap-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'
+                                    }`}>
                                     {(() => {
                                         switch (detailModal.type) {
-                                            case 'Present': return <UserCheck size={20} className="text-emerald-400" />;
-                                            case 'Late': return <Clock size={20} className="text-orange-400" />;
-                                            case 'Absent': return <UserX size={20} className="text-rose-400" />;
-                                            case 'Half Day': return <AlertCircle size={20} className="text-yellow-400" />;
-                                            default: return <UserCheck size={20} className="text-violet-400" />;
+                                            case 'Present': return <UserCheck size={20} className={theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'} />;
+                                            case 'Late': return <Clock size={20} className={theme === 'light' ? 'text-amber-600' : 'text-orange-400'} />;
+                                            case 'Absent': return <UserX size={20} className={theme === 'light' ? 'text-rose-600' : 'text-rose-400'} />;
+                                            case 'Half Day': return <AlertCircle size={20} className={theme === 'light' ? 'text-amber-600' : 'text-yellow-400'} />;
+                                            default: return <UserCheck size={20} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />;
                                         }
                                     })()}
                                     {detailModal.title}
-                                    <span className="text-xs font-semibold text-slate-400 ml-2 font-mono">
+                                    <span className={`text-xs font-semibold ml-2 font-mono ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'
+                                        }`}>
                                         ({detailModal.employees.length} employees)
                                     </span>
                                 </h3>
-                                <p className="text-xs text-slate-400 mt-1">
+                                <p className={`text-xs mt-1 ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>
                                     {detailModal.subtitle}
                                 </p>
                             </div>
                             <button
                                 onClick={() => setDetailModal({ ...detailModal, isOpen: false })}
-                                className="p-2 hover:bg-white/10 text-slate-400 hover:text-white  transition-colors cursor-pointer"
+                                className={`p-2 rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'hover:bg-slate-200 text-slate-500 hover:text-slate-900' : 'hover:bg-white/10 text-slate-400 hover:text-white'
+                                    }`}
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -907,36 +946,42 @@ export default function Dashboard() {
                         <div className="p-5 overflow-y-auto max-h-[60vh] flex-1">
                             {detailModal.employees.length === 0 ? (
                                 <div className="text-center py-12">
-                                    <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/10">
-                                        <Users size={32} className="text-slate-500" />
+                                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/5 border-white/10'
+                                        }`}>
+                                        <Users size={32} className={theme === 'light' ? 'text-slate-400' : 'text-slate-500'} />
                                     </div>
-                                    <p className="text-base font-bold text-slate-300">No employees to show</p>
-                                    <p className="text-xs text-slate-500 mt-1">There are no records matching this category today.</p>
+                                    <p className={`text-base font-bold ${theme === 'light' ? 'text-slate-800' : 'text-slate-300'}`}>No employees to show</p>
+                                    <p className={`text-xs mt-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>There are no records matching this category today.</p>
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto  border border-white/5">
+                                <div className={`overflow-x-auto border rounded-xl ${theme === 'light' ? 'border-slate-200' : 'border-white/5'
+                                    }`}>
                                     <table className="w-full text-xs">
                                         <thead>
-                                            <tr className="border-b border-white/10" style={{ background: 'rgba(15,10,40,0.95)' }}>
-                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">#</th>
-                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Employee ID</th>
-                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Employee Name</th>
-                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Designation</th>
-                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Store</th>
-                                                <th className="text-left px-4 py-3 font-bold text-slate-400 uppercase tracking-wider text-[10px]">Attendance Details</th>
+                                            <tr className={`border-b ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-indigo-900' : 'bg-[#0f1028]/95 border-white/10'
+                                                }`}>
+                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">#</th>
+                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Employee ID</th>
+                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Employee Name</th>
+                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Designation</th>
+                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Store</th>
+                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Attendance Details</th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-white/5">
+                                        <tbody className={theme === 'light' ? 'divide-y divide-slate-200' : 'divide-y divide-white/5'}>
                                             {detailModal.employees.map((emp, index) => (
                                                 <tr
                                                     key={emp.employee_id}
-                                                    className="hover:bg-violet-500/10 transition-colors border-b border-white/5"
+                                                    className={`transition-colors border-b ${theme === 'light' ? 'hover:bg-indigo-50/70 border-slate-200' : 'hover:bg-violet-500/10 border-white/5'
+                                                        }`}
                                                 >
                                                     <td className="px-4 py-3 text-slate-500 font-mono text-[10px]">{index + 1}</td>
-                                                    <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-300">{emp.employee_id}</td>
-                                                    <td className="px-4 py-3 font-bold" style={{ color: '#ffffff' }}>{emp.name_as_per_aadhar}</td>
-                                                    <td className="px-4 py-3 text-slate-400">{emp.designation || '-'}</td>
-                                                    <td className="px-4 py-3 text-slate-400">{emp.joining_place || '-'}</td>
+                                                    <td className={`px-4 py-3 font-mono text-xs font-semibold ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'
+                                                        }`}>{emp.employee_id}</td>
+                                                    <td className={`px-4 py-3 font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'
+                                                        }`}>{emp.name_as_per_aadhar}</td>
+                                                    <td className={theme === 'light' ? 'px-4 py-3 text-slate-600' : 'px-4 py-3 text-slate-400'}>{emp.designation || '-'}</td>
+                                                    <td className={theme === 'light' ? 'px-4 py-3 text-slate-600' : 'px-4 py-3 text-slate-400'}>{emp.joining_place || '-'}</td>
                                                     <td className="px-4 py-3">
                                                         {(() => {
                                                             const currentStatus = emp.status || detailModal.type;
@@ -994,10 +1039,12 @@ export default function Dashboard() {
                         </div>
 
                         {/* Modal Footer */}
-                        <div className="p-4 border-t border-violet-500/15 flex justify-end" style={{ background: 'rgba(10,6,32,0.8)' }}>
+                        <div className={`p-4 border-t flex justify-end ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-[#0a0620]/80 border-violet-500/15'
+                            }`}>
                             <button
                                 onClick={() => setDetailModal({ ...detailModal, isOpen: false })}
-                                className="px-4 py-2 btn-secondary  text-xs font-bold text-slate-200 cursor-pointer"
+                                className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${theme === 'light' ? 'bg-slate-200 hover:bg-slate-300 text-slate-800 border border-slate-300' : 'btn-secondary text-slate-200'
+                                    }`}
                             >
                                 Close
                             </button>
