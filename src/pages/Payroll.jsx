@@ -3,8 +3,10 @@ import { Search, Loader2, Download, Calendar, Save, Users, DollarSign, TrendingU
 import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
+import { useTheme } from '../context/ThemeContext';
 
 const Payroll = () => {
+    const { theme } = useTheme();
     const [activeTab, setActiveTab] = useState('salary');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
@@ -777,50 +779,50 @@ const Payroll = () => {
             {/* Summary Stats Panels */}
             {activeTab === 'salary' && !loading && salaryData.rows?.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                    <div className="bg-white border-b border-l border-gray-200 p-4 ">
+                    <div className={`p-4 rounded-2xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Active Employees</p>
-                                <p className="text-xl font-bold text-slate-800 mt-1">{totalEmployeesCount}</p>
+                                <p className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Active Employees</p>
+                                <p className={`text-xl font-bold mt-1 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>{totalEmployeesCount}</p>
                             </div>
-                            <div className="p-2 bg-indigo-50 rounded">
-                                <Users size={16} className="text-indigo-600" />
+                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-indigo-50 text-indigo-600' : 'bg-violet-500/20 text-violet-400'}`}>
+                                <Users size={18} />
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white border-b border-l border-gray-200 p-4 ">
+                    <div className={`p-4 rounded-2xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Total Base Salary</p>
-                                <p className="text-xl font-bold text-slate-800 mt-1">₹{totalBaseSalarySum.toLocaleString()}</p>
+                                <p className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Total Base Salary</p>
+                                <p className={`text-xl font-bold mt-1 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>₹{totalBaseSalarySum.toLocaleString()}</p>
                             </div>
-                            <div className="p-2 bg-blue-50 rounded">
-                                <DollarSign size={16} className="text-blue-600" />
+                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-blue-50 text-blue-600' : 'bg-blue-500/20 text-blue-400'}`}>
+                                <DollarSign size={18} />
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white border-b border-l border-gray-200 p-4 ">
+                    <div className={`p-4 rounded-2xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Advance Deductions</p>
-                                <p className="text-xl font-bold text-orange-600 mt-1">₹{totalDeductionsSum.toLocaleString()}</p>
+                                <p className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Advance Deductions</p>
+                                <p className="text-xl font-bold text-orange-400 mt-1">₹{totalDeductionsSum.toLocaleString()}</p>
                             </div>
-                            <div className="p-2 bg-orange-50 rounded">
-                                <TrendingUp size={16} className="text-orange-600" />
+                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-orange-50 text-orange-600' : 'bg-orange-500/20 text-orange-400'}`}>
+                                <TrendingUp size={18} />
                             </div>
                         </div>
                     </div>
 
-                    <div className="bg-white border-b border-l border-gray-200 p-4 ">
+                    <div className={`p-4 rounded-2xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wider">Total Net Payable</p>
-                                <p className="text-xl font-bold text-green-600 mt-1">₹{totalNetPayableSum.toLocaleString()}</p>
+                                <p className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Total Net Payable</p>
+                                <p className="text-xl font-bold text-emerald-400 mt-1">₹{totalNetPayableSum.toLocaleString()}</p>
                             </div>
-                            <div className="p-2 bg-green-50 rounded">
-                                <DollarSign size={16} className="text-green-600" />
+                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-green-50 text-green-600' : 'bg-emerald-500/20 text-emerald-400'}`}>
+                                <DollarSign size={18} />
                             </div>
                         </div>
                     </div>
@@ -828,21 +830,21 @@ const Payroll = () => {
             )}
 
             {/* Navigation Tabs & Date Filters */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-gray-200 mb-5">
+            <div className={`flex flex-wrap items-center justify-between gap-4 border-b mb-5 ${theme === 'light' ? 'border-gray-200' : 'border-violet-500/20'}`}>
                 <div className="flex gap-4">
                     <button
-                        className={`pb-2.5 px-1 text-xs font-semibold border-b-2 transition-all ${activeTab === 'salary'
-                            ? 'border-indigo-600 text-indigo-600'
-                            : 'border-transparent text-gray-500 hover:text-gray-700'
+                        className={`pb-2.5 px-1 text-xs font-bold border-b-2 transition-all cursor-pointer ${activeTab === 'salary'
+                            ? 'border-indigo-500 text-indigo-400'
+                            : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
                             }`}
                         onClick={() => setActiveTab('salary')}
                     >
                         Salary Sheet
                     </button>
                     <button
-                        className={`pb-2.5 px-1 text-xs font-semibold border-b-2 transition-all ${activeTab === 'history'
-                            ? 'border-indigo-600 text-indigo-600'
-                            : 'border-transparent text-gray-500 hover:text-gray-700'
+                        className={`pb-2.5 px-1 text-xs font-bold border-b-2 transition-all cursor-pointer ${activeTab === 'history'
+                            ? 'border-indigo-500 text-indigo-400'
+                            : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
                             }`}
                         onClick={() => setActiveTab('history')}
                     >
@@ -852,27 +854,27 @@ const Payroll = () => {
 
                 {activeTab === 'salary' && (
                     <div className="flex gap-2 pb-2">
-                        <div className="flex items-center gap-1 bg-white border border-gray-200 px-2.5 py-1 rounded">
-                            <span className="text-[10px] font-semibold text-gray-500 uppercase">Month:</span>
+                        <div className={`flex items-center gap-1 border px-3 py-1.5 rounded-xl ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-white/5 border-violet-500/30'}`}>
+                            <span className={`text-[10px] font-bold uppercase ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Month:</span>
                             <select
                                 value={selectedMonth}
                                 onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                                className="text-xs bg-transparent focus:outline-none font-medium text-gray-800"
+                                className={`text-xs bg-transparent focus:outline-none font-bold cursor-pointer ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}
                             >
                                 {monthNames.map((m, idx) => (
-                                    <option key={m} value={idx + 1}>{m}</option>
+                                    <option key={m} value={idx + 1} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>{m}</option>
                                 ))}
                             </select>
                         </div>
-                        <div className="flex items-center gap-1 bg-white border border-gray-200 px-2.5 py-1 rounded">
-                            <span className="text-[10px] font-semibold text-gray-500 uppercase">Year:</span>
+                        <div className={`flex items-center gap-1 border px-3 py-1.5 rounded-xl ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-white/5 border-violet-500/30'}`}>
+                            <span className={`text-[10px] font-bold uppercase ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Year:</span>
                             <select
                                 value={selectedYear}
                                 onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                                className="text-xs bg-transparent focus:outline-none font-medium text-gray-800"
+                                className={`text-xs bg-transparent focus:outline-none font-bold cursor-pointer ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}
                             >
                                 {[2024, 2025, 2026, 2027].map(y => (
-                                    <option key={y} value={y}>{y}</option>
+                                    <option key={y} value={y} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>{y}</option>
                                 ))}
                             </select>
                         </div>
@@ -883,28 +885,28 @@ const Payroll = () => {
             {/* Dynamic Grid / Table */}
             {loading ? (
                 <div className="flex flex-col items-center justify-center py-16 gap-2 text-gray-400">
-                    <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+                    <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
                     <span className="text-xs">Loading payroll and attendance details...</span>
                 </div>
             ) : error ? (
-                <div className="bg-red-50 border border-red-200 p-6 text-center rounded">
-                    <p className="text-red-600 text-xs mb-3">{error}</p>
+                <div className="bg-red-500/10 border border-red-500/20 p-6 text-center rounded-2xl">
+                    <p className="text-red-400 text-xs mb-3">{error}</p>
                     <button
                         onClick={() => activeTab === 'salary' ? fetchPayrollData() : fetchHistoryData()}
-                        className="px-4 py-1.5 bg-red-600 text-white rounded text-xs hover:bg-red-700 transition-colors font-medium"
+                        className="px-4 py-1.5 bg-red-600 text-white rounded-xl text-xs hover:bg-red-700 transition-colors font-semibold cursor-pointer"
                     >
                         Retry
                     </button>
                 </div>
             ) : (
-                <div className="bg-white border border-gray-200  overflow-hidden max-w-full">
+                <div className={`border rounded-2xl overflow-hidden max-w-full shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
                     {selectedEmpIds.size > 0 && (
-                        <div className="flex items-center justify-between px-4 py-2.5 bg-indigo-50 border-b border-indigo-100 transition-all animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className={`flex items-center justify-between px-4 py-2.5 border-b transition-all ${theme === 'light' ? 'bg-indigo-50 border-indigo-100' : 'bg-violet-500/20 border-violet-500/30'}`}>
                             <div className="flex items-center gap-2">
-                                <div className="p-1 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center">
+                                <div className="p-1 bg-indigo-500/20 text-indigo-400 rounded-full flex items-center justify-center">
                                     <Pencil size={12} className="animate-pulse" />
                                 </div>
-                                <span className="text-xs font-semibold text-indigo-900">
+                                <span className={`text-xs font-semibold ${theme === 'light' ? 'text-indigo-900' : 'text-white'}`}>
                                     {selectedEmpIds.size} row(s) selected
                                 </span>
                             </div>
@@ -912,14 +914,14 @@ const Payroll = () => {
                                 <button
                                     onClick={handleSavePayrollToDB}
                                     disabled={isSavingToDB}
-                                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors rounded shadow-sm cursor-pointer disabled:opacity-50"
+                                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors rounded-xl shadow-sm cursor-pointer disabled:opacity-50"
                                 >
                                     {isSavingToDB ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
                                     Update Records
                                 </button>
                                 <button
                                     onClick={() => setSelectedEmpIds(new Set())}
-                                    className="text-xs font-semibold text-gray-600 hover:text-gray-800 transition-colors cursor-pointer"
+                                    className={`text-xs font-semibold hover:underline transition-colors cursor-pointer ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}
                                 >
                                     Cancel
                                 </button>
@@ -928,9 +930,9 @@ const Payroll = () => {
                     )}
                     <div className="overflow-x-auto max-h-[61vh] scrollbar-thin max-w-full">
                         <table className="w-full min-w-[1400px] text-xs text-left border-collapse">
-                            <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
+                            <thead className={`sticky top-0 z-10 ${theme === 'light' ? 'bg-gray-50 border-b border-gray-200' : 'bg-[#0f0a28] border-b border-violet-500/20'}`}>
                                 <tr>
-                                    <th className="px-4 py-2.5 font-semibold text-gray-600 w-10 text-center">
+                                    <th className={`px-4 py-2.5 font-semibold w-10 text-center ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>
                                         <input
                                             type="checkbox"
                                             checked={paginatedRows.length > 0 && paginatedRows.every(row => selectedEmpIds.has(row[0]?.toString()))}
@@ -951,15 +953,15 @@ const Payroll = () => {
                                             className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
                                         />
                                     </th>
-                                    <th className="px-4 py-2.5 font-semibold text-gray-600 w-12 text-center">S.no</th>
+                                    <th className={`px-4 py-2.5 font-semibold w-12 text-center ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>S.no</th>
                                     {(activeTab === 'salary' ? salaryData.headers : historyData.headers).map((header, idx) => (
-                                        <th key={idx} className="px-4 py-2.5 font-semibold text-gray-600 whitespace-nowrap text-center">
+                                        <th key={idx} className={`px-4 py-2.5 font-semibold whitespace-nowrap text-center ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>
                                             {header}
                                         </th>
                                     ))}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-100 font-medium">
+                            <tbody className={`divide-y font-medium ${theme === 'light' ? 'divide-gray-100' : 'divide-white/5'}`}>
                                 {paginatedRows.map((row, idx) => {
                                     const headersList = activeTab === 'salary' ? salaryData.headers : historyData.headers;
                                     const cleanRow = activeTab === 'salary' ? row.slice(0, headersList.length) : row;
@@ -969,7 +971,7 @@ const Payroll = () => {
                                         : cleanRow.map((cell, j) => ({ header: headersList[j], cell }));
 
                                     return (
-                                        <tr key={idx} className="hover:bg-gray-50 transition-colors">
+                                        <tr key={idx} className={`transition-colors ${theme === 'light' ? 'hover:bg-gray-50' : 'hover:bg-violet-500/10'}`}>
                                             <td className="px-4 py-2.5 text-center">
                                                 <input
                                                     type="checkbox"
@@ -989,12 +991,11 @@ const Payroll = () => {
                                                     className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
                                                 />
                                             </td>
-                                            <td className="px-4 py-2.5 text-center text-gray-400 font-mono border-r border-gray-100">{(activePage - 1) * pageSize + idx + 1}</td>
+                                            <td className={`px-4 py-2.5 text-center font-mono border-r ${theme === 'light' ? 'text-gray-400 border-gray-100' : 'text-slate-500 border-white/5'}`}>{(activePage - 1) * pageSize + idx + 1}</td>
                                             {cellsToRender.map(({ header, cell }, j) => {
                                                 const headerName = header?.toLowerCase() || '';
 
-                                                // Highlight cells based on their data type
-                                                let cellClass = "px-4 py-2.5 text-slate-700 font-sans text-center";
+                                                let cellClass = `px-4 py-2.5 font-sans text-center ${theme === 'light' ? 'text-slate-700' : 'text-slate-200'}`;
                                                 let content = cell;
 
                                                 const isCurrency = headerName === 'basic salary' ||
@@ -1009,26 +1010,26 @@ const Payroll = () => {
                                                     headerName === 'refferal bonus';
 
                                                 if (headerName === 'emp id' || headerName.includes('id')) {
-                                                    cellClass = "px-4 py-2.5 font-mono text-gray-500 font-medium text-center border-r border-gray-100";
+                                                    cellClass = `px-4 py-2.5 font-mono font-medium text-center border-r ${theme === 'light' ? 'text-gray-500 border-gray-100' : 'text-slate-300 border-white/5'}`;
                                                 } else if (headerName === 'final salary') {
-                                                    cellClass = "px-4 py-2.5 text-green-600 font-bold font-mono text-right";
+                                                    cellClass = "px-4 py-2.5 text-emerald-400 font-bold font-mono text-right";
                                                     content = `₹${Math.round(Number(cell) || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
                                                 } else if (isCurrency) {
-                                                    cellClass = "px-4 py-2.5 font-mono text-slate-600 text-right";
+                                                    cellClass = `px-4 py-2.5 font-mono text-right ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'}`;
                                                     content = cell > 0 ? `₹${Number(cell).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 4 })}` : '-';
                                                 } else if (headerName === 'attendance' || headerName === 'extra 2 days') {
-                                                    cellClass = "px-4 py-2.5 text-indigo-600 font-bold text-center";
+                                                    cellClass = "px-4 py-2.5 text-indigo-400 font-bold text-center";
                                                 } else if (headerName === 'total days') {
-                                                    cellClass = "px-4 py-2.5 text-center text-slate-500 font-mono";
+                                                    cellClass = `px-4 py-2.5 text-center font-mono ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`;
                                                 }
 
                                                 if (headerName === 'name') {
-                                                    cellClass = "px-4 py-2.5 text-slate-700 font-sans text-left";
+                                                    cellClass = `px-4 py-2.5 font-sans text-left font-semibold ${theme === 'light' ? 'text-slate-800' : 'text-white'}`;
                                                     content = (
                                                         <div className="flex flex-col">
                                                             <span>{cell}</span>
                                                             {!isVerified && (
-                                                                <span className="text-[9px] text-amber-600 font-semibold block mt-0.5">⚠️ Unverified</span>
+                                                                <span className="text-[9px] text-amber-400 font-semibold block mt-0.5">⚠️ Unverified</span>
                                                             )}
                                                         </div>
                                                     );
@@ -1041,7 +1042,9 @@ const Payroll = () => {
                                                             value={cell === 0 ? '' : cell}
                                                             placeholder="0"
                                                             onChange={(e) => handleManualInputChange(row[0], 7, e.target.value)}
-                                                            className="w-24 px-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded text-right font-mono text-xs bg-white text-slate-700 font-semibold disabled:opacity-50 disabled:bg-gray-50"
+                                                            className={`w-24 px-2 py-1 border rounded-lg text-right font-mono text-xs font-semibold disabled:opacity-50 ${
+                                                                theme === 'light' ? 'bg-white border-gray-200 text-slate-700 disabled:bg-gray-50' : 'bg-white/5 border-violet-500/30 text-white disabled:bg-white/5'
+                                                            }`}
                                                         />
                                                     );
                                                 } else if (headerName === 'medical') {
@@ -1053,7 +1056,9 @@ const Payroll = () => {
                                                             value={cell === 0 ? '' : cell}
                                                             placeholder="0"
                                                             onChange={(e) => handleManualInputChange(row[0], 8, e.target.value)}
-                                                            className="w-24 px-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded text-right font-mono text-xs bg-white text-slate-700 font-semibold disabled:opacity-50 disabled:bg-gray-50"
+                                                            className={`w-24 px-2 py-1 border rounded-lg text-right font-mono text-xs font-semibold disabled:opacity-50 ${
+                                                                theme === 'light' ? 'bg-white border-gray-200 text-slate-700 disabled:bg-gray-50' : 'bg-white/5 border-violet-500/30 text-white disabled:bg-white/5'
+                                                            }`}
                                                         />
                                                     );
                                                 } else if (headerName === 'rto') {
@@ -1065,7 +1070,9 @@ const Payroll = () => {
                                                             value={cell === 0 ? '' : cell}
                                                             placeholder="0"
                                                             onChange={(e) => handleManualInputChange(row[0], 9, e.target.value)}
-                                                            className="w-24 px-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded text-right font-mono text-xs bg-white text-slate-700 font-semibold disabled:opacity-50 disabled:bg-gray-50"
+                                                            className={`w-24 px-2 py-1 border rounded-lg text-right font-mono text-xs font-semibold disabled:opacity-50 ${
+                                                                theme === 'light' ? 'bg-white border-gray-200 text-slate-700 disabled:bg-gray-50' : 'bg-white/5 border-violet-500/30 text-white disabled:bg-white/5'
+                                                            }`}
                                                         />
                                                     );
                                                 } else if (headerName === 'seasonal bonus') {
@@ -1077,7 +1084,9 @@ const Payroll = () => {
                                                             value={cell === 0 ? '' : cell}
                                                             placeholder="0"
                                                             onChange={(e) => handleManualInputChange(row[0], 11, e.target.value)}
-                                                            className="w-24 px-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded text-right font-mono text-xs bg-white text-slate-700 font-semibold disabled:opacity-50 disabled:bg-gray-50"
+                                                            className={`w-24 px-2 py-1 border rounded-lg text-right font-mono text-xs font-semibold disabled:opacity-50 ${
+                                                                theme === 'light' ? 'bg-white border-gray-200 text-slate-700 disabled:bg-gray-50' : 'bg-white/5 border-violet-500/30 text-white disabled:bg-white/5'
+                                                            }`}
                                                         />
                                                     );
                                                 } else if (headerName === 'refferal bonus') {
@@ -1089,7 +1098,9 @@ const Payroll = () => {
                                                             value={cell === 0 ? '' : cell}
                                                             placeholder="0"
                                                             onChange={(e) => handleManualInputChange(row[0], 12, e.target.value)}
-                                                            className="w-24 px-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded text-right font-mono text-xs bg-white text-slate-700 font-semibold disabled:opacity-50 disabled:bg-gray-50"
+                                                            className={`w-24 px-2 py-1 border rounded-lg text-right font-mono text-xs font-semibold disabled:opacity-50 ${
+                                                                theme === 'light' ? 'bg-white border-gray-200 text-slate-700 disabled:bg-gray-50' : 'bg-white/5 border-violet-500/30 text-white disabled:bg-white/5'
+                                                            }`}
                                                         />
                                                     );
                                                 } else if (headerName === 'basic salary (prorated)') {
@@ -1101,7 +1112,9 @@ const Payroll = () => {
                                                             value={cell === 0 ? '' : cell}
                                                             placeholder="0"
                                                             onChange={(e) => handleManualInputChange(row[0], 10, e.target.value)}
-                                                            className="w-24 px-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded text-right font-mono text-xs bg-white text-slate-700 font-semibold disabled:opacity-50 disabled:bg-gray-50"
+                                                            className={`w-24 px-2 py-1 border rounded-lg text-right font-mono text-xs font-semibold disabled:opacity-50 ${
+                                                                theme === 'light' ? 'bg-white border-gray-200 text-slate-700 disabled:bg-gray-50' : 'bg-white/5 border-violet-500/30 text-white disabled:bg-white/5'
+                                                            }`}
                                                         />
                                                     );
                                                 }
@@ -1118,11 +1131,11 @@ const Payroll = () => {
 
                                 {filteredRows.length === 0 && (
                                     <tr>
-                                        <td colSpan={20} className="text-center py-12 bg-gray-50/50">
-                                            <div className="flex flex-col items-center justify-center text-gray-400 gap-1.5">
+                                        <td colSpan={20} className="text-center py-12">
+                                            <div className={`flex flex-col items-center justify-center gap-1.5 ${theme === 'light' ? 'text-gray-400' : 'text-slate-500'}`}>
                                                 <HelpCircle size={32} />
-                                                <p className="font-semibold text-gray-600 text-xs">No payroll records found</p>
-                                                <p className="text-[10px] text-gray-400">Try matching by name, id or checking your database tables</p>
+                                                <p className={`font-semibold text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>No payroll records found</p>
+                                                <p className="text-[10px]">Try matching by name, id or checking your database tables</p>
                                             </div>
                                         </td>
                                     </tr>

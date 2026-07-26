@@ -513,10 +513,10 @@ export default function Dashboard() {
                             <PieChart size={18} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
                         </div>
                         <h1 className={`text-2xl font-black tracking-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'
-                            }`} style={theme === 'dark' ? { textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' } : {}}>Dashboard</h1>
+                            }`} style={theme === 'dark' ? { color: '#ffffff', textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' } : {}}>Dashboard</h1>
                     </div>
-                    <p className={`text-xs font-semibold ml-11 tracking-wide ${theme === 'light' ? 'text-slate-600' : 'text-white'
-                        }`}>Live HR intelligence — updated in real time</p>
+                    <p className={`text-xs font-semibold ml-11 tracking-wide ${theme === 'light' ? 'text-slate-600' : 'text-slate-200'
+                        }`} style={theme === 'dark' ? { color: '#e2e8f0' } : {}}>Live HR intelligence — updated in real time</p>
                 </div>
                 <div className="text-right animate-fade-in-up stagger-2 flex items-center gap-2">
                     <div className={`relative flex items-center glass-card px-3 py-1.5 rounded-xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-slate-300 text-slate-900' : 'border-violet-500/30 hover:border-violet-500/50'

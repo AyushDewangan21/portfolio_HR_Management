@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { toast } from 'react-hot-toast';
+import { useTheme } from '../context/ThemeContext';
 import {
     Calendar,
     RefreshCw,
@@ -46,7 +47,7 @@ const formatDate = (date, formatStr) => {
     if (formatStr === 'EEE') {
         return days[date.getDay()];
     }
-    return `${day}-${month}-${year}`;
+    return date.toLocaleDateString();
 };
 
 const startOfWeek = (date) => {
@@ -83,6 +84,7 @@ const isSameDay = (date1, date2) => {
 };
 
 const Roster = () => {
+    const { theme } = useTheme();
     const [viewMode, setViewMode] = useState('weekly'); // 'weekly' or 'range'
     const [employees, setEmployees] = useState([]);
     const [rosterData, setRosterData] = useState(new Map());
@@ -884,62 +886,67 @@ const Roster = () => {
     };
 
     return (
-        <div className="p-3 pl-7 pr-5 pd-0">
+        <div className={`p-4 pl-7 pr-5 min-h-screen w-full max-w-full overflow-x-hidden ${theme === 'light' ? 'bg-slate-50 text-slate-900' : 'mesh-surface text-white'}`}>
             {/* Header */}
-            <div className="flex justify-between items-center mb-3">
+            <div className="flex justify-between items-center mb-4">
                 <div>
-                    <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
-                        <Calendar size={18} />
+                    <h1 className="text-xl font-black tracking-tight flex items-center gap-2" style={{ color: theme === 'light' ? undefined : '#ffffff', textShadow: theme === 'light' ? undefined : '0 0 20px rgba(167, 139, 250, 0.6)' }}>
+                        <div className="p-2 rounded-xl glow-icon-violet">
+                            <Calendar size={18} className="text-violet-400" />
+                        </div>
                         Shift Roster
                     </h1>
-                    <p className="text-gray-500 text-[11px] mt-0.5">
+                    <p className={`text-xs mt-0.5 ml-10 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>
                         Manage employee shifts and schedules
                     </p>
                 </div>
                 <div className="flex gap-2">
                     <button
                         onClick={() => setShowManageShiftsModal(true)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded font-medium text-xs transition-colors"
+                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all border cursor-pointer ${
+                            theme === 'light' ? 'bg-slate-700 hover:bg-slate-800 text-white' : 'glass-card border-white/10 text-white hover:brightness-125'
+                        }`}
                     >
-                        <Database size={12} />
+                        <Database size={14} className="text-violet-400" />
                         Manage Shifts
                     </button>
                     <button
                         onClick={handleOpenBulkAssignModal}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium text-xs transition-colors"
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition-all shadow-lg cursor-pointer"
                     >
-                        <Plus size={12} />
+                        <Plus size={14} />
                         Bulk Assign
                     </button>
                     <button
                         onClick={fetchRosterData}
                         disabled={loading}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-medium text-xs transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 btn-primary font-bold text-xs transition-all rounded-xl shadow-lg cursor-pointer disabled:opacity-50"
+                        style={{ color: '#ffffff' }}
                     >
-                        <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-                        Refresh
+                        <RefreshCw size={14} className={loading ? 'animate-spin' : ''} style={{ color: '#ffffff' }} />
+                        <span style={{ color: '#ffffff' }}>Refresh</span>
                     </button>
                     <button
                         onClick={downloadExcel}
                         disabled={filteredEmployees.length === 0}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded font-medium text-xs transition-colors ${filteredEmployees.length === 0
-                            ? 'bg-gray-400 cursor-not-allowed'
-                            : 'bg-green-600 hover:bg-green-700 text-white'
+                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${filteredEmployees.length === 0
+                            ? 'bg-gray-500 opacity-50 cursor-not-allowed text-white'
+                            : 'bg-green-600 hover:bg-green-700 text-white shadow-lg'
                             }`}
                     >
-                        <Download size={12} />
+                        <Download size={14} />
                         Export
                     </button>
                 </div>
             </div>
 
             {/* View Mode Tabs */}
-            <div className="flex items-center gap-2 mb-3">
+            <div className={`flex items-center gap-2 mb-4 border-b ${theme === 'light' ? 'border-gray-200' : 'border-violet-500/20'}`}>
                 <button
                     onClick={() => setViewMode('weekly')}
-                    className={`flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors border-b-2 ${viewMode === 'weekly'
-                        ? 'border-indigo-600 text-indigo-600'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${viewMode === 'weekly'
+                        ? 'border-indigo-500 text-indigo-400'
+                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
                         }`}
                 >
                     <LayoutGrid size={14} />
@@ -947,9 +954,9 @@ const Roster = () => {
                 </button>
                 <button
                     onClick={() => setViewMode('range')}
-                    className={`flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors border-b-2 ${viewMode === 'range'
-                        ? 'border-indigo-600 text-indigo-600'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${viewMode === 'range'
+                        ? 'border-indigo-500 text-indigo-400'
+                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
                         }`}
                 >
                     <CalendarRange size={14} />
@@ -957,40 +964,20 @@ const Roster = () => {
                 </button>
             </div>
 
-            {/* Status Legend */}
-            {/* <div className="bg-white border border-gray-200 p-2 mb-3 rounded-sm">
-                <div className="flex flex-wrap gap-3 items-center">
-                    <span className="text-[11px] font-semibold text-gray-700">Shift Types:</span>
-                    {customShifts.map((shift) => (
-                        <div key={shift.shift_name} className="flex items-center gap-1">
-                            <div className={`w-3 h-3 rounded-full ${shift.bg_color || 'bg-gray-200'} border border-gray-300`}></div>
-                            <span className="text-[10px] text-gray-600 font-medium">
-                                {shift.shift_name}
-                                {shift.start_time ? ` (${shift.start_time.slice(0, 5)} - ${shift.end_time.slice(0, 5)})` : ''}
-                            </span>
-                        </div>
-                    ))}
-                    {!customShifts.some(s => s.shift_name === 'Not Assigned') && (
-                        <div className="flex items-center gap-1">
-                            <div className="w-3 h-3 rounded-full bg-gray-50 border border-gray-300"></div>
-                            <span className="text-[10px] text-gray-600 font-medium">Not Assigned</span>
-                        </div>
-                    )}
-                </div>
-            </div> */}
-
             {/* Filters */}
-            <div className="bg-white  p-2 mb-3">
+            <div className={`p-4 mb-4 rounded-2xl border transition-all ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
                 {viewMode === 'weekly' ? (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
-                            <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Search Employee</label>
+                            <label className={`block text-[10px] font-bold uppercase mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Search Employee</label>
                             <div className="relative">
-                                <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
+                                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                                 <input
                                     type="text"
                                     placeholder="Search by name or ID..."
-                                    className="w-full pl-7 pr-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs"
+                                    className={`w-full pl-9 pr-3 py-1.5 border rounded-xl text-xs font-medium focus:outline-none focus:border-violet-500 ${
+                                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-500'
+                                    }`}
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                 />
@@ -998,43 +985,45 @@ const Roster = () => {
                         </div>
 
                         <div>
-                            <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Filter by Department</label>
+                            <label className={`block text-[10px] font-bold uppercase mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Filter by Department</label>
                             <div className="relative">
                                 <select
                                     value={selectedDepartment}
                                     onChange={(e) => setSelectedDepartment(e.target.value)}
-                                    className="w-full appearance-none pl-2 pr-6 py-1 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs bg-white font-medium text-gray-700"
+                                    className={`w-full appearance-none pl-3 pr-8 py-1.5 border rounded-xl text-xs font-bold focus:outline-none focus:border-violet-500 cursor-pointer ${
+                                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                    }`}
                                 >
-                                    <option value="ALL">All Departments</option>
+                                    <option value="ALL" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>All Departments</option>
                                     {departments.map(dept => (
-                                        <option key={dept} value={dept}>{dept}</option>
+                                        <option key={dept} value={dept} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>{dept}</option>
                                     ))}
                                 </select>
-                                <Filter size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                <Filter size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-[10px] font-medium text-gray-500 mb-0.5 text-center">Week</label>
+                            <label className={`block text-[10px] font-bold uppercase mb-1 text-center ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Week</label>
                             <div className="flex items-center justify-center gap-1">
                                 <button
                                     onClick={() => setCurrentWeekStart(subWeeks(currentWeekStart, 1))}
-                                    className="p-1 hover:bg-gray-100 rounded transition-colors"
+                                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'hover:bg-gray-100' : 'hover:bg-white/10 text-white'}`}
                                 >
-                                    <ChevronLeft size={14} />
+                                    <ChevronLeft size={16} />
                                 </button>
-                                <span className="text-xs font-semibold text-gray-800 min-w-[100px] text-center">
+                                <span className={`text-xs font-bold min-w-[120px] text-center ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>
                                     {formatDate(currentWeekStart, 'dd MMM')} - {formatDate(addDays(currentWeekStart, 6), 'dd MMM yyyy')}
                                 </span>
                                 <button
                                     onClick={() => setCurrentWeekStart(addWeeks(currentWeekStart, 1))}
-                                    className="p-1 hover:bg-gray-100 rounded transition-colors"
+                                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'hover:bg-gray-100' : 'hover:bg-white/10 text-white'}`}
                                 >
-                                    <ChevronRight size={14} />
+                                    <ChevronRight size={16} />
                                 </button>
                                 <button
                                     onClick={() => setCurrentWeekStart(startOfWeek(new Date()))}
-                                    className="ml-1 px-2 py-0.5 text-[10px] bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
+                                    className="ml-1 px-2.5 py-1 text-[10px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors cursor-pointer"
                                 >
                                     Today
                                 </button>
@@ -1044,13 +1033,15 @@ const Roster = () => {
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div>
-                            <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Search Employee</label>
+                            <label className={`block text-[10px] font-bold uppercase mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Search Employee</label>
                             <div className="relative">
-                                <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
+                                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                                 <input
                                     type="text"
                                     placeholder="Search by name or ID..."
-                                    className="w-full pl-7 pr-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs"
+                                    className={`w-full pl-9 pr-3 py-1.5 border rounded-xl text-xs font-medium focus:outline-none focus:border-violet-500 ${
+                                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-500'
+                                    }`}
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                 />
@@ -1058,70 +1049,76 @@ const Roster = () => {
                         </div>
 
                         <div>
-                            <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Filter by Department</label>
+                            <label className={`block text-[10px] font-bold uppercase mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Filter by Department</label>
                             <div className="relative">
                                 <select
                                     value={selectedDepartment}
                                     onChange={(e) => setSelectedDepartment(e.target.value)}
-                                    className="w-full appearance-none pl-2 pr-6 py-1 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs bg-white font-medium text-gray-700"
+                                    className={`w-full appearance-none pl-3 pr-8 py-1.5 border rounded-xl text-xs font-bold focus:outline-none focus:border-violet-500 cursor-pointer ${
+                                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                    }`}
                                 >
-                                    <option value="ALL">All Departments</option>
+                                    <option value="ALL" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>All Departments</option>
                                     {departments.map(dept => (
-                                        <option key={dept} value={dept}>{dept}</option>
+                                        <option key={dept} value={dept} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>{dept}</option>
                                     ))}
                                 </select>
-                                <Filter size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                <Filter size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-[10px] font-medium text-gray-500 mb-0.5">From Date</label>
+                            <label className={`block text-[10px] font-bold uppercase mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>From Date</label>
                             <input
                                 type="date"
                                 value={formatDate(dateRange.fromDate, 'yyyy-MM-dd')}
                                 onChange={(e) => handleDateRangeChange('from', e.target.value)}
-                                className="w-full px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs"
+                                className={`w-full px-3 py-1.5 border rounded-xl text-xs font-bold focus:outline-none focus:border-violet-500 ${
+                                    theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                }`}
                             />
                         </div>
 
                         <div>
-                            <label className="block text-[10px] font-medium text-gray-500 mb-0.5">To Date</label>
+                            <label className={`block text-[10px] font-bold uppercase mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>To Date</label>
                             <input
                                 type="date"
                                 value={formatDate(dateRange.toDate, 'yyyy-MM-dd')}
                                 onChange={(e) => handleDateRangeChange('to', e.target.value)}
-                                className="w-full px-2 py-1 border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs"
+                                className={`w-full px-3 py-1.5 border rounded-xl text-xs font-bold focus:outline-none focus:border-violet-500 ${
+                                    theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                }`}
                             />
                         </div>
 
                         <div className="md:col-span-4">
-                            <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
-                                <span className="text-[10px] font-medium text-gray-500">Quick Ranges:</span>
+                            <div className={`flex items-center gap-2 pt-2 border-t ${theme === 'light' ? 'border-gray-100' : 'border-white/10'}`}>
+                                <span className={`text-[10px] font-bold uppercase ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Quick Ranges:</span>
                                 <button
                                     onClick={() => setQuickRange(7)}
-                                    className="px-2 py-0.5 text-[10px] bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+                                    className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'bg-gray-100 hover:bg-gray-200 text-gray-700' : 'bg-white/10 hover:bg-white/20 text-white'}`}
                                 >
                                     Week
                                 </button>
                                 <button
                                     onClick={() => setQuickRange(14)}
-                                    className="px-2 py-0.5 text-[10px] bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+                                    className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'bg-gray-100 hover:bg-gray-200 text-gray-700' : 'bg-white/10 hover:bg-white/20 text-white'}`}
                                 >
                                     Fortnight
                                 </button>
                                 <button
                                     onClick={() => setQuickRange(30)}
-                                    className="px-2 py-0.5 text-[10px] bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+                                    className={`px-2.5 py-1 text-[10px] font-bold rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'bg-gray-100 hover:bg-gray-200 text-gray-700' : 'bg-white/10 hover:bg-white/20 text-white'}`}
                                 >
                                     Month
                                 </button>
                                 <button
                                     onClick={() => setQuickRange(1)}
-                                    className="px-2 py-0.5 text-[10px] bg-blue-100 hover:bg-blue-200 text-blue-700 rounded transition-colors"
+                                    className="px-2.5 py-1 text-[10px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors cursor-pointer"
                                 >
                                     Today
                                 </button>
-                                <span className="text-[10px] text-gray-400 ml-auto">
+                                <span className={`text-[10px] ml-auto font-medium ${theme === 'light' ? 'text-gray-400' : 'text-slate-400'}`}>
                                     {displayDays.length} days • {formatDate(dateRange.fromDate, 'dd MMM yyyy')} - {formatDate(dateRange.toDate, 'dd MMM yyyy')}
                                 </span>
                             </div>
@@ -1132,34 +1129,44 @@ const Roster = () => {
 
             {/* Roster Table - Weekly View */}
             {viewMode === 'weekly' ? (
-                <div className="bg-white border border-gray-200 overflow-hidden">
+                <div className={`border rounded-2xl overflow-hidden shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
                     <div className="overflow-x-auto overflow-y-auto max-h-[67vh]">
                         <table className="w-full text-xs relative border-collapse">
-                            <thead className="bg-gray-50 border-b border-gray-200 sticky top-0 z-20">
+                            <thead className={`sticky top-0 z-20 ${theme === 'light' ? 'bg-gray-50 border-b border-gray-200' : 'bg-[#0f0a28] border-b border-violet-500/20'}`}>
                                 <tr>
-                                    <th className="sticky top-0 left-0 bg-gray-50 px-3 py-2 font-medium text-gray-600 text-[10px] z-30 w-[200px] border-r border-gray-200">
+                                    <th className={`sticky top-0 left-0 px-3 py-2.5 font-bold text-[10px] uppercase z-30 w-[200px] border-r ${
+                                        theme === 'light' ? 'bg-gray-50 text-gray-600 border-gray-200' : 'bg-[#0f0a28] text-slate-300 border-white/10'
+                                    }`}>
                                         Employee
                                     </th>
-                                    <th className="sticky top-0 bg-gray-50 px-3 py-2 font-medium text-gray-600 text-[10px] z-10 w-[120px] text-center">
+                                    <th className={`sticky top-0 px-3 py-2.5 font-bold text-[10px] uppercase z-10 w-[120px] text-center ${
+                                        theme === 'light' ? 'bg-gray-50 text-gray-600' : 'bg-[#0f0a28] text-slate-300'
+                                    }`}>
                                         Start Date
                                     </th>
-                                    <th className="sticky top-0 bg-gray-50 px-3 py-2 font-medium text-gray-600 text-[10px] z-10 w-[120px] text-center">
+                                    <th className={`sticky top-0 px-3 py-2.5 font-bold text-[10px] uppercase z-10 w-[120px] text-center ${
+                                        theme === 'light' ? 'bg-gray-50 text-gray-600' : 'bg-[#0f0a28] text-slate-300'
+                                    }`}>
                                         End Date
                                     </th>
-                                    <th className="sticky top-0 bg-gray-50 px-3 py-2 font-medium text-gray-600 text-[10px] z-10 w-[180px] text-center">
+                                    <th className={`sticky top-0 px-3 py-2.5 font-bold text-[10px] uppercase z-10 w-[180px] text-center ${
+                                        theme === 'light' ? 'bg-gray-50 text-gray-600' : 'bg-[#0f0a28] text-slate-300'
+                                    }`}>
                                         Assigned Shift
                                     </th>
-                                    <th className="sticky top-0 bg-gray-50 px-3 py-2 font-medium text-gray-600 text-[10px] z-10 w-[100px] text-center">
+                                    <th className={`sticky top-0 px-3 py-2.5 font-bold text-[10px] uppercase z-10 w-[100px] text-center ${
+                                        theme === 'light' ? 'bg-gray-50 text-gray-600' : 'bg-[#0f0a28] text-slate-300'
+                                    }`}>
                                         Action
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-100">
+                            <tbody className={`divide-y font-medium ${theme === 'light' ? 'divide-gray-100' : 'divide-white/5'}`}>
                                 {loading ? (
                                     <tr>
                                         <td colSpan={5} className="text-center py-6">
-                                            <div className="flex items-center justify-center gap-1 text-gray-500 text-xs">
-                                                <Loader2 size={16} className="text-indigo-600 animate-spin" />
+                                            <div className="flex items-center justify-center gap-1.5 text-indigo-400 text-xs">
+                                                <Loader2 size={16} className="animate-spin" />
                                                 Loading roster data...
                                             </div>
                                         </td>
@@ -1220,31 +1227,33 @@ const Roster = () => {
                                         const endDateDisplay = lastAssigned ? formatDate(lastAssigned, 'dd MMM yyyy') : '-';
 
                                         return (
-                                            <tr key={employee.id} className="hover:bg-gray-50 transition-colors">
-                                                <td className="sticky left-0 bg-white hover:bg-gray-50 z-10 px-3 py-2 border-r border-gray-200">
+                                            <tr key={employee.id} className={`transition-colors ${theme === 'light' ? 'hover:bg-gray-50' : 'hover:bg-violet-500/10'}`}>
+                                                <td className={`sticky left-0 z-10 px-3 py-2.5 border-r ${
+                                                    theme === 'light' ? 'bg-white hover:bg-gray-50 border-gray-200' : 'bg-[#0f0a28] border-white/10'
+                                                }`}>
                                                     <div className="flex items-center gap-2">
                                                         {employee.candidate_photo ? (
                                                             <img
                                                                 src={employee.candidate_photo}
                                                                 alt={employee.name_as_per_aadhar}
-                                                                className="w-7 h-7 rounded-full object-cover border border-gray-200"
+                                                                className="w-7 h-7 rounded-full object-cover border border-white/20"
                                                             />
                                                         ) : (
-                                                            <div className="w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] font-semibold">
+                                                            <div className="w-7 h-7 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-[10px] font-bold">
                                                                 {employee.name_as_per_aadhar?.charAt(0).toUpperCase() || '?'}
                                                             </div>
                                                         )}
                                                         <div>
-                                                            <p className="text-xs font-medium text-gray-800">{employee.name_as_per_aadhar}</p>
-                                                            <p className="text-[9px] text-gray-500">{employee.employee_id}</p>
-                                                            <p className="text-[8px] text-gray-400">{employee.designation}</p>
+                                                            <p className={`text-xs font-bold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{employee.name_as_per_aadhar}</p>
+                                                            <p className={`text-[9px] ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>{employee.employee_id}</p>
+                                                            <p className={`text-[8px] ${theme === 'light' ? 'text-gray-400' : 'text-slate-500'}`}>{employee.designation}</p>
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="px-3 py-2 text-center text-xs font-medium text-gray-700">
+                                                <td className={`px-3 py-2.5 text-center text-xs font-medium ${theme === 'light' ? 'text-gray-700' : 'text-slate-300'}`}>
                                                     {startDateDisplay}
                                                 </td>
-                                                <td className="px-3 py-2 text-center text-xs font-medium text-gray-700">
+                                                <td className={`px-3 py-2.5 text-center text-xs font-medium ${theme === 'light' ? 'text-gray-700' : 'text-slate-300'}`}>
                                                     {endDateDisplay}
                                                 </td>
                                                 <td className="px-3 py-2 text-center">
@@ -1430,39 +1439,41 @@ const Roster = () => {
 
             {/* Assign Shift Modal */}
             {showAssignModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowAssignModal(false)}>
-                    <div className="bg-white max-w-md w-full shadow-2xl border border-slate-100" onClick={e => e.stopPropagation()}>
-                        <div className="flex justify-between items-center p-4 border-b bg-gray-50">
-                            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                                <ClockIcon size={16} className="text-indigo-600" />
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowAssignModal(false)}>
+                    <div className={`max-w-md w-full shadow-2xl rounded-2xl overflow-hidden border ${
+                        theme === 'light' ? 'bg-white border-gray-100 text-slate-800' : 'bg-[#0f0a28] border-violet-500/30 text-white'
+                    }`} onClick={e => e.stopPropagation()}>
+                        <div className={`flex justify-between items-center p-4 border-b ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-white/5 border-violet-500/20'}`}>
+                            <h3 className={`text-sm font-bold flex items-center gap-2 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>
+                                <ClockIcon size={16} className="text-indigo-400" />
                                 Assign Shift
                             </h3>
                             <button
                                 onClick={() => setShowAssignModal(false)}
-                                className="p-1 hover:bg-gray-200 text-gray-400 hover:text-gray-600 rounded transition-colors"
+                                className={`p-1 rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'hover:bg-gray-200 text-gray-400' : 'hover:bg-white/10 text-slate-400'}`}
                             >
                                 <X size={16} />
                             </button>
                         </div>
 
                         {selectedEmployee && (
-                            <div className="p-4 border-b bg-gray-50/50">
+                            <div className={`p-4 border-b ${theme === 'light' ? 'bg-gray-50/50 border-gray-100' : 'bg-white/5 border-violet-500/20'}`}>
                                 <div className="flex items-center gap-3">
                                     {selectedEmployee.candidate_photo ? (
                                         <img
                                             src={selectedEmployee.candidate_photo}
                                             alt={selectedEmployee.name_as_per_aadhar}
-                                            className="w-8 h-8 rounded-full object-cover border border-gray-200"
+                                            className="w-8 h-8 rounded-full object-cover border border-white/20"
                                         />
                                     ) : (
-                                        <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                                        <div className="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-xs">
                                             {selectedEmployee.name_as_per_aadhar?.charAt(0).toUpperCase() || '?'}
                                         </div>
                                     )}
                                     <div>
-                                        <div className="text-sm font-medium text-gray-800">{selectedEmployee.name_as_per_aadhar}</div>
-                                        <div className="text-[10px] text-gray-500">{selectedEmployee.designation} • {selectedEmployee.employee_id}</div>
-                                        <div className="text-[10px] text-gray-500">Date: {selectedDate ? formatDate(selectedDate, 'dd MMM yyyy') : ''}</div>
+                                        <div className={`text-sm font-bold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{selectedEmployee.name_as_per_aadhar}</div>
+                                        <div className={`text-[10px] ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>{selectedEmployee.designation} • {selectedEmployee.employee_id}</div>
+                                        <div className="text-[10px] text-indigo-400 font-semibold">Date: {selectedDate ? formatDate(selectedDate, 'dd MMM yyyy') : ''}</div>
                                     </div>
                                 </div>
                             </div>
@@ -1470,7 +1481,7 @@ const Roster = () => {
 
                         <form onSubmit={(e) => { e.preventDefault(); handleAssignShift(); }} className="p-5 space-y-4">
                             <div>
-                                <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Shift Type</label>
+                                <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Shift Type</label>
                                 <select
                                     value={assignForm.shift_type}
                                     onChange={(e) => {
@@ -1483,10 +1494,12 @@ const Roster = () => {
                                             end_time: shift && shift.end_time ? shift.end_time.slice(0, 5) : ''
                                         });
                                     }}
-                                    className="w-full px-3 py-2 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-900"
+                                    className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none focus:border-violet-500 font-semibold cursor-pointer ${
+                                        theme === 'light' ? 'bg-white border-gray-300 text-gray-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                    }`}
                                 >
                                     {customShifts.map((shift) => (
-                                        <option key={shift.id} value={shift.shift_name}>
+                                        <option key={shift.id} value={shift.shift_name} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>
                                             {shift.shift_name} {shift.start_time ? `(${shift.start_time.slice(0, 5)} - ${shift.end_time.slice(0, 5)})` : ''}
                                         </option>
                                     ))}
@@ -1495,12 +1508,14 @@ const Roster = () => {
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Start Time</label>
+                                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Start Time</label>
                                     <input
                                         type="time"
                                         value={assignForm.start_time}
                                         onChange={(e) => setAssignForm({ ...assignForm, start_time: e.target.value })}
-                                        className="w-full px-2 py-1.5 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono text-gray-900"
+                                        className={`w-full px-3 py-2 text-xs border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                            theme === 'light' ? 'bg-white border-gray-300 text-gray-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                        }`}
                                         disabled={(() => {
                                             const shift = customShifts.find(s => s.shift_name === assignForm.shift_type);
                                             return shift ? (!shift.start_time) : (assignForm.shift_type === 'Day Off' || assignForm.shift_type === 'Holiday');
@@ -1508,12 +1523,14 @@ const Roster = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">End Time</label>
+                                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>End Time</label>
                                     <input
                                         type="time"
                                         value={assignForm.end_time}
                                         onChange={(e) => setAssignForm({ ...assignForm, end_time: e.target.value })}
-                                        className="w-full px-2 py-1.5 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono text-gray-900"
+                                        className={`w-full px-3 py-2 text-xs border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                            theme === 'light' ? 'bg-white border-gray-300 text-gray-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                        }`}
                                         disabled={(() => {
                                             const shift = customShifts.find(s => s.shift_name === assignForm.shift_type);
                                             return shift ? (!shift.start_time) : (assignForm.shift_type === 'Day Off' || assignForm.shift_type === 'Holiday');
@@ -1523,27 +1540,31 @@ const Roster = () => {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Remark (Optional)</label>
+                                <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Remark (Optional)</label>
                                 <input
                                     type="text"
                                     value={assignForm.remark}
                                     onChange={(e) => setAssignForm({ ...assignForm, remark: e.target.value })}
                                     placeholder="Add a remark..."
-                                    className="w-full px-3 py-2 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                                    className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none focus:border-violet-500 ${
+                                        theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-500'
+                                    }`}
                                 />
                             </div>
 
-                            <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                            <div className={`pt-3 flex justify-end gap-2 border-t ${theme === 'light' ? 'border-gray-100' : 'border-violet-500/20'}`}>
                                 <button
                                     type="button"
                                     onClick={() => setShowAssignModal(false)}
-                                    className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-gray-300 hover:bg-gray-50 transition-colors"
+                                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                                        theme === 'light' ? 'text-slate-600 bg-white border-gray-300 hover:bg-gray-50' : 'text-slate-300 bg-white/5 border-white/10 hover:bg-white/10'
+                                    }`}
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
+                                    className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors rounded-xl shadow-lg cursor-pointer"
                                 >
                                     Save Shift
                                 </button>
@@ -1555,16 +1576,18 @@ const Roster = () => {
 
             {/* Bulk Assign Shift Modal */}
             {showBulkAssignModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowBulkAssignModal(false)}>
-                    <div className="bg-white max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100" onClick={e => e.stopPropagation()}>
-                        <div className="flex justify-between items-center p-4 border-b bg-gray-50 sticky top-0 z-10">
-                            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                                <Plus size={16} className="text-emerald-600" />
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowBulkAssignModal(false)}>
+                    <div className={`max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl rounded-2xl border ${
+                        theme === 'light' ? 'bg-white border-gray-100 text-slate-800' : 'bg-[#0f0a28] border-violet-500/30 text-white'
+                    }`} onClick={e => e.stopPropagation()}>
+                        <div className={`flex justify-between items-center p-4 border-b sticky top-0 z-10 ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-[#0f0a28] border-violet-500/20'}`}>
+                            <h3 className={`text-sm font-bold flex items-center gap-2 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>
+                                <Plus size={16} className="text-emerald-400" />
                                 Bulk Assign Shifts
                             </h3>
                             <button
                                 onClick={() => setShowBulkAssignModal(false)}
-                                className="p-1 hover:bg-gray-200 text-gray-400 hover:text-gray-600 rounded transition-colors"
+                                className={`p-1 rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'hover:bg-gray-200 text-gray-400' : 'hover:bg-white/10 text-slate-400'}`}
                             >
                                 <X size={16} />
                             </button>
@@ -1572,16 +1595,18 @@ const Roster = () => {
 
                         <form onSubmit={(e) => { e.preventDefault(); handleBulkAssignShift(); }} className="p-5 space-y-4">
                             <div>
-                                <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Select Employee *</label>
+                                <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Select Employee *</label>
                                 <select
                                     value={bulkAssignForm.employee_id}
                                     onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, employee_id: e.target.value })}
-                                    className="w-full px-3 py-2 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-900"
+                                    className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none focus:border-violet-500 font-semibold cursor-pointer ${
+                                        theme === 'light' ? 'bg-white border-gray-300 text-gray-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                    }`}
                                     required
                                 >
-                                    <option value="">Select Employee</option>
+                                    <option value="" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Select Employee</option>
                                     {employees.map(emp => (
-                                        <option key={emp.id} value={emp.employee_id}>
+                                        <option key={emp.id} value={emp.employee_id} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>
                                             {emp.name_as_per_aadhar} - {emp.designation} ({emp.employee_id})
                                         </option>
                                     ))}
@@ -1590,29 +1615,33 @@ const Roster = () => {
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Start Date *</label>
+                                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Start Date *</label>
                                     <input
                                         type="date"
                                         value={bulkAssignForm.start_date}
                                         onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, start_date: e.target.value })}
-                                        className="w-full px-2 py-1.5 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono text-gray-900"
+                                        className={`w-full px-3 py-2 text-xs border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                            theme === 'light' ? 'bg-white border-gray-300 text-gray-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                        }`}
                                         required
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">End Date *</label>
+                                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>End Date *</label>
                                     <input
                                         type="date"
                                         value={bulkAssignForm.end_date}
                                         onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, end_date: e.target.value })}
-                                        className="w-full px-2 py-1.5 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono text-gray-900"
+                                        className={`w-full px-3 py-2 text-xs border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                            theme === 'light' ? 'bg-white border-gray-300 text-gray-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                        }`}
                                         required
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Shift Type</label>
+                                <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Shift Type</label>
                                 <select
                                     value={bulkAssignForm.shift_type}
                                     onChange={(e) => {
@@ -1625,10 +1654,12 @@ const Roster = () => {
                                             end_time: shift && shift.end_time ? shift.end_time.slice(0, 5) : ''
                                         });
                                     }}
-                                    className="w-full px-3 py-2 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-900"
+                                    className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none focus:border-violet-500 font-semibold cursor-pointer ${
+                                        theme === 'light' ? 'bg-white border-gray-300 text-gray-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                    }`}
                                 >
                                     {customShifts.map((shift) => (
-                                        <option key={shift.id} value={shift.shift_name}>
+                                        <option key={shift.id} value={shift.shift_name} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>
                                             {shift.shift_name} {shift.start_time ? `(${shift.start_time.slice(0, 5)} - ${shift.end_time.slice(0, 5)})` : ''}
                                         </option>
                                     ))}
@@ -1637,12 +1668,14 @@ const Roster = () => {
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Start Time</label>
+                                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Start Time</label>
                                     <input
                                         type="time"
                                         value={bulkAssignForm.start_time}
                                         onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, start_time: e.target.value })}
-                                        className="w-full px-2 py-1.5 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono text-gray-900"
+                                        className={`w-full px-3 py-2 text-xs border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                            theme === 'light' ? 'bg-white border-gray-300 text-gray-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                        }`}
                                         disabled={(() => {
                                             const shift = customShifts.find(s => s.shift_name === bulkAssignForm.shift_type);
                                             return shift ? (!shift.start_time) : (bulkAssignForm.shift_type === 'Day Off' || bulkAssignForm.shift_type === 'Holiday');
@@ -1650,12 +1683,14 @@ const Roster = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">End Time</label>
+                                    <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>End Time</label>
                                     <input
                                         type="time"
                                         value={bulkAssignForm.end_time}
                                         onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, end_time: e.target.value })}
-                                        className="w-full px-2 py-1.5 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono text-gray-900"
+                                        className={`w-full px-3 py-2 text-xs border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                            theme === 'light' ? 'bg-white border-gray-300 text-gray-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                        }`}
                                         disabled={(() => {
                                             const shift = customShifts.find(s => s.shift_name === bulkAssignForm.shift_type);
                                             return shift ? (!shift.start_time) : (bulkAssignForm.shift_type === 'Day Off' || bulkAssignForm.shift_type === 'Holiday');
@@ -1665,21 +1700,23 @@ const Roster = () => {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Remark (Optional)</label>
+                                <label className={`block text-xs font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Remark (Optional)</label>
                                 <input
                                     type="text"
                                     value={bulkAssignForm.remark}
                                     onChange={(e) => setBulkAssignForm({ ...bulkAssignForm, remark: e.target.value })}
                                     placeholder="Add a remark..."
-                                    className="w-full px-3 py-2 text-xs border border-gray-300 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                                    className={`w-full px-3 py-2 text-xs border rounded-xl focus:outline-none focus:border-violet-500 ${
+                                        theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-500'
+                                    }`}
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wider">Apply to these days:</label>
+                                <label className={`block text-xs font-bold uppercase tracking-wider mb-2 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Apply to these days:</label>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((day) => (
-                                        <label key={day} className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+                                        <label key={day} className={`flex items-center gap-1.5 text-xs font-bold cursor-pointer ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>
                                             <input
                                                 type="checkbox"
                                                 checked={bulkAssignForm.days_of_week[day]}
@@ -1698,17 +1735,19 @@ const Roster = () => {
                                 </div>
                             </div>
 
-                            <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                            <div className={`pt-3 flex justify-end gap-2 border-t ${theme === 'light' ? 'border-gray-100' : 'border-violet-500/20'}`}>
                                 <button
                                     type="button"
                                     onClick={() => setShowBulkAssignModal(false)}
-                                    className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-gray-300 hover:bg-gray-50 transition-colors"
+                                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                                        theme === 'light' ? 'text-slate-600 bg-white border-gray-300 hover:bg-gray-50' : 'text-slate-300 bg-white/5 border-white/10 hover:bg-white/10'
+                                    }`}
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"
+                                    className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors rounded-xl shadow-lg cursor-pointer"
                                 >
                                     Assign Bulk Shifts
                                 </button>
@@ -1721,34 +1760,36 @@ const Roster = () => {
             {/* Slide Panel - Right to Left */}
             <div className={`fixed inset-0 overflow-hidden z-50 ${isSlidePanelOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
                 <div
-                    className={`absolute inset-0 bg-black transition-opacity duration-300 ${isSlidePanelOpen ? 'opacity-50' : 'opacity-0'}`}
+                    className={`absolute inset-0 bg-black transition-opacity duration-300 ${isSlidePanelOpen ? 'opacity-60 backdrop-blur-sm' : 'opacity-0'}`}
                     onClick={() => {
                         setIsSlidePanelOpen(false);
                         setSelectedEmployee(null);
                     }}
                 />
 
-                <div className={`absolute inset-y-0 right-0 max-w-3xl w-full bg-white shadow-2xl transform transition-transform duration-300 ease-in-out ${isSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                <div className={`absolute inset-y-0 right-0 max-w-3xl w-full shadow-2xl transform transition-transform duration-300 ease-in-out border-l ${
+                    theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
+                } ${isSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
                     {selectedEmployee && (
                         <div className="h-full flex flex-col">
                             {/* Header */}
-                            <div className="flex items-center justify-between p-4 border-b bg-gray-50">
+                            <div className={`flex items-center justify-between p-4 border-b ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-white/5 border-violet-500/20'}`}>
                                 <div className="flex items-center gap-3">
                                     {selectedEmployee.candidate_photo ? (
                                         <img
                                             src={selectedEmployee.candidate_photo}
                                             alt={selectedEmployee.name_as_per_aadhar}
-                                            className="w-10 h-10 rounded-full object-cover border border-gray-200"
+                                            className="w-10 h-10 rounded-full object-cover border border-white/20"
                                         />
                                     ) : (
-                                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
+                                        <div className="w-10 h-10 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-sm">
                                             {selectedEmployee.name_as_per_aadhar?.charAt(0).toUpperCase() || '?'}
                                         </div>
                                     )}
                                     <div>
-                                        <h3 className="font-semibold text-base text-gray-900">{selectedEmployee.name_as_per_aadhar}</h3>
-                                        <p className="text-xs text-gray-500">ID: {selectedEmployee.employee_id}</p>
-                                        <p className="text-xs text-gray-500">{selectedEmployee.designation}</p>
+                                        <h3 className={`font-bold text-base ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{selectedEmployee.name_as_per_aadhar}</h3>
+                                        <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>ID: {selectedEmployee.employee_id}</p>
+                                        <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>{selectedEmployee.designation}</p>
                                     </div>
                                 </div>
                                 <button
@@ -1756,7 +1797,7 @@ const Roster = () => {
                                         setIsSlidePanelOpen(false);
                                         setSelectedEmployee(null);
                                     }}
-                                    className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors"
+                                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'hover:bg-gray-200 text-gray-400' : 'hover:bg-white/10 text-slate-400'}`}
                                 >
                                     <X size={20} />
                                 </button>
@@ -1764,21 +1805,23 @@ const Roster = () => {
 
                             {/* Content */}
                             <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                                <div className="bg-white border border-gray-200 p-6 space-y-6">
-                                    <h3 className="text-lg font-medium text-gray-900 pb-2 border-b border-gray-100">
+                                <div className={`p-6 space-y-6 rounded-2xl border ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
+                                    <h3 className={`text-lg font-bold pb-2 border-b ${theme === 'light' ? 'text-gray-900 border-gray-100' : 'text-white border-white/10'}`}>
                                         Shift Details
                                     </h3>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div>
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Date</label>
-                                            <div className="px-3 py-2 text-sm bg-gray-50 rounded border border-gray-200 text-gray-700">
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>Date</label>
+                                            <div className={`px-3 py-2 text-sm rounded-xl border font-bold ${
+                                                theme === 'light' ? 'bg-gray-50 border-gray-200 text-gray-700' : 'bg-white/5 border-violet-500/30 text-white'
+                                            }`}>
                                                 {selectedDate ? formatDate(selectedDate, 'dd MMM yyyy') : ''}
                                             </div>
                                         </div>
 
                                         <div>
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Shift Type</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>Shift Type</label>
                                             <select
                                                 value={assignForm.shift_type}
                                                 onChange={(e) => {
@@ -1791,10 +1834,12 @@ const Roster = () => {
                                                         end_time: shift && shift.end_time ? shift.end_time.slice(0, 5) : ''
                                                     });
                                                 }}
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl font-semibold focus:outline-none focus:border-violet-500 cursor-pointer ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                             >
                                                 {customShifts.map((shift) => (
-                                                    <option key={shift.id} value={shift.shift_name}>
+                                                    <option key={shift.id} value={shift.shift_name} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>
                                                         {shift.shift_name} {shift.start_time ? `(${shift.start_time.slice(0, 5)} - ${shift.end_time.slice(0, 5)})` : ''}
                                                     </option>
                                                 ))}
@@ -1802,12 +1847,14 @@ const Roster = () => {
                                         </div>
 
                                         <div>
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Start Time</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>Start Time</label>
                                             <input
                                                 type="time"
                                                 value={assignForm.start_time}
                                                 onChange={(e) => setAssignForm({ ...assignForm, start_time: e.target.value })}
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                                 disabled={(() => {
                                                     const shift = customShifts.find(s => s.shift_name === assignForm.shift_type);
                                                     return shift ? (!shift.start_time) : (assignForm.shift_type === 'Day Off' || assignForm.shift_type === 'Holiday');
@@ -1816,12 +1863,14 @@ const Roster = () => {
                                         </div>
 
                                         <div>
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">End Time</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>End Time</label>
                                             <input
                                                 type="time"
                                                 value={assignForm.end_time}
                                                 onChange={(e) => setAssignForm({ ...assignForm, end_time: e.target.value })}
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                                 disabled={(() => {
                                                     const shift = customShifts.find(s => s.shift_name === assignForm.shift_type);
                                                     return shift ? (!shift.start_time) : (assignForm.shift_type === 'Day Off' || assignForm.shift_type === 'Holiday');
@@ -1830,36 +1879,38 @@ const Roster = () => {
                                         </div>
 
                                         <div className="md:col-span-2">
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Remark</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>Remark</label>
                                             <input
                                                 type="text"
                                                 value={assignForm.remark}
                                                 onChange={(e) => setAssignForm({ ...assignForm, remark: e.target.value })}
                                                 placeholder="Add a remark..."
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl focus:outline-none focus:border-violet-500 ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-500'
+                                                }`}
                                             />
                                         </div>
                                     </div>
 
                                     {/* Current Shift Info */}
                                     {selectedEmployee.roster && (
-                                        <div className="bg-slate-50 p-4 border border-slate-100">
-                                            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Current Shift Details</h4>
+                                        <div className={`p-4 rounded-xl border ${theme === 'light' ? 'bg-slate-50 border-slate-100' : 'bg-white/5 border-white/10'}`}>
+                                            <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>Current Shift Details</h4>
                                             <div className="space-y-2 text-sm">
-                                                <div className="flex justify-between py-1 border-b border-dashed border-gray-200">
-                                                    <span className="text-gray-500">Shift Type</span>
-                                                    <span className="font-semibold text-gray-800">{selectedEmployee.roster.shift_type}</span>
+                                                <div className={`flex justify-between py-1 border-b border-dashed ${theme === 'light' ? 'border-gray-200' : 'border-white/10'}`}>
+                                                    <span className={theme === 'light' ? 'text-gray-500' : 'text-slate-400'}>Shift Type</span>
+                                                    <span className={`font-bold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{selectedEmployee.roster.shift_type}</span>
                                                 </div>
-                                                <div className="flex justify-between py-1 border-b border-dashed border-gray-200">
-                                                    <span className="text-gray-500">Time</span>
-                                                    <span className="font-semibold text-gray-800">
+                                                <div className={`flex justify-between py-1 border-b border-dashed ${theme === 'light' ? 'border-gray-200' : 'border-white/10'}`}>
+                                                    <span className={theme === 'light' ? 'text-gray-500' : 'text-slate-400'}>Time</span>
+                                                    <span className={`font-bold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>
                                                         {selectedEmployee.roster.start_time} - {selectedEmployee.roster.end_time}
                                                     </span>
                                                 </div>
                                                 {selectedEmployee.roster.remark && (
-                                                    <div className="flex justify-between py-1 border-b border-dashed border-gray-200">
-                                                        <span className="text-gray-500">Remark</span>
-                                                        <span className="font-semibold text-gray-800">{selectedEmployee.roster.remark}</span>
+                                                    <div className={`flex justify-between py-1 border-b border-dashed ${theme === 'light' ? 'border-gray-200' : 'border-white/10'}`}>
+                                                        <span className={theme === 'light' ? 'text-gray-500' : 'text-slate-400'}>Remark</span>
+                                                        <span className={`font-bold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{selectedEmployee.roster.remark}</span>
                                                     </div>
                                                 )}
                                             </div>
@@ -1869,10 +1920,10 @@ const Roster = () => {
                             </div>
 
                             {/* Footer */}
-                            <div className="flex items-center justify-between p-4 border-t bg-gray-50">
+                            <div className={`flex items-center justify-between p-4 border-t ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-white/5 border-violet-500/20'}`}>
                                 <button
                                     onClick={() => handleDeleteRoster(selectedEmployee.employee_id, selectedDate)}
-                                    className="px-3 py-1.5 text-xs font-semibold text-red-600 hover:text-red-800 hover:bg-red-50 transition-colors border border-red-300"
+                                    className="px-3.5 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/20 transition-colors border border-red-500/30 rounded-xl cursor-pointer"
                                 >
                                     Delete Shift
                                 </button>
@@ -1882,13 +1933,15 @@ const Roster = () => {
                                             setIsSlidePanelOpen(false);
                                             setSelectedEmployee(null);
                                         }}
-                                        className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-gray-300 hover:bg-gray-50 transition-colors"
+                                        className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                                            theme === 'light' ? 'text-slate-600 bg-white border-gray-300 hover:bg-gray-50' : 'text-slate-300 bg-white/5 border-white/10 hover:bg-white/10'
+                                        }`}
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         onClick={handleAssignShift}
-                                        className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
+                                        className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors rounded-xl shadow-lg flex items-center gap-1.5 cursor-pointer"
                                     >
                                         <CheckCircle size={14} />
                                         Save Changes
@@ -1903,31 +1956,33 @@ const Roster = () => {
             {/* Slide Panel - Right to Left for Weekly Range Roster Edit */}
             <div className={`fixed inset-0 overflow-hidden z-50 ${isEditSlidePanelOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
                 <div
-                    className={`absolute inset-0 bg-black transition-opacity duration-300 ${isEditSlidePanelOpen ? 'opacity-50' : 'opacity-0'}`}
+                    className={`absolute inset-0 bg-black transition-opacity duration-300 ${isEditSlidePanelOpen ? 'opacity-60 backdrop-blur-sm' : 'opacity-0'}`}
                     onClick={() => {
                         setIsEditSlidePanelOpen(false);
                     }}
                 />
 
-                <div className={`absolute inset-y-0 right-0 max-w-3xl w-full bg-white shadow-2xl transform transition-transform duration-300 ease-in-out ${isEditSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                <div className={`absolute inset-y-0 right-0 max-w-3xl w-full shadow-2xl transform transition-transform duration-300 ease-in-out border-l ${
+                    theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
+                } ${isEditSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
                     {isEditSlidePanelOpen && (
                         <div className="h-full flex flex-col">
                             {/* Header */}
-                            <div className="flex items-center justify-between p-4 border-b bg-gray-50">
+                            <div className={`flex items-center justify-between p-4 border-b ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-white/5 border-violet-500/20'}`}>
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
+                                    <div className="w-10 h-10 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-sm">
                                         {editSlideForm.employee_name?.charAt(0).toUpperCase() || '?'}
                                     </div>
                                     <div>
-                                        <h3 className="font-semibold text-base text-gray-900">{editSlideForm.employee_name}</h3>
-                                        <p className="text-xs text-gray-500">ID: {editSlideForm.employee_id}</p>
+                                        <h3 className={`font-bold text-base ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{editSlideForm.employee_name}</h3>
+                                        <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>ID: {editSlideForm.employee_id}</p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={() => {
                                         setIsEditSlidePanelOpen(false);
                                     }}
-                                    className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors"
+                                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'hover:bg-gray-200 text-gray-400' : 'hover:bg-white/10 text-slate-400'}`}
                                 >
                                     <X size={20} />
                                 </button>
@@ -1935,34 +1990,38 @@ const Roster = () => {
 
                             {/* Content */}
                             <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                                <div className="bg-white border border-gray-200 p-6 space-y-6">
-                                    <h3 className="text-lg font-medium text-gray-900 pb-2 border-b border-gray-100">
+                                <div className={`p-6 space-y-6 rounded-2xl border ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
+                                    <h3 className={`text-lg font-bold pb-2 border-b ${theme === 'light' ? 'text-gray-900 border-gray-100' : 'text-white border-white/10'}`}>
                                         Assign Shift Range
                                     </h3>
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         <div>
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Start Date</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>Start Date</label>
                                             <input
                                                 type="date"
                                                 value={editSlideForm.start_date}
                                                 onChange={(e) => setEditSlideForm({ ...editSlideForm, start_date: e.target.value })}
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                             />
                                         </div>
 
                                         <div>
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">End Date</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>End Date</label>
                                             <input
                                                 type="date"
                                                 value={editSlideForm.end_date}
                                                 onChange={(e) => setEditSlideForm({ ...editSlideForm, end_date: e.target.value })}
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                             />
                                         </div>
 
                                         <div className="md:col-span-2">
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Shift Type</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>Shift Type</label>
                                             <select
                                                 value={editSlideForm.shift_type}
                                                 onChange={(e) => {
@@ -1975,10 +2034,12 @@ const Roster = () => {
                                                         end_time: shift && shift.end_time ? shift.end_time.slice(0, 5) : ''
                                                     });
                                                 }}
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl font-semibold focus:outline-none focus:border-violet-500 cursor-pointer ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                             >
                                                 {customShifts.map((shift) => (
-                                                    <option key={shift.id} value={shift.shift_name}>
+                                                    <option key={shift.id} value={shift.shift_name} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>
                                                         {shift.shift_name} {shift.start_time ? `(${shift.start_time.slice(0, 5)} - ${shift.end_time.slice(0, 5)})` : ''}
                                                     </option>
                                                 ))}
@@ -1986,12 +2047,14 @@ const Roster = () => {
                                         </div>
 
                                         <div>
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Start Time</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>Start Time</label>
                                             <input
                                                 type="time"
                                                 value={editSlideForm.start_time}
                                                 onChange={(e) => setEditSlideForm({ ...editSlideForm, start_time: e.target.value })}
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                                 disabled={(() => {
                                                     const shift = customShifts.find(s => s.shift_name === editSlideForm.shift_type);
                                                     return shift ? (!shift.start_time) : (editSlideForm.shift_type === 'Day Off' || editSlideForm.shift_type === 'Holiday');
@@ -2000,12 +2063,14 @@ const Roster = () => {
                                         </div>
 
                                         <div>
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">End Time</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>End Time</label>
                                             <input
                                                 type="time"
-                                                value={editSlideForm.end_time}
+                                                value={editSlideForm.end_date}
                                                 onChange={(e) => setEditSlideForm({ ...editSlideForm, end_time: e.target.value })}
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                                 disabled={(() => {
                                                     const shift = customShifts.find(s => s.shift_name === editSlideForm.shift_type);
                                                     return shift ? (!shift.start_time) : (editSlideForm.shift_type === 'Day Off' || editSlideForm.shift_type === 'Holiday');
@@ -2014,13 +2079,15 @@ const Roster = () => {
                                         </div>
 
                                         <div className="md:col-span-2">
-                                            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Remark</label>
+                                            <label className={`block text-xs font-bold uppercase tracking-wider mb-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-400'}`}>Remark</label>
                                             <input
                                                 type="text"
                                                 value={editSlideForm.remark}
                                                 onChange={(e) => setEditSlideForm({ ...editSlideForm, remark: e.target.value })}
                                                 placeholder="Add a remark..."
-                                                className="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
+                                                className={`w-full px-3 py-2 text-sm border rounded-xl focus:outline-none focus:border-violet-500 ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-500'
+                                                }`}
                                             />
                                         </div>
                                     </div>
@@ -2028,18 +2095,20 @@ const Roster = () => {
                             </div>
 
                             {/* Footer */}
-                            <div className="flex items-center justify-end p-4 border-t bg-gray-50 gap-2">
+                            <div className={`flex items-center justify-end p-4 border-t gap-2 ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-white/5 border-violet-500/20'}`}>
                                 <button
                                     onClick={() => {
                                         setIsEditSlidePanelOpen(false);
                                     }}
-                                    className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-gray-300 hover:bg-gray-50 transition-colors"
+                                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                                        theme === 'light' ? 'text-slate-600 bg-white border-gray-300 hover:bg-gray-50' : 'text-slate-300 bg-white/5 border-white/10 hover:bg-white/10'
+                                    }`}
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleSaveEditSlideRoster}
-                                    className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors flex items-center gap-1.5"
+                                    className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors rounded-xl shadow-lg flex items-center gap-1.5 cursor-pointer"
                                 >
                                     <CheckCircle size={14} />
                                     Assign Shift
@@ -2052,20 +2121,22 @@ const Roster = () => {
 
             {/* Manage Custom Shifts Modal */}
             {showManageShiftsModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => { setShowManageShiftsModal(false); resetShiftForm(); }}>
-                    <div className="bg-white max-w-4xl w-full shadow-2xl border border-slate-100 flex flex-col max-h-[85vh]" onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowManageShiftsModal(false); resetShiftForm(); }}>
+                    <div className={`max-w-4xl w-full shadow-2xl rounded-2xl overflow-hidden border flex flex-col max-h-[85vh] ${
+                        theme === 'light' ? 'bg-white border-gray-100 text-slate-800' : 'bg-[#0f0a28] border-violet-500/30 text-white'
+                    }`} onClick={e => e.stopPropagation()}>
                         {/* Header */}
-                        <div className="flex justify-between items-center p-4 border-b bg-gray-50">
+                        <div className={`flex justify-between items-center p-4 border-b ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-white/5 border-violet-500/20'}`}>
                             <div>
-                                <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                                    <Database size={16} className="text-slate-700" />
+                                <h3 className={`text-sm font-bold flex items-center gap-2 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>
+                                    <Database size={16} className="text-violet-400" />
                                     Manage Custom Shifts
                                 </h3>
-                                <p className="text-[10px] text-gray-500 mt-0.5">Create, edit and delete shifts with custom times and styles</p>
+                                <p className={`text-[10px] mt-0.5 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Create, edit and delete shifts with custom times and styles</p>
                             </div>
                             <button
                                 onClick={() => { setShowManageShiftsModal(false); resetShiftForm(); }}
-                                className="p-1 hover:bg-gray-200 text-gray-400 hover:text-gray-600 rounded transition-colors"
+                                className={`p-1 rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'hover:bg-gray-200 text-gray-400' : 'hover:bg-white/10 text-slate-400'}`}
                             >
                                 <X size={16} />
                             </button>
@@ -2074,23 +2145,25 @@ const Roster = () => {
                         {/* Body - Two columns */}
                         <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
                             {/* Left: Shift List */}
-                            <div className="flex-1 p-4 overflow-y-auto border-r border-gray-100 bg-gray-50/30">
-                                <h4 className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-3 flex items-center gap-1">
-                                    <ClockIcon size={12} className="text-indigo-600" />
+                            <div className={`flex-1 p-4 overflow-y-auto border-r ${theme === 'light' ? 'border-gray-100 bg-gray-50/30' : 'border-white/10 bg-white/5'}`}>
+                                <h4 className={`text-xs font-bold uppercase tracking-wider mb-3 flex items-center gap-1.5 ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>
+                                    <ClockIcon size={14} className="text-indigo-400" />
                                     Active Shifts ({customShifts.length})
                                 </h4>
                                 <div className="space-y-2">
                                     {customShifts.map((shift) => {
                                         const isSystem = ['General Shift', 'Day Off', 'Holiday'].includes(shift.shift_name);
                                         return (
-                                            <div key={shift.id} className="flex items-center justify-between p-2.5 bg-white border border-gray-200 rounded hover:border-gray-300 transition-colors">
+                                            <div key={shift.id} className={`flex items-center justify-between p-3 rounded-xl border transition-colors ${
+                                                theme === 'light' ? 'bg-white border-gray-200 hover:border-gray-300' : 'bg-white/5 border-white/10 hover:border-violet-500/30'
+                                            }`}>
                                                 <div className="flex items-center gap-3">
-                                                    <span className={`px-2 py-1 text-xs font-semibold rounded ${shift.color} border border-gray-100 min-w-[36px] text-center`}>
+                                                    <span className={`px-2 py-1 text-xs font-bold rounded ${shift.color} border border-gray-100 min-w-[36px] text-center`}>
                                                         {shift.label}
                                                     </span>
                                                     <div>
-                                                        <p className="text-xs font-semibold text-gray-800">{shift.shift_name}</p>
-                                                        <p className="text-[10px] text-gray-500 font-mono mt-0.5">
+                                                        <p className={`text-xs font-bold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{shift.shift_name}</p>
+                                                        <p className={`text-[10px] font-mono mt-0.5 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>
                                                             {shift.start_time ? `${shift.start_time.slice(0, 5)} - ${shift.end_time.slice(0, 5)}` : 'Non-timed (Day Off/Holiday)'}
                                                         </p>
                                                     </div>
@@ -2098,18 +2171,18 @@ const Roster = () => {
                                                 <div className="flex items-center gap-1">
                                                     <button
                                                         onClick={() => handleEditClick(shift)}
-                                                        className="p-1 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+                                                        className="p-1.5 text-indigo-400 hover:bg-indigo-500/20 rounded-lg transition-colors cursor-pointer"
                                                         title="Edit Shift"
                                                     >
-                                                        <Pencil size={12} />
+                                                        <Pencil size={14} />
                                                     </button>
                                                     <button
                                                         onClick={() => handleDeleteCustomShift(shift.id, shift.shift_name)}
-                                                        className={`p-1 rounded transition-colors ${isSystem ? 'text-gray-300 cursor-not-allowed' : 'text-slate-500 hover:text-red-600 hover:bg-red-50'}`}
+                                                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${isSystem ? 'text-gray-500 opacity-40 cursor-not-allowed' : 'text-red-400 hover:bg-red-500/20'}`}
                                                         disabled={isSystem}
                                                         title={isSystem ? 'System shifts cannot be deleted' : 'Delete Shift'}
                                                     >
-                                                        <X size={12} />
+                                                        <X size={14} />
                                                     </button>
                                                 </div>
                                             </div>
@@ -2119,53 +2192,59 @@ const Roster = () => {
                             </div>
 
                             {/* Right: Form */}
-                            <div className="w-full md:w-80 p-5 bg-white flex flex-col justify-between overflow-y-auto">
+                            <div className={`w-full md:w-80 p-5 flex flex-col justify-between overflow-y-auto ${theme === 'light' ? 'bg-white' : 'bg-[#0f0a28]'}`}>
                                 <form onSubmit={handleSaveShift} className="space-y-4">
-                                    <h4 className="text-xs font-bold text-gray-600 uppercase tracking-wider border-b pb-2">
+                                    <h4 className={`text-xs font-bold uppercase tracking-wider border-b pb-2 ${theme === 'light' ? 'text-gray-600 border-gray-100' : 'text-slate-300 border-white/10'}`}>
                                         {editingShiftId ? 'Edit Shift Details' : 'Create Custom Shift'}
                                     </h4>
 
                                     <div>
-                                        <label className="block text-[10px] font-semibold text-gray-500 mb-1 uppercase tracking-wider">Shift Name *</label>
+                                        <label className={`block text-[10px] font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Shift Name *</label>
                                         <input
                                             type="text"
                                             value={shiftForm.shift_name}
                                             onChange={(e) => setShiftForm({ ...shiftForm, shift_name: e.target.value })}
                                             placeholder="e.g. Afternoon Shift"
-                                            className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500"
+                                            className={`w-full px-3 py-1.5 text-xs border rounded-xl font-semibold focus:outline-none focus:border-violet-500 ${
+                                                theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-500'
+                                            }`}
                                             required
                                         />
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-3">
                                         <div>
-                                            <label className="block text-[10px] font-semibold text-gray-500 mb-1 uppercase tracking-wider">Shorthand Label *</label>
+                                            <label className={`block text-[10px] font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Shorthand *</label>
                                             <input
                                                 type="text"
                                                 value={shiftForm.label}
                                                 onChange={(e) => setShiftForm({ ...shiftForm, label: e.target.value.toUpperCase() })}
                                                 placeholder="e.g. AS"
                                                 maxLength={4}
-                                                className="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-center font-bold"
+                                                className={`w-full px-2.5 py-1.5 text-xs border rounded-xl text-center font-bold focus:outline-none focus:border-violet-500 ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                                 required
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[10px] font-semibold text-gray-500 mb-1 uppercase tracking-wider">Color Theme</label>
+                                            <label className={`block text-[10px] font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Color Theme</label>
                                             <select
                                                 value={shiftForm.color_preset}
                                                 onChange={(e) => setShiftForm({ ...shiftForm, color_preset: e.target.value })}
-                                                className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+                                                className={`w-full px-2 py-1.5 text-xs border rounded-xl font-semibold focus:outline-none focus:border-violet-500 cursor-pointer ${
+                                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                }`}
                                             >
                                                 {COLOR_PRESETS.map((p) => (
-                                                    <option key={p.name} value={p.name}>{p.name}</option>
+                                                    <option key={p.name} value={p.name} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>{p.name}</option>
                                                 ))}
                                             </select>
                                         </div>
                                     </div>
 
-                                    <div className="p-2.5 bg-gray-50 rounded border border-gray-150 flex items-center justify-between">
-                                        <span className="text-[10px] text-gray-500">Live Preview:</span>
+                                    <div className={`p-2.5 rounded-xl border flex items-center justify-between ${theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-white/5 border-white/10'}`}>
+                                        <span className={`text-[10px] font-bold ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Live Preview:</span>
                                         {(() => {
                                             const activePreset = COLOR_PRESETS.find(p => p.name === shiftForm.color_preset) || COLOR_PRESETS[0];
                                             return (
@@ -2176,48 +2255,54 @@ const Roster = () => {
                                         })()}
                                     </div>
 
-                                    <div className="border-t pt-3 space-y-3">
+                                    <div className={`border-t pt-3 space-y-3 ${theme === 'light' ? 'border-gray-100' : 'border-white/10'}`}>
                                         <div className="flex items-center justify-between">
-                                            <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Configure timings</span>
-                                            <span className="text-[8px] text-gray-400">(leave blank for non-timed)</span>
+                                            <span className={`text-[10px] font-bold uppercase ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Configure timings</span>
+                                            <span className="text-[8px] text-slate-500">(leave blank for non-timed)</span>
                                         </div>
                                         <div className="grid grid-cols-2 gap-3">
                                             <div>
-                                                <label className="block text-[9px] font-semibold text-gray-500 mb-0.5 uppercase tracking-wider">Start Time</label>
+                                                <label className={`block text-[9px] font-bold uppercase mb-0.5 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Start Time</label>
                                                 <input
                                                     type="time"
                                                     value={shiftForm.start_time}
                                                     onChange={(e) => setShiftForm({ ...shiftForm, start_time: e.target.value })}
-                                                    className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono"
+                                                    className={`w-full px-2 py-1.5 text-xs border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                                        theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                    }`}
                                                 />
                                             </div>
                                             <div>
-                                                <label className="block text-[9px] font-semibold text-gray-500 mb-0.5 uppercase tracking-wider">End Time</label>
+                                                <label className={`block text-[9px] font-bold uppercase mb-0.5 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>End Time</label>
                                                 <input
                                                     type="time"
                                                     value={shiftForm.end_time}
                                                     onChange={(e) => setShiftForm({ ...shiftForm, end_time: e.target.value })}
-                                                    className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono"
+                                                    className={`w-full px-2 py-1.5 text-xs border rounded-xl font-mono focus:outline-none focus:border-violet-500 ${
+                                                        theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                                    }`}
                                                 />
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="pt-4 flex gap-2 border-t justify-end">
+                                    <div className={`pt-4 flex gap-2 border-t justify-end ${theme === 'light' ? 'border-gray-100' : 'border-white/10'}`}>
                                         {editingShiftId && (
                                             <button
                                                 type="button"
                                                 onClick={resetShiftForm}
-                                                className="px-3 py-1.5 text-xs font-semibold text-slate-500 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors"
+                                                className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                                                    theme === 'light' ? 'text-slate-500 bg-white border-gray-300 hover:bg-gray-50' : 'text-slate-300 bg-white/5 border-white/10 hover:bg-white/10'
+                                                }`}
                                             >
                                                 Cancel
                                             </button>
                                         )}
                                         <button
                                             type="submit"
-                                            className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded transition-colors flex items-center gap-1.5"
+                                            className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors flex items-center gap-1.5 shadow-lg cursor-pointer"
                                         >
-                                            <CheckCircle size={12} />
+                                            <CheckCircle size={14} />
                                             {editingShiftId ? 'Update Shift' : 'Add Shift'}
                                         </button>
                                     </div>

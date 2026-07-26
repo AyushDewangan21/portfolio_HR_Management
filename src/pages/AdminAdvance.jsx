@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, X, Check, Clock, Wallet, Banknote, Stethoscope, Hammer, Loader2, Filter, Users, TrendingUp, Database, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
+import { useTheme } from '../context/ThemeContext';
 
 const formatStartingMonth = (monthStr) => {
   if (!monthStr) return '-';
@@ -18,6 +19,7 @@ const formatStartingMonth = (monthStr) => {
 };
 
 const AdminAdvance = () => {
+  const { theme } = useTheme();
   const [searchTerm, setSearchTerm] = useState('');
   const [pendingRequests, setPendingRequests] = useState([]);
   const [approvedRequests, setApprovedRequests] = useState([]);
@@ -499,619 +501,582 @@ const AdminAdvance = () => {
   const totalPending = pendingRequests.length;
   const totalApproved = approvedRequests.length;
   const totalRejected = rejectedRequests.length;
-  const totalReceived = receivedRequests.length;
-  const totalFixedReceived = fixedReceivedRequests.length;
-  const totalAmount = [...pendingRequests, ...approvedRequests, ...rejectedRequests, ...receivedRequests, ...fixedReceivedRequests].reduce((sum, r) => sum + parseNumber(r.amount), 0);
+              const totalReceived = receivedRequests.length;
+              const totalFixedReceived = fixedReceivedRequests.length;
+              const totalAmount = [...pendingRequests, ...approvedRequests, ...rejectedRequests, ...receivedRequests, ...fixedReceivedRequests].reduce((sum, r) => sum + parseNumber(r.amount), 0);
 
-  return (
-    <div className="p-10 pt-5">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Wallet size={28} />
-            Admin Advance & Deductions
-          </h1>
-          <p className="text-gray-500 text-sm mt-1">
-            Review and manage employee advance requests
-          </p>
-        </div>
-        <div className="flex gap-2">
-         
-          <button
-            onClick={() => {
-              setAddModalType('Pending');
-              setNewType('Monthly Advance');
-              setShowAddModal(true);
-            }}
-            className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs transition-colors shadow-sm active:scale-95 transition-all cursor-pointer"
-          >
-            <Plus size={14} />
-            Add Request
-          </button>
-        </div>
-      </div>
-
-
-
-      {/* Tab Navigation */}
-      <div className="flex gap-2 border-b border-gray-200 mb-6">
-        <button
-          onClick={() => setActiveTab('pending')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 ${activeTab === 'pending'
-            ? 'border-orange-500 text-orange-600'
-            : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-        >
-          Pending ({totalPending})
-        </button>
-        <button
-          onClick={() => setActiveTab('approved')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 ${activeTab === 'approved'
-            ? 'border-green-500 text-green-600'
-            : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-        >
-          Approved Monthly Advance ({totalApproved})
-        </button>
-        <button
-          onClick={() => setActiveTab('rejected')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 ${activeTab === 'rejected'
-            ? 'border-red-500 text-red-600'
-            : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-        >
-          Rejected ({totalRejected})
-        </button>
-        <button
-          onClick={() => setActiveTab('received')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 ${activeTab === 'received'
-            ? 'border-teal-500 text-teal-600'
-            : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-        >
-          Fixed Advanced ({totalReceived})
-        </button>
-        <button
-          onClick={() => setActiveTab('fixed_received')}
-          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 ${activeTab === 'fixed_received'
-            ? 'border-emerald-500 text-emerald-600'
-            : 'border-transparent text-gray-500 hover:text-gray-700'
-            }`}
-        >
-          Fixed Advanced Received ({totalFixedReceived})
-        </button>
-      </div>
-
-      {/* Search Bar */}
-      <div className="relative mb-6 max-w-sm">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          placeholder="Search by name, ID or type..."
-          className="w-full pl-9 pr-3 py-2 border border-gray-200  text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </div>
-
-      {/* Table */}
-      <div className="bg-white  border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 text-xs">Date</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 text-xs">Employee</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 text-xs">Category</th>
-                <th className="text-right px-4 py-3 font-medium text-gray-600 text-xs">Amount</th>
-                {!(activeTab === 'received' || activeTab === 'fixed_received') && (
-                  <th className="text-right px-4 py-3 font-medium text-gray-600 text-xs">Monthly Deduction</th>
-                )}
-                <th className="text-left px-4 py-3 font-medium text-gray-600 text-xs">Starting Month</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-600 text-xs">Reason</th>
-                <th className="text-center px-4 py-3 font-medium text-gray-600 text-xs">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {tableLoading ? (
-                <tr>
-                  <td colSpan={activeTab === 'received' || activeTab === 'fixed_received' ? "7" : "8"} className="text-center py-12">
-                    <div className="flex items-center justify-center gap-2 text-gray-500">
-                      <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                      Loading requests...
-                    </div>
-                  </td>
-                </tr>
-              ) : getFilteredData().length === 0 ? (
-                <tr>
-                  <td colSpan={activeTab === 'received' || activeTab === 'fixed_received' ? "7" : "8"} className="text-center py-12">
-                    <div className="flex flex-col items-center justify-center text-gray-400">
-                      <Search size={48} className="mb-3" />
-                      <p className="font-medium">No requests found</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                getFilteredData().map((record, idx) => (
-                  <tr key={idx} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{formatDate(record.timestamp)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-medium">
-                          {record.empName?.charAt(0) || '?'}
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{record.empName}</p>
-                          <p className="text-xs text-gray-500">{record.empId}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        {getTypeIcon(record.type)}
-                        <span className="text-sm text-gray-700">{record.type}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className="text-sm font-semibold text-indigo-600">
-                        ₹{parseNumber((record.status === 'Approved' || record.status === 'Received') && record.apprAmount ? record.apprAmount : record.amount).toLocaleString()}
-                      </span>
-                    </td>
-                    {!(activeTab === 'received' || activeTab === 'fixed_received') && (
-                      <td className="px-4 py-3 text-right">
-                        {['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(record.type?.toLowerCase()) ? (
-                          <span className="text-xs text-gray-400 font-medium italic">One-time</span>
-                        ) : (
-                          <span className="text-sm font-semibold text-orange-600">
-                            ₹{parseNumber((record.status === 'Approved' || record.status === 'Received') && record.apprMonthlyDeduction ? record.apprMonthlyDeduction : record.monthlyDeduction).toLocaleString()}
-                          </span>
-                        )}
-                      </td>
-                    )}
-                    <td className="px-4 py-3 text-xs text-gray-700 whitespace-nowrap">
-                      {formatStartingMonth(record.startingMonth)}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-gray-600 max-w-xs truncate">
-                      {record.reason || '-'}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        <button
-                          onClick={() => openReviewModal(record)}
-                          className={`px-3 py-1.5 text-xs font-medium transition-colors rounded ${
-                            activeTab === 'pending'
-                              ? 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
-                              : activeTab === 'received'
-                              ? 'bg-teal-50 text-teal-600 hover:bg-teal-100'
-                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                          }`}
-                        >
-                          {activeTab === 'pending' ? 'Review' : activeTab === 'received' ? 'Receive' : 'Details'}
-                        </button>
-                        <button
-                          onClick={() => handleDeleteRequest(record.id)}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
-                          title="Delete Request"
-                        >
-                          {/* <Trash2 size={14} /> */}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Modal */}
-      {showModal && selectedRequest && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
-          <div className="bg-white  max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white z-10">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
-                <Wallet size={20} className="text-indigo-600" />
-                {activeTab === 'pending' ? 'Review Request' : activeTab === 'received' ? 'Receive Request' : 'Request Details'}
-              </h2>
-              <button onClick={() => setShowModal(false)} className="p-1 hover:bg-gray-100 rounded">
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4">
-              <div className="bg-gray-50  p-4 space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Employee</span>
-                  <span className="text-sm font-medium text-gray-900">{selectedRequest.empName} ({selectedRequest.empId})</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Category</span>
-                  <div className="flex items-center gap-2">
-                    {getTypeIcon(selectedRequest.type)}
-                    <span className="text-sm font-medium text-gray-900">{selectedRequest.type}</span>
-                  </div>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Requested Amount</span>
-                  <span className="text-sm font-semibold text-indigo-600">₹{parseNumber(selectedRequest.amount).toLocaleString()}</span>
-                </div>
-                {!['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(selectedRequest.type?.toLowerCase()) && (
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-500">Requested Deduction</span>
-                    <span className="text-sm font-semibold text-orange-600">₹{parseNumber(selectedRequest.monthlyDeduction).toLocaleString()}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-sm text-gray-500">Starting Month</span>
-                  <span className="text-sm font-semibold text-gray-800">{formatStartingMonth(selectedRequest.startingMonth)}</span>
-                </div>
-                <div>
-                  <span className="text-sm text-gray-500 block mb-1">Reason</span>
-                  <p className="text-sm text-gray-700 bg-white p-3  border border-gray-200">
-                    {selectedRequest.reason || '-'}
-                  </p>
-                </div>
-              </div>
-
-              {(activeTab === 'pending' || (activeTab !== 'pending' && (selectedRequest.status === 'Approved' || selectedRequest.status === 'Received'))) && (
-                <div className="grid grid-cols-2 gap-4">
-                  <div className={['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(selectedRequest.type?.toLowerCase()) ? "col-span-2" : ""}>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">Approved Amount</label>
-                    <input
-                      type="number"
-                      className="w-full px-3 py-2 border border-gray-300  focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
-                      value={approvedAmount}
-                      onChange={(e) => {
-                        setApprovedAmount(e.target.value);
-                        if (['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(selectedRequest.type?.toLowerCase())) {
-                          setApprovedMonthlyDeduction(e.target.value);
-                        }
-                      }}
-                      disabled={activeTab !== 'pending' || submitting}
-                      placeholder="Enter amount"
-                    />
-                  </div>
-                  {!['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(selectedRequest.type?.toLowerCase()) && (
+              return (
+                <div className="px-8 py-6 mesh-surface min-h-screen">
+                  {/* Header */}
+                  <div className="flex justify-between items-center mb-6">
                     <div>
-                      <label className="block text-xs font-medium text-gray-500 mb-1">Monthly Deduction</label>
-                      <input
-                        type="number"
-                        className={`w-full px-3 py-2 border text-sm focus:ring-1 ${approvedAmount && approvedMonthlyDeduction && Number(approvedMonthlyDeduction) > Number(approvedAmount)
-                            ? 'border-red-300 focus:ring-red-500 focus:border-red-500 bg-red-50/30'
-                            : 'border-gray-300 focus:ring-indigo-500 focus:border-indigo-500'
-                          }`}
-                        value={approvedMonthlyDeduction}
-                        onChange={(e) => setApprovedMonthlyDeduction(e.target.value)}
-                        disabled={activeTab !== 'pending' || submitting}
-                        placeholder="Enter deduction"
-                      />
-                      {approvedAmount && approvedMonthlyDeduction && Number(approvedMonthlyDeduction) > Number(approvedAmount) && (
-                        <p className="text-[10px] text-red-500 font-semibold mt-1">
-                          Monthly deduction cannot exceed approved amount (₹{Number(approvedAmount).toLocaleString()})
-                        </p>
-                      )}
+                      <h1 className={`text-3xl font-bold tracking-tight flex items-center gap-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+                        <Wallet size={28} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
+                        Admin Advance & Deductions
+                      </h1>
+                      <p className={`text-sm mt-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>
+                        Review and manage employee advance requests
+                      </p>
                     </div>
-                  )}
-                </div>
-              )}
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setAddModalType('Pending');
+                          setNewType('Monthly Advance');
+                          setShowAddModal(true);
+                        }}
+                        className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl shadow-sm active:scale-95 transition-all cursor-pointer"
+                      >
+                        <Plus size={14} />
+                        Add Request
+                      </button>
+                    </div>
+                  </div>
 
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Admin Remarks</label>
-                <textarea
-                  rows={3}
-                  placeholder="Add remarks (optional)..."
-                  className="w-full px-3 py-2 border border-gray-300  focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm resize-none"
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  disabled={activeTab !== 'pending' || submitting}
-                />
-              </div>
-            </div>
-
-            {activeTab === 'pending' && (
-              <div className="flex justify-end gap-3 p-4 border-t bg-gray-50 sticky bottom-0">
-                <button
-                  onClick={() => handleAction('Rejected')}
-                  disabled={submitting}
-                  className="px-4 py-2 text-red-600 border border-red-300  hover:bg-red-50 transition-colors disabled:opacity-50"
-                >
-                  Reject
-                </button>
-                {(selectedRequest.type?.toLowerCase() === 'fixed amount' || 
-                  selectedRequest.type?.toLowerCase() === 'fixed advance' || 
-                  selectedRequest.type?.toLowerCase() === 'fixed advanced' || 
-                  selectedRequest.type?.toLowerCase() === 'fix advance' || 
-                  selectedRequest.type?.toLowerCase() === 'medical amount' || 
-                  selectedRequest.type?.toLowerCase() === 'brackage') ? (
-                  <button
-                    onClick={() => handleAction('Approved')}
-                    disabled={submitting}
-                    className="px-4 py-2 bg-teal-600 text-white  hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2"
-                  >
-                    {submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                    Approve Fixed Advance
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => handleAction('Approved')}
-                    disabled={submitting}
-                    className="px-4 py-2 bg-indigo-600 text-white  hover:bg-indigo-700 transition-colors disabled:opacity-50 flex items-center gap-2"
-                  >
-                    {submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                    Approve
-                  </button>
-                )}
-              </div>
-            )}
-
-            {activeTab === 'received' && (
-              <div className="flex justify-end gap-3 p-4 border-t bg-gray-50 sticky bottom-0">
-                <button
-                  onClick={() => handleAction('Received')}
-                  disabled={submitting}
-                  className="px-4 py-2 bg-teal-600 text-white hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2"
-                >
-                  {submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-                  Mark as Received
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {showSchemaModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl border border-gray-100 max-w-lg w-full overflow-hidden transition-all transform scale-100">
-            <div className="p-5 border-b border-gray-100 flex items-center justify-between bg-slate-50">
-              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                <Database size={16} className="text-indigo-600" />
-                Database Table Required
-              </h3>
-              <button
-                onClick={() => setShowSchemaModal(false)}
-                className="text-gray-400 hover:text-gray-600 transition-colors p-1 rounded-full hover:bg-gray-200"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="p-5">
-              <p className="text-xs text-gray-600 mb-3 leading-relaxed">
-                The <code>advance_requests</code> table is missing from your Supabase database. Please copy the SQL code below, open your <strong>Supabase SQL Editor</strong>, paste and run it to create the table.
-              </p>
-              <div className="relative bg-slate-950 rounded-lg p-3.5 mb-4">
-                <pre className="text-[10px] text-emerald-400 font-mono overflow-x-auto max-h-48 scrollbar-thin whitespace-pre-wrap">
-                  {`CREATE TABLE IF NOT EXISTS advance_requests (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    employee_id VARCHAR(255) NOT NULL,
-    amount NUMERIC NOT NULL,
-    monthly_deduction NUMERIC NOT NULL,
-    reason TEXT,
-    status VARCHAR(50) DEFAULT 'Pending' CHECK (status IN ('Pending', 'Approved', 'Rejected', 'Received')),
-    type VARCHAR(100) DEFAULT 'Advance',
-    approved_amount NUMERIC,
-    approved_monthly_deduction NUMERIC,
-    admin_remarks TEXT,
-    starting_month VARCHAR(50),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
-);
-
--- For existing databases, run this:
-ALTER TABLE advance_requests DROP CONSTRAINT IF EXISTS advance_requests_status_check;
-ALTER TABLE advance_requests ADD CONSTRAINT advance_requests_status_check CHECK (status IN ('Pending', 'Approved', 'Rejected', 'Received'));`}
-                </pre>
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(`CREATE TABLE IF NOT EXISTS advance_requests (\n    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,\n    employee_id VARCHAR(255) NOT NULL,\n    amount NUMERIC NOT NULL,\n    monthly_deduction NUMERIC NOT NULL,\n    reason TEXT,\n    status VARCHAR(50) DEFAULT 'Pending' CHECK (status IN ('Pending', 'Approved', 'Rejected', 'Received')),\n    type VARCHAR(100) DEFAULT 'Advance',\n    approved_amount NUMERIC,\n    approved_monthly_deduction NUMERIC,\n    admin_remarks TEXT,\n    starting_month VARCHAR(50),\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL\n);\n\nALTER TABLE advance_requests DROP CONSTRAINT IF EXISTS advance_requests_status_check;\nALTER TABLE advance_requests ADD CONSTRAINT advance_requests_status_check CHECK (status IN ('Pending', 'Approved', 'Rejected', 'Received'));`);
-                    toast.success("SQL copied to clipboard!");
-                  }}
-                  className="absolute top-2 right-2 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-gray-300 rounded font-medium transition-colors cursor-pointer"
-                >
-                  Copy SQL
-                </button>
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  onClick={() => setShowSchemaModal(false)}
-                  className="px-3.5 py-1.5 border border-gray-200 rounded text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add Request Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowAddModal(false)}>
-          <div className="bg-white max-w-lg w-full rounded-lg overflow-hidden shadow-2xl transition-all transform scale-100 animate-in fade-in zoom-in-95 duration-150" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center p-4 border-b border-gray-100 bg-slate-50 sticky top-0 z-10">
-              <h2 className="text-sm font-semibold flex items-center gap-2 text-slate-800">
-                <Plus size={16} className={addModalType === 'Approved' ? 'text-teal-600' : 'text-indigo-600'} />
-                {addModalType === 'Approved' ? 'Record Fixed Advance' : 'New Advance Request'}
-              </h2>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="p-1 hover:bg-gray-200 rounded-full text-gray-400 hover:text-gray-600 transition-colors"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateRequest}>
-              <div className="p-6 space-y-4">
-                <div className="relative">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Select Employee <span className="text-red-500">*</span></label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Type name or employee ID to search..."
-                    value={isEmpDropdownOpen ? empSearch : (employeesList.find(emp => emp.employee_id === newEmpId) ? `${employeesList.find(emp => emp.employee_id === newEmpId).name_as_per_aadhar} (${newEmpId})` : empSearch)}
-                    onFocus={() => setIsEmpDropdownOpen(true)}
-                    onChange={(e) => {
-                      setEmpSearch(e.target.value);
-                      setIsEmpDropdownOpen(true);
-                      setNewEmpId('');
-                    }}
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs bg-white font-medium text-slate-700 cursor-pointer"
-                  />
-                  {/* Hidden input to enforce required html validation for employee selection */}
-                  <input type="hidden" name="employee_id" required value={newEmpId} />
-
-                  {isEmpDropdownOpen && (
-                    <>
-                      <div className="fixed inset-0 z-40" onClick={() => setIsEmpDropdownOpen(false)} />
-                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-48 overflow-y-auto text-xs">
-                        {employeesList.filter(emp => {
-                          const searchLower = empSearch.toLowerCase();
-                          const nameLower = (emp.name_as_per_aadhar || '').toLowerCase();
-                          const idLower = (emp.employee_id || '').toLowerCase();
-                          return nameLower.includes(searchLower) || idLower.includes(searchLower);
-                        }).length === 0 ? (
-                          <div className="px-3 py-2 text-gray-400 text-center">No employees found</div>
-                        ) : (
-                          employeesList
-                            .filter(emp => {
-                              const searchLower = empSearch.toLowerCase();
-                              const nameLower = (emp.name_as_per_aadhar || '').toLowerCase();
-                              const idLower = (emp.employee_id || '').toLowerCase();
-                              return nameLower.includes(searchLower) || idLower.includes(searchLower);
-                            })
-                            .map(emp => (
-                              <div
-                                key={emp.employee_id}
-                                onClick={() => {
-                                  setNewEmpId(emp.employee_id);
-                                  setEmpSearch(`${emp.name_as_per_aadhar || 'No Name'} (${emp.employee_id})`);
-                                  setIsEmpDropdownOpen(false);
-                                }}
-                                className="px-3 py-2 hover:bg-indigo-50 text-slate-700 hover:text-indigo-900 font-medium cursor-pointer transition-colors"
-                              >
-                                {emp.name_as_per_aadhar || 'No Name'} ({emp.employee_id})
-                              </div>
-                            ))
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">Type / Category <span className="text-red-500">*</span></label>
-                    <select
-                      required
-                      value={newType}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setNewType(val);
-                        if (val === 'Fixed Amount') {
-                          setNewDeduction(newAmount);
-                        }
-                      }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs bg-white font-medium text-slate-700 cursor-pointer"
+                  {/* Tab Navigation */}
+                  <div className={`flex gap-2 border-b mb-6 overflow-x-auto ${theme === 'light' ? 'border-gray-200' : 'border-violet-500/20'}`}>
+                    <button
+                      onClick={() => setActiveTab('pending')}
+                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'pending'
+                        ? 'border-orange-500 text-orange-500'
+                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
+                        }`}
                     >
-                      <option value="Monthly Advance">Monthly Advance</option>
-                      <option value="Fixed Amount">Fixed Advanced</option>
-                    </select>
+                      Pending ({totalPending})
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('approved')}
+                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'approved'
+                        ? 'border-green-500 text-green-500'
+                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
+                        }`}
+                    >
+                      Approved Monthly Advance ({totalApproved})
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('rejected')}
+                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'rejected'
+                        ? 'border-red-500 text-red-500'
+                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
+                        }`}
+                    >
+                      Rejected ({totalRejected})
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('received')}
+                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'received'
+                        ? 'border-teal-500 text-teal-500'
+                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
+                        }`}
+                    >
+                      Fixed Advanced ({totalReceived})
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('fixed_received')}
+                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'fixed_received'
+                        ? 'border-emerald-500 text-emerald-500'
+                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
+                        }`}
+                    >
+                      Fixed Advanced Received ({totalFixedReceived})
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">Starting Month <span className="text-red-500">*</span></label>
-                    <input
-                      type="month"
-                      required
-                      className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs bg-white font-medium text-slate-700 cursor-pointer"
-                      value={newStartingMonth}
-                      onChange={(e) => setNewStartingMonth(e.target.value)}
-                    />
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">Amount (₹) <span className="text-red-500">*</span></label>
+                  {/* Search Bar */}
+                  <div className="relative mb-6 max-w-sm">
+                    <Search size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme === 'light' ? 'text-gray-400' : 'text-violet-400'}`} />
                     <input
-                      type="number"
-                      required
-                      min="1"
-                      className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs"
-                      value={newAmount}
-                      onChange={(e) => {
-                        setNewAmount(e.target.value);
-                        if (newType === 'Fixed Amount') {
-                          setNewDeduction(e.target.value);
-                        }
-                      }}
-                      placeholder="Enter amount"
+                      type="text"
+                      placeholder="Search by name, ID or type..."
+                      className={`w-full pl-9 pr-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-400'
+                      }`}
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
-                        {newType !== 'Fixed Amount' && (
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 mb-1">
-                        Monthly Deduction (₹) <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        required
-                        min="1"
-                        className={`w-full px-3 py-2 border rounded focus:outline-none focus:ring-1 text-xs ${newAmount && newDeduction && Number(newDeduction) > Number(newAmount)
-                            ? 'border-red-300 focus:ring-red-500 focus:border-red-500 bg-red-50/30'
-                            : 'border-gray-300 focus:ring-indigo-500 focus:border-indigo-500'
-                          }`}
-                        value={newDeduction}
-                        onChange={(e) => setNewDeduction(e.target.value)}
-                        placeholder="Enter monthly deduction"
-                      />
-                      {newAmount && newDeduction && Number(newDeduction) > Number(newAmount) && (
-                        <p className="text-[10px] text-red-500 font-semibold mt-1">
-                          Monthly deduction cannot exceed total amount (₹{Number(newAmount).toLocaleString()})
-                        </p>
-                      )}
+
+                  {/* Table */}
+                  <div className={`border rounded-2xl overflow-hidden shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead className={theme === 'light' ? 'bg-gray-50 border-b border-gray-200' : 'bg-white/5 border-b border-violet-500/20'}>
+                          <tr>
+                            <th className={`text-left px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Date</th>
+                            <th className={`text-left px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Employee</th>
+                            <th className={`text-left px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Category</th>
+                            <th className={`text-right px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Amount</th>
+                            {!(activeTab === 'received' || activeTab === 'fixed_received') && (
+                              <th className={`text-right px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Monthly Deduction</th>
+                            )}
+                            <th className={`text-left px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Starting Month</th>
+                            <th className={`text-left px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Reason</th>
+                            <th className={`text-center px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className={`divide-y ${theme === 'light' ? 'divide-gray-100' : 'divide-white/5'}`}>
+                          {tableLoading ? (
+                            <tr>
+                              <td colSpan={activeTab === 'received' || activeTab === 'fixed_received' ? "7" : "8"} className="text-center py-12">
+                                <div className="flex items-center justify-center gap-2 text-gray-500">
+                                  <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                                  Loading requests...
+                                </div>
+                              </td>
+                            </tr>
+                          ) : getFilteredData().length === 0 ? (
+                            <tr>
+                              <td colSpan={activeTab === 'received' || activeTab === 'fixed_received' ? "7" : "8"} className="text-center py-12">
+                                <div className={`flex flex-col items-center justify-center ${theme === 'light' ? 'text-gray-400' : 'text-slate-500'}`}>
+                                  <Search size={48} className="mb-3" />
+                                  <p className="font-medium">No requests found</p>
+                                </div>
+                              </td>
+                            </tr>
+                          ) : (
+                            getFilteredData().map((record, idx) => (
+                              <tr key={idx} className={`transition-colors ${theme === 'light' ? 'hover:bg-gray-50' : 'hover:bg-violet-500/10'}`}>
+                                <td className={`px-4 py-3 text-xs whitespace-nowrap ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>{formatDate(record.timestamp)}</td>
+                                <td className="px-4 py-3">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center text-xs font-bold">
+                                      {record.empName?.charAt(0) || '?'}
+                                    </div>
+                                    <div>
+                                      <p className={`text-sm font-medium ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{record.empName}</p>
+                                      <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>{record.empId}</p>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <div className="flex items-center gap-2">
+                                    {getTypeIcon(record.type)}
+                                    <span className={`text-sm ${theme === 'light' ? 'text-gray-700' : 'text-slate-200'}`}>{record.type}</span>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 text-right">
+                                  <span className="text-sm font-semibold text-indigo-400">
+                                    ₹{parseNumber((record.status === 'Approved' || record.status === 'Received') && record.apprAmount ? record.apprAmount : record.amount).toLocaleString()}
+                                  </span>
+                                </td>
+                                {!(activeTab === 'received' || activeTab === 'fixed_received') && (
+                                  <td className="px-4 py-3 text-right">
+                                    {['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(record.type?.toLowerCase()) ? (
+                                      <span className={`text-xs font-medium italic ${theme === 'light' ? 'text-gray-400' : 'text-slate-500'}`}>One-time</span>
+                                    ) : (
+                                      <span className="text-sm font-semibold text-orange-400">
+                                        ₹{parseNumber((record.status === 'Approved' || record.status === 'Received') && record.apprMonthlyDeduction ? record.apprMonthlyDeduction : record.monthlyDeduction).toLocaleString()}
+                                      </span>
+                                    )}
+                                  </td>
+                                )}
+                                <td className={`px-4 py-3 text-xs whitespace-nowrap ${theme === 'light' ? 'text-gray-700' : 'text-slate-300'}`}>
+                                  {formatStartingMonth(record.startingMonth)}
+                                </td>
+                                <td className={`px-4 py-3 text-xs max-w-xs truncate ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>
+                                  {record.reason || '-'}
+                                </td>
+                                <td className="px-4 py-3 text-center">
+                                  <div className="flex items-center justify-center gap-2">
+                                    <button
+                                      onClick={() => openReviewModal(record)}
+                                      className={`px-3 py-1.5 text-xs font-medium transition-colors rounded-lg cursor-pointer ${
+                                        activeTab === 'pending'
+                                          ? 'bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/30'
+                                          : activeTab === 'received'
+                                          ? 'bg-teal-600/20 text-teal-400 hover:bg-teal-600/30'
+                                          : theme === 'light' ? 'bg-gray-100 text-gray-600 hover:bg-gray-200' : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                                      }`}
+                                    >
+                                      {activeTab === 'pending' ? 'Review' : activeTab === 'received' ? 'Receive' : 'Details'}
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Review Modal */}
+                  {showModal && selectedRequest && (
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+                      <div className={`max-w-lg w-full max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${
+                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
+                      }`} onClick={e => e.stopPropagation()}>
+                        <div className={`flex justify-between items-center p-4 border-b sticky top-0 z-10 ${
+                          theme === 'light' ? 'bg-white border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
+                        }`}>
+                          <h2 className="text-lg font-bold flex items-center gap-2">
+                            <Wallet size={20} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
+                            {activeTab === 'pending' ? 'Review Request' : activeTab === 'received' ? 'Receive Request' : 'Request Details'}
+                          </h2>
+                          <button onClick={() => setShowModal(false)} className={`p-1 rounded transition-colors ${theme === 'light' ? 'hover:bg-gray-100 text-gray-500' : 'hover:bg-white/10 text-slate-300'}`}>
+                            <X size={18} />
+                          </button>
+                        </div>
+
+                        <div className="p-6 space-y-4">
+                          <div className={`p-4 rounded-xl border space-y-3 ${
+                            theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-white/5 border-violet-500/20'
+                          }`}>
+                            <div className="flex justify-between">
+                              <span className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Employee</span>
+                              <span className={`text-sm font-medium ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{selectedRequest.empName} ({selectedRequest.empId})</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Category</span>
+                              <div className="flex items-center gap-2">
+                                {getTypeIcon(selectedRequest.type)}
+                                <span className={`text-sm font-medium ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{selectedRequest.type}</span>
+                              </div>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Requested Amount</span>
+                              <span className="text-sm font-semibold text-indigo-400">₹{parseNumber(selectedRequest.amount).toLocaleString()}</span>
+                            </div>
+                            {!['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(selectedRequest.type?.toLowerCase()) && (
+                              <div className="flex justify-between">
+                                <span className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Requested Deduction</span>
+                                <span className="text-sm font-semibold text-orange-400">₹{parseNumber(selectedRequest.monthlyDeduction).toLocaleString()}</span>
+                              </div>
+                            )}
+                            <div className="flex justify-between">
+                              <span className={`text-sm ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Starting Month</span>
+                              <span className={`text-sm font-semibold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{formatStartingMonth(selectedRequest.startingMonth)}</span>
+                            </div>
+                            <div>
+                              <span className={`text-sm block mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Reason</span>
+                              <p className={`text-sm p-3 rounded-xl border ${
+                                theme === 'light' ? 'bg-white border-gray-200 text-gray-700' : 'bg-white/5 border-violet-500/20 text-slate-200'
+                              }`}>
+                                {selectedRequest.reason || '-'}
+                              </p>
+                            </div>
+                          </div>
+
+                          {(activeTab === 'pending' || (activeTab !== 'pending' && (selectedRequest.status === 'Approved' || selectedRequest.status === 'Received'))) && (
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className={['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(selectedRequest.type?.toLowerCase()) ? "col-span-2" : ""}>
+                                <label className={`block text-xs font-medium mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>Approved Amount</label>
+                                <input
+                                  type="number"
+                                  className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                  }`}
+                                  value={approvedAmount}
+                                  onChange={(e) => {
+                                    setApprovedAmount(e.target.value);
+                                    if (['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(selectedRequest.type?.toLowerCase())) {
+                                      setApprovedMonthlyDeduction(e.target.value);
+                                    }
+                                  }}
+                                  disabled={activeTab !== 'pending' || submitting}
+                                  placeholder="Enter amount"
+                                />
+                              </div>
+                              {!['fixed amount', 'fixed advance', 'fixed advanced', 'fix advance', 'medical amount', 'brackage'].includes(selectedRequest.type?.toLowerCase()) && (
+                                <div>
+                                  <label className={`block text-xs font-medium mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>Monthly Deduction</label>
+                                  <input
+                                    type="number"
+                                    className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 ${
+                                      approvedAmount && approvedMonthlyDeduction && Number(approvedMonthlyDeduction) > Number(approvedAmount)
+                                        ? 'border-red-500 focus:ring-red-500 text-red-400 bg-red-500/10'
+                                        : theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                    }`}
+                                    value={approvedMonthlyDeduction}
+                                    onChange={(e) => setApprovedMonthlyDeduction(e.target.value)}
+                                    disabled={activeTab !== 'pending' || submitting}
+                                    placeholder="Enter deduction"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          <div>
+                            <label className={`block text-xs font-medium mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>Admin Remarks</label>
+                            <textarea
+                              rows={3}
+                              placeholder="Add remarks (optional)..."
+                              className={`w-full px-3 py-2 border rounded-xl text-sm resize-none focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                                theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-400'
+                              }`}
+                              value={remarks}
+                              onChange={(e) => setRemarks(e.target.value)}
+                              disabled={activeTab !== 'pending' || submitting}
+                            />
+                          </div>
+                        </div>
+
+                        {activeTab === 'pending' && (
+                          <div className={`flex justify-end gap-3 p-4 border-t sticky bottom-0 ${
+                            theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
+                          }`}>
+                            <button
+                              onClick={() => handleAction('Rejected')}
+                              disabled={submitting}
+                              className="px-4 py-2 text-red-500 border border-red-500/40 rounded-xl hover:bg-red-500/10 transition-colors disabled:opacity-50 font-semibold text-sm cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                            {(selectedRequest.type?.toLowerCase() === 'fixed amount' || 
+                              selectedRequest.type?.toLowerCase() === 'fixed advance' || 
+                              selectedRequest.type?.toLowerCase() === 'fixed advanced' || 
+                              selectedRequest.type?.toLowerCase() === 'fix advance' || 
+                              selectedRequest.type?.toLowerCase() === 'medical amount' || 
+                              selectedRequest.type?.toLowerCase() === 'brackage') ? (
+                              <button
+                                onClick={() => handleAction('Approved')}
+                                disabled={submitting}
+                                className="px-4 py-2 bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2 font-semibold text-sm cursor-pointer"
+                              >
+                                {submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                                Approve Fixed Advance
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleAction('Approved')}
+                                disabled={submitting}
+                                className="px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-50 flex items-center gap-2 font-semibold text-sm cursor-pointer"
+                              >
+                                {submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                                Approve
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {activeTab === 'received' && (
+                          <div className={`flex justify-end gap-3 p-4 border-t sticky bottom-0 ${
+                            theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
+                          }`}>
+                            <button
+                              onClick={() => handleAction('Received')}
+                              disabled={submitting}
+                              className="px-4 py-2 bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-colors disabled:opacity-50 flex items-center gap-2 font-semibold text-sm cursor-pointer"
+                            >
+                              {submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                              Mark as Received
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Add Request Modal */}
+                  {showAddModal && (
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowAddModal(false)}>
+                      <div className={`max-w-lg w-full rounded-2xl border shadow-2xl overflow-hidden transition-all transform scale-100 ${
+                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
+                      }`} onClick={e => e.stopPropagation()}>
+                        <div className={`flex justify-between items-center p-4 border-b sticky top-0 z-10 ${
+                          theme === 'light' ? 'bg-white border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
+                        }`}>
+                          <h2 className="text-sm font-bold flex items-center gap-2">
+                            <Plus size={16} className={addModalType === 'Approved' ? 'text-teal-400' : 'text-indigo-400'} />
+                            {addModalType === 'Approved' ? 'Record Fixed Advance' : 'New Advance Request'}
+                          </h2>
+                          <button
+                            onClick={() => setShowAddModal(false)}
+                            className={`p-1 rounded transition-colors ${theme === 'light' ? 'hover:bg-gray-100 text-gray-500' : 'hover:bg-white/10 text-slate-300'}`}
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+
+                        <form onSubmit={handleCreateRequest}>
+                          <div className="p-6 space-y-4">
+                            <div className="relative">
+                              <label className={`block text-xs font-medium mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>Select Employee <span className="text-red-500">*</span></label>
+                              <input
+                                type="text"
+                                required
+                                placeholder="Type name or employee ID to search..."
+                                value={isEmpDropdownOpen ? empSearch : (employeesList.find(emp => emp.employee_id === newEmpId) ? `${employeesList.find(emp => emp.employee_id === newEmpId).name_as_per_aadhar} (${newEmpId})` : empSearch)}
+                                onFocus={() => setIsEmpDropdownOpen(true)}
+                                onChange={(e) => {
+                                  setEmpSearch(e.target.value);
+                                  setIsEmpDropdownOpen(true);
+                                  setNewEmpId('');
+                                }}
+                                className={`w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs font-medium cursor-pointer ${
+                                  theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-400'
+                                }`}
+                              />
+                              <input type="hidden" name="employee_id" required value={newEmpId} />
+
+                              {isEmpDropdownOpen && (
+                                <>
+                                  <div className="fixed inset-0 z-40" onClick={() => setIsEmpDropdownOpen(false)} />
+                                  <div className={`absolute z-50 w-full mt-1 border rounded-xl shadow-2xl max-h-48 overflow-y-auto text-xs ${
+                                    theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#150d38] border-violet-500/30 text-white'
+                                  }`}>
+                                    {employeesList.filter(emp => {
+                                      const searchLower = empSearch.toLowerCase();
+                                      const nameLower = (emp.name_as_per_aadhar || '').toLowerCase();
+                                      const idLower = (emp.employee_id || '').toLowerCase();
+                                      return nameLower.includes(searchLower) || idLower.includes(searchLower);
+                                    }).length === 0 ? (
+                                      <div className={`px-3 py-2 text-center ${theme === 'light' ? 'text-gray-400' : 'text-slate-500'}`}>No employees found</div>
+                                    ) : (
+                                      employeesList
+                                        .filter(emp => {
+                                          const searchLower = empSearch.toLowerCase();
+                                          const nameLower = (emp.name_as_per_aadhar || '').toLowerCase();
+                                          const idLower = (emp.employee_id || '').toLowerCase();
+                                          return nameLower.includes(searchLower) || idLower.includes(searchLower);
+                                        })
+                                        .map(emp => (
+                                          <div
+                                            key={emp.employee_id}
+                                            onClick={() => {
+                                              setNewEmpId(emp.employee_id);
+                                              setEmpSearch(`${emp.name_as_per_aadhar || 'No Name'} (${emp.employee_id})`);
+                                              setIsEmpDropdownOpen(false);
+                                            }}
+                                            className={`px-3 py-2 font-medium cursor-pointer transition-colors ${
+                                              theme === 'light' ? 'hover:bg-indigo-50 text-slate-700 hover:text-indigo-900' : 'hover:bg-violet-500/20 text-slate-200 hover:text-white'
+                                            }`}
+                                          >
+                                            {emp.name_as_per_aadhar || 'No Name'} ({emp.employee_id})
+                                          </div>
+                                        ))
+                                    )}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className={`block text-xs font-medium mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>Type / Category <span className="text-red-500">*</span></label>
+                                <select
+                                  required
+                                  value={newType}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setNewType(val);
+                                    if (val === 'Fixed Amount') {
+                                      setNewDeduction(newAmount);
+                                    }
+                                  }}
+                                  className={`w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs font-medium cursor-pointer ${
+                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                  }`}
+                                >
+                                  <option value="Monthly Advance" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Monthly Advance</option>
+                                  <option value="Fixed Amount" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Fixed Advanced</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className={`block text-xs font-medium mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>Starting Month <span className="text-red-500">*</span></label>
+                                <input
+                                  type="month"
+                                  required
+                                  className={`w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs font-medium cursor-pointer ${
+                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white scheme-dark'
+                                  }`}
+                                  value={newStartingMonth}
+                                  onChange={(e) => setNewStartingMonth(e.target.value)}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className={`block text-xs font-medium mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>Amount (₹) <span className="text-red-500">*</span></label>
+                                <input
+                                  type="number"
+                                  required
+                                  min="1"
+                                  className={`w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs ${
+                                    theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                  }`}
+                                  value={newAmount}
+                                  onChange={(e) => {
+                                    setNewAmount(e.target.value);
+                                    if (newType === 'Fixed Amount') {
+                                      setNewDeduction(e.target.value);
+                                    }
+                                  }}
+                                  placeholder="Enter amount"
+                                />
+                              </div>
+                              {newType !== 'Fixed Amount' && (
+                                <div>
+                                  <label className={`block text-xs font-medium mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>
+                                    Monthly Deduction (₹) <span className="text-red-500">*</span>
+                                  </label>
+                                  <input
+                                    type="number"
+                                    required
+                                    min="1"
+                                    className={`w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-1 text-xs ${
+                                      newAmount && newDeduction && Number(newDeduction) > Number(newAmount)
+                                        ? 'border-red-500 focus:ring-red-500 text-red-400 bg-red-500/10'
+                                        : theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                                    }`}
+                                    value={newDeduction}
+                                    onChange={(e) => setNewDeduction(e.target.value)}
+                                    placeholder="Enter monthly deduction"
+                                  />
+                                  {newAmount && newDeduction && Number(newDeduction) > Number(newAmount) && (
+                                    <p className="text-[10px] text-red-500 font-semibold mt-1">
+                                      Monthly deduction cannot exceed total amount (₹{Number(newAmount).toLocaleString()})
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            <div>
+                              <label className={`block text-xs font-medium mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>Reason</label>
+                              <textarea
+                                rows={3}
+                                placeholder="Enter reason for advance request..."
+                                className={`w-full px-3 py-2 border rounded-xl text-xs resize-none focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                                  theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-400'
+                                }`}
+                                value={newReason}
+                                onChange={(e) => setNewReason(e.target.value)}
+                              />
+                            </div>
+                          </div>
+
+                          <div className={`flex justify-end gap-3 p-4 border-t sticky bottom-0 ${
+                            theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
+                          }`}>
+                            <button
+                              type="button"
+                              onClick={() => setShowAddModal(false)}
+                              className={`px-4 py-2 border rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                                theme === 'light' ? 'text-gray-700 border-gray-300 hover:bg-gray-100' : 'text-slate-300 border-violet-500/30 hover:bg-white/5'
+                              }`}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={isSubmittingNew}
+                              className={`px-4 py-2 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95 transition-all disabled:opacity-50 ${
+                                addModalType === 'Approved' ? 'bg-teal-600 hover:bg-teal-700' : 'bg-indigo-600 hover:bg-indigo-700'
+                              }`}
+                            >
+                              {isSubmittingNew ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+                              {addModalType === 'Approved' ? 'Record Fixed Advance' : 'Submit Request'}
+                            </button>
+                          </div>
+                        </form>
+                      </div>
                     </div>
                   )}
                 </div>
+              );
+            };
 
-                <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">Reason</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Enter reason for advance request..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-xs resize-none"
-                    value={newReason}
-                    onChange={(e) => setNewReason(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3 p-4 border-t border-gray-200 bg-gray-50 sticky bottom-0">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 border border-gray-300 rounded text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingNew}
-                  className={`px-4 py-2 text-white text-xs font-semibold rounded flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95 transition-all disabled:opacity-50 ${
-                    addModalType === 'Approved' ? 'bg-teal-600 hover:bg-teal-700' : 'bg-indigo-600 hover:bg-indigo-700'
-                  }`}
-                >
-                  {isSubmittingNew ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
-                  {addModalType === 'Approved' ? 'Record Fixed Advance' : 'Submit Request'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
-
-export default AdminAdvance;
+            export default AdminAdvance;

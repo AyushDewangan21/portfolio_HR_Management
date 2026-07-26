@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Calendar, Check, X, Search, Plus, User, FileText, ClipboardList, Info, AlertTriangle, Filter } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { useTheme } from '../context/ThemeContext'
 
 export default function LeaveManagement() {
+  const { theme } = useTheme()
   const [leaves, setLeaves] = useState([])
   const [employees, setEmployees] = useState([])
   const [loading, setLoading] = useState(true)
@@ -327,21 +329,21 @@ export default function LeaveManagement() {
   }
 
   return (
-    <div className="p-10 pt-5">
+    <div className="px-8 py-6 mesh-surface min-h-screen">
       {/* Header Section */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Calendar size={28} />
+          <h1 className={`text-3xl font-bold tracking-tight flex items-center gap-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
+            <Calendar size={28} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
             Leave Management
           </h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className={`text-sm mt-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>
             Apply, track, and manage employee leave requests. Employee status auto-updates to Inactive on approved leave.
           </p>
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white  hover:bg-indigo-700 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
         >
           <Plus size={18} />
           New Leave Request
@@ -355,16 +357,18 @@ export default function LeaveManagement() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="pl-9 pr-8 py-2 border border-gray-200  text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 appearance-none bg-white"
+            className={`pl-9 pr-8 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 appearance-none cursor-pointer ${
+              theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+            }`}
           >
-            <option value="all">All Leaves ({leaves.length})</option>
-            <option value="Pending">Pending ({pendingCount})</option>
-            <option value="Approved">Approved ({approvedCount})</option>
-            <option value="Rejected">Rejected ({rejectedCount})</option>
+            <option value="all" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>All Leaves ({leaves.length})</option>
+            <option value="Pending" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Pending ({pendingCount})</option>
+            <option value="Approved" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Approved ({approvedCount})</option>
+            <option value="Rejected" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Rejected ({rejectedCount})</option>
           </select>
-          <Filter size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          <Filter size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${theme === 'light' ? 'text-gray-400' : 'text-violet-400'}`} />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-            <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className={`w-4 h-4 ${theme === 'light' ? 'text-gray-400' : 'text-violet-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
             </svg>
           </div>
@@ -372,128 +376,138 @@ export default function LeaveManagement() {
 
         {/* Search Bar */}
         <div className="relative flex-1 max-w-sm">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme === 'light' ? 'text-gray-400' : 'text-violet-400'}`} />
           <input
             type="text"
             placeholder="Search by name, ID or leave type..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 border border-gray-200  text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className={`w-full pl-9 pr-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+              theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-400'
+            }`}
           />
         </div>
       </div>
 
       {/* Main Table Section */}
-      <div className="bg-white  border border-gray-200 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
-            <tr>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Employee ID</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Employee Name</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Leave Type</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">From Date</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">To Date</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Days</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Status</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {loading ? (
+      <div className={`border rounded-2xl overflow-hidden shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className={theme === 'light' ? 'bg-gray-50 border-b border-gray-200' : 'bg-white/5 border-b border-violet-500/20'}>
               <tr>
-                <td colSpan="8" className="text-center py-8 text-gray-500">
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-                    Loading...
-                  </div>
-                </td>
+                <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Employee ID</th>
+                <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Employee Name</th>
+                <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Leave Type</th>
+                <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>From Date</th>
+                <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>To Date</th>
+                <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Days</th>
+                <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Status</th>
+                <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Actions</th>
               </tr>
-            ) : filteredLeaves.length === 0 ? (
-              <tr>
-                <td colSpan="8" className="text-center py-8 text-gray-500">
-                  No leave requests found
-                </td>
-              </tr>
-            ) : (
-              filteredLeaves.map((leave) => (
-                <tr key={leave.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-4 py-3 font-medium text-gray-900">{leave.employee_id}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-medium">
-                        {leave.name?.charAt(0) || '?'}
-                      </div>
-                      {leave.name}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="inline-block px-2 py-1 bg-gray-100 text-gray-700  text-xs">
-                      {leave.leave_type}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-gray-600">{leave.from_date}</td>
-                  <td className="px-4 py-3 text-gray-600">{leave.to_date}</td>
-                  <td className="px-4 py-3 font-semibold text-gray-800">{leave.days} {leave.days === 1 ? 'day' : 'days'}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeClass(leave.status)}`}>
-                      {leave.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => setDetailsLeave(leave)}
-                        className="p-1 text-gray-600 hover:text-indigo-600  transition-colors"
-                        title="View Details"
-                      >
-                        <Info size={16} />
-                      </button>
-                      {leave.status === 'Pending' && (
-                        <>
-                          <button
-                            onClick={() => handleStatusChange(leave.id, 'Approved')}
-                            className="p-1 text-green-600 hover:text-green-700  transition-colors"
-                            title="Approve"
-                          >
-                            <Check size={16} />
-                          </button>
-                          <button
-                            onClick={() => handleStatusChange(leave.id, 'Rejected')}
-                            className="p-1 text-red-600 hover:text-red-700  transition-colors"
-                            title="Reject"
-                          >
-                            <X size={16} />
-                          </button>
-                        </>
-                      )}
-                      {leave.status !== 'Pending' && (
-                        <button
-                          onClick={() => handleStatusChange(leave.id, 'Pending')}
-                          className="px-2 py-0.5 text-xs text-indigo-600 hover:bg-indigo-50  transition-colors border border-indigo-200"
-                          title="Reset to Pending"
-                        >
-                          Reset
-                        </button>
-                      )}
+            </thead>
+            <tbody className={`divide-y ${theme === 'light' ? 'divide-gray-100' : 'divide-white/5'}`}>
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="text-center py-8 text-gray-500">
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                      Loading...
                     </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : filteredLeaves.length === 0 ? (
+                <tr>
+                  <td colSpan="8" className={`text-center py-8 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>
+                    No leave requests found
+                  </td>
+                </tr>
+              ) : (
+                filteredLeaves.map((leave) => (
+                  <tr key={leave.id} className={`transition-colors ${theme === 'light' ? 'hover:bg-gray-50' : 'hover:bg-violet-500/10'}`}>
+                    <td className={`px-4 py-3 font-mono text-xs ${theme === 'light' ? 'text-gray-900' : 'text-slate-200'}`}>{leave.employee_id}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center text-xs font-bold">
+                          {leave.name?.charAt(0) || '?'}
+                        </div>
+                        <span className={`font-medium ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{leave.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-block px-2 py-1 rounded text-xs ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-white/10 text-slate-200'}`}>
+                        {leave.leave_type}
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3 ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>{leave.from_date}</td>
+                    <td className={`px-4 py-3 ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>{leave.to_date}</td>
+                    <td className={`px-4 py-3 font-semibold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{leave.days} {leave.days === 1 ? 'day' : 'days'}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusBadgeClass(leave.status)}`}>
+                        {leave.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => setDetailsLeave(leave)}
+                          className={`p-1 transition-colors ${theme === 'light' ? 'text-gray-600 hover:text-indigo-600' : 'text-slate-300 hover:text-violet-400'}`}
+                          title="View Details"
+                        >
+                          <Info size={16} />
+                        </button>
+                        {leave.status === 'Pending' && (
+                          <>
+                            <button
+                              onClick={() => handleStatusChange(leave.id, 'Approved')}
+                              className="p-1 text-green-500 hover:text-green-600 transition-colors"
+                              title="Approve"
+                            >
+                              <Check size={16} />
+                            </button>
+                            <button
+                              onClick={() => handleStatusChange(leave.id, 'Rejected')}
+                              className="p-1 text-red-500 hover:text-red-600 transition-colors"
+                              title="Reject"
+                            >
+                              <X size={16} />
+                            </button>
+                          </>
+                        )}
+                        {leave.status !== 'Pending' && (
+                          <button
+                            onClick={() => handleStatusChange(leave.id, 'Pending')}
+                            className={`px-2 py-0.5 text-xs rounded transition-colors border ${
+                              theme === 'light' ? 'text-indigo-600 hover:bg-indigo-50 border-indigo-200' : 'text-violet-400 hover:bg-violet-500/20 border-violet-500/30'
+                            }`}
+                            title="Reset to Pending"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* New Request Modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
-          <div className="bg-white  max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white z-10">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
-                <Calendar size={20} className="text-indigo-600" />
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
+          <div className={`max-w-lg w-full max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${
+            theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
+          }`} onClick={e => e.stopPropagation()}>
+            <div className={`flex justify-between items-center p-4 border-b sticky top-0 z-10 ${
+              theme === 'light' ? 'bg-white border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
+            }`}>
+              <h2 className="text-lg font-bold flex items-center gap-2">
+                <Calendar size={20} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
                 New Leave Request
               </h2>
-              <button onClick={() => setShowForm(false)} className="p-1 hover:bg-gray-100 rounded">
+              <button onClick={() => setShowForm(false)} className={`p-1 rounded transition-colors ${theme === 'light' ? 'hover:bg-gray-100 text-gray-500' : 'hover:bg-white/10 text-slate-300'}`}>
                 <X size={18} />
               </button>
             </div>
@@ -501,66 +515,72 @@ export default function LeaveManagement() {
             <form onSubmit={handleSubmit}>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className={`block text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-slate-200'}`}>
                     Select Employee <span className="text-red-500">*</span>
                   </label>
                   <select
                     name="employee_select"
                     value={formData.employee_select}
                     onChange={handleEmployeeChange}
-                    className="w-full px-3 py-2 border border-gray-300  focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+                    className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                      theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                    }`}
                     required
                   >
-                    <option value="">Select Employee</option>
+                    <option value="" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Select Employee</option>
                     {employees.filter(emp => emp.status !== 'Left').map((emp) => (
-                      <option key={emp.employee_id} value={emp.employee_id}>
+                      <option key={emp.employee_id} value={emp.employee_id} className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>
                         {emp.name_as_per_aadhar} ({emp.employee_id})
                       </option>
                     ))}
                   </select>
                   {employees.filter(emp => emp.status !== 'Left').length === 0 && (
-                    <p className="text-xs text-amber-600 mt-1 flex items-center gap-1">
+                    <p className="text-xs text-amber-500 mt-1 flex items-center gap-1">
                       <AlertTriangle size={12} /> No active employees found.
                     </p>
                   )}
                 </div>
 
                 {formData.employee_id && (
-                  <div className="grid grid-cols-2 gap-3 p-3 bg-gray-50  border border-gray-100 text-xs">
+                  <div className={`grid grid-cols-2 gap-3 p-3 rounded-xl border text-xs ${
+                    theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-white/5 border-violet-500/20'
+                  }`}>
                     <div>
-                      <span className="text-gray-400 block font-medium">Employee Name</span>
-                      <strong className="text-gray-700 font-semibold">{formData.name}</strong>
+                      <span className={`block font-medium ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Employee Name</span>
+                      <strong className={`font-semibold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{formData.name}</strong>
                     </div>
                     <div>
-                      <span className="text-gray-400 block font-medium">Employee ID</span>
-                      <strong className="text-gray-700 font-semibold">{formData.employee_id}</strong>
+                      <span className={`block font-medium ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Employee ID</span>
+                      <strong className={`font-semibold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{formData.employee_id}</strong>
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className={`block text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-slate-200'}`}>
                     Leave Type <span className="text-red-500">*</span>
                   </label>
                   <select
                     name="leave_type"
                     value={formData.leave_type}
                     onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300  focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+                    className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                      theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
+                    }`}
                     required
                   >
-                    <option value="Casual Leave">Casual Leave</option>
-                    <option value="Sick Leave">Sick Leave</option>
-                    <option value="Earned Leave">Earned Leave</option>
-                    <option value="Maternity Leave">Maternity Leave</option>
-                    <option value="Paternity Leave">Paternity Leave</option>
-                    <option value="Loss of Pay">Loss of Pay</option>
+                    <option value="Casual Leave" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Casual Leave</option>
+                    <option value="Sick Leave" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Sick Leave</option>
+                    <option value="Earned Leave" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Earned Leave</option>
+                    <option value="Maternity Leave" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Maternity Leave</option>
+                    <option value="Paternity Leave" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Paternity Leave</option>
+                    <option value="Loss of Pay" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Loss of Pay</option>
                   </select>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className={`block text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-slate-200'}`}>
                       From Date <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -568,12 +588,14 @@ export default function LeaveManagement() {
                       name="from_date"
                       value={formData.from_date}
                       onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300  focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+                      className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                        theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white scheme-dark'
+                      }`}
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className={`block text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-slate-200'}`}>
                       To Date <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -581,27 +603,31 @@ export default function LeaveManagement() {
                       name="to_date"
                       value={formData.to_date}
                       onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300  focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+                      className={`w-full px-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                        theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white scheme-dark'
+                      }`}
                       required
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className={`block text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-slate-200'}`}>
                     Total Leave Days
                   </label>
                   <input
                     type="number"
                     name="days"
                     value={formData.days}
-                    className="w-full px-3 py-2 border border-gray-200 bg-gray-50 text-gray-600  text-sm cursor-not-allowed"
+                    className={`w-full px-3 py-2 border rounded-xl text-sm cursor-not-allowed ${
+                      theme === 'light' ? 'bg-gray-50 border-gray-200 text-gray-600' : 'bg-white/5 border-violet-500/20 text-slate-300'
+                    }`}
                     readOnly
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className={`block text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-slate-200'}`}>
                     Reason for Leave
                   </label>
                   <textarea
@@ -609,24 +635,30 @@ export default function LeaveManagement() {
                     value={formData.reason}
                     onChange={handleInputChange}
                     rows="3"
-                    className="w-full px-3 py-2 border border-gray-300  focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-sm resize-none"
+                    className={`w-full px-3 py-2 border rounded-xl text-sm resize-none focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                      theme === 'light' ? 'bg-white border-gray-300 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-400'
+                    }`}
                     placeholder="Provide reason for leave request..."
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 p-4 border-t bg-gray-50 sticky bottom-0">
+              <div className={`flex justify-end gap-3 p-4 border-t sticky bottom-0 ${
+                theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
+              }`}>
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="px-4 py-2 text-gray-700 border border-gray-300  hover:bg-gray-50 transition-colors"
+                  className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors border ${
+                    theme === 'light' ? 'text-gray-700 border-gray-300 hover:bg-gray-100' : 'text-slate-300 border-violet-500/30 hover:bg-white/5'
+                  }`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 bg-indigo-600 text-white  hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {saving ? 'Submitting...' : 'Submit Request'}
                 </button>
@@ -638,70 +670,76 @@ export default function LeaveManagement() {
 
       {/* Details View Modal */}
       {detailsLeave && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setDetailsLeave(null)}>
-          <div className="bg-white  max-w-md w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white">
-              <h2 className="text-lg font-semibold flex items-center gap-2">
-                <FileText size={20} className="text-indigo-600" />
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setDetailsLeave(null)}>
+          <div className={`max-w-md w-full max-h-[80vh] overflow-y-auto rounded-2xl border shadow-2xl ${
+            theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
+          }`} onClick={e => e.stopPropagation()}>
+            <div className={`flex justify-between items-center p-4 border-b sticky top-0 ${
+              theme === 'light' ? 'bg-white border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
+            }`}>
+              <h2 className="text-lg font-bold flex items-center gap-2">
+                <FileText size={20} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
                 Leave Request Details
               </h2>
-              <button onClick={() => setDetailsLeave(null)} className="p-1 hover:bg-gray-100 rounded">
+              <button onClick={() => setDetailsLeave(null)} className={`p-1 rounded transition-colors ${theme === 'light' ? 'hover:bg-gray-100 text-gray-500' : 'hover:bg-white/10 text-slate-300'}`}>
                 <X size={18} />
               </button>
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-gray-500">Employee Name</label>
-                  <p className="font-semibold text-gray-900">{detailsLeave.name}</p>
+                  <label className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Employee Name</label>
+                  <p className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{detailsLeave.name}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500">Employee ID</label>
-                  <p className="font-mono font-medium text-gray-900">{detailsLeave.employee_id}</p>
+                  <label className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Employee ID</label>
+                  <p className={`font-mono font-medium ${theme === 'light' ? 'text-gray-900' : 'text-slate-200'}`}>{detailsLeave.employee_id}</p>
                 </div>
               </div>
 
-              <div className="border-t border-gray-100"></div>
+              <div className={`border-t ${theme === 'light' ? 'border-gray-100' : 'border-white/10'}`}></div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-gray-500">Leave Type</label>
-                  <p><span className="inline-block px-2 py-1 bg-gray-100 text-gray-700  text-xs mt-1">{detailsLeave.leave_type}</span></p>
+                  <label className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Leave Type</label>
+                  <p><span className={`inline-block px-2 py-1 rounded text-xs mt-1 ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-white/10 text-slate-200'}`}>{detailsLeave.leave_type}</span></p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500">Total Duration</label>
-                  <p className="font-semibold text-gray-800">{detailsLeave.days} {detailsLeave.days === 1 ? 'day' : 'days'}</p>
+                  <label className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Total Duration</label>
+                  <p className={`font-semibold ${theme === 'light' ? 'text-gray-800' : 'text-white'}`}>{detailsLeave.days} {detailsLeave.days === 1 ? 'day' : 'days'}</p>
                 </div>
               </div>
 
-              <div className="border-t border-gray-100"></div>
+              <div className={`border-t ${theme === 'light' ? 'border-gray-100' : 'border-white/10'}`}></div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs text-gray-500">Start Date</label>
-                  <p className="text-gray-700">{detailsLeave.from_date}</p>
+                  <label className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Start Date</label>
+                  <p className={theme === 'light' ? 'text-gray-700' : 'text-slate-200'}>{detailsLeave.from_date}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500">End Date</label>
-                  <p className="text-gray-700">{detailsLeave.to_date}</p>
+                  <label className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>End Date</label>
+                  <p className={theme === 'light' ? 'text-gray-700' : 'text-slate-200'}>{detailsLeave.to_date}</p>
                 </div>
               </div>
 
-              <div className="border-t border-gray-100"></div>
+              <div className={`border-t ${theme === 'light' ? 'border-gray-100' : 'border-white/10'}`}></div>
 
               <div>
-                <label className="text-xs text-gray-500">Reason</label>
-                <div className="mt-1 p-3 bg-gray-50 border border-gray-100  text-gray-700 text-sm">
-                  {detailsLeave.reason || <em className="text-gray-400">No reason provided</em>}
+                <label className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Reason</label>
+                <div className={`mt-1 p-3 rounded-xl border text-sm ${
+                  theme === 'light' ? 'bg-gray-50 border-gray-100 text-gray-700' : 'bg-white/5 border-violet-500/20 text-slate-200'
+                }`}>
+                  {detailsLeave.reason || <em className={theme === 'light' ? 'text-gray-400' : 'text-slate-500'}>No reason provided</em>}
                 </div>
               </div>
 
-              <div className="border-t border-gray-100"></div>
+              <div className={`border-t ${theme === 'light' ? 'border-gray-100' : 'border-white/10'}`}></div>
 
               <div className="flex justify-between items-center pt-2">
                 <div>
-                  <label className="text-xs text-gray-500">Status</label>
-                  <p className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeClass(detailsLeave.status)} mt-1`}>
+                  <label className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Status</label>
+                  <p className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusBadgeClass(detailsLeave.status)} mt-1`}>
                     {detailsLeave.status}
                   </p>
                 </div>
@@ -712,7 +750,7 @@ export default function LeaveManagement() {
                         handleStatusChange(detailsLeave.id, 'Approved')
                         setDetailsLeave(null)
                       }}
-                      className="px-3 py-1.5 bg-green-600 text-white text-xs font-semibold  hover:bg-green-700 transition-colors"
+                      className="px-3 py-1.5 bg-green-600 text-white text-xs font-semibold rounded-lg hover:bg-green-700 transition-colors cursor-pointer"
                     >
                       Approve
                     </button>
@@ -721,7 +759,7 @@ export default function LeaveManagement() {
                         handleStatusChange(detailsLeave.id, 'Rejected')
                         setDetailsLeave(null)
                       }}
-                      className="px-3 py-1.5 bg-red-600 text-white text-xs font-semibold  hover:bg-red-700 transition-colors"
+                      className="px-3 py-1.5 bg-red-600 text-white text-xs font-semibold rounded-lg hover:bg-red-700 transition-colors cursor-pointer"
                     >
                       Reject
                     </button>
