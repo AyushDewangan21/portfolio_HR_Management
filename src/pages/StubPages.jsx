@@ -2,7 +2,7 @@ function StubPage({ name, icon, desc, color }) {
   return (
     <div className="p-6 flex items-center justify-center min-h-[60vh]">
       <div className="text-center space-y-4">
-        <div className={`w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br ${color} flex items-center justify-center text-4xl shadow-xl`}>
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-3xl">
           {icon}
         </div>
         <h1 className="text-2xl font-bold text-slate-800">{name}</h1>

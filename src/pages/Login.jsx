@@ -1,18 +1,23 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
-import { Mail, Lock, Eye, EyeOff, User, Shield, ChevronDown, Sparkles, LogIn, UserPlus } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, User, Shield, ChevronDown, Sparkles, LogIn, UserPlus, ArrowRight, Fingerprint } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 
 export default function Login({ onLogin }) {
     const [activeTab, setActiveTab] = useState('login')
     const [showPassword, setShowPassword] = useState(false)
     const [loading, setLoading] = useState(false)
+    const [mounted, setMounted] = useState(false)
 
     // Form states
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [name, setName] = useState('')
     const [role, setRole] = useState('user')
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
 
     const handleLoginSubmit = async (e) => {
         e.preventDefault()
@@ -67,7 +72,7 @@ export default function Login({ onLogin }) {
 
         setLoading(true)
         try {
-            const { data, error } = await supabase
+            const { error } = await supabase
                 .from('users')
                 .insert([
                     {
@@ -103,100 +108,105 @@ export default function Login({ onLogin }) {
     }
 
     return (
-        <div className="min-h-screen w-full flex items-center justify-center bg-[#070412] p-4 relative overflow-hidden text-slate-200">
-            {/* Ambient Background Glows */}
-            <div className="absolute top-[-20%] left-[-20%] w-[60vw] h-[60vw] rounded-full bg-gradient-to-br from-indigo-500/10 to-purple-600/10 blur-[130px] pointer-events-none z-0" />
-            <div className="absolute bottom-[-20%] right-[-20%] w-[50vw] h-[50vw] rounded-full bg-gradient-to-br from-fuchsia-500/10 to-pink-500/10 blur-[110px] pointer-events-none z-0" />
-            
-            <div className="w-full max-w-md relative z-10">
+        <div className="min-h-screen w-full flex items-center justify-center bg-white p-4 relative overflow-hidden text-slate-900 font-sans">
+            {/* Main Content */}
+            <div className={`w-full max-w-md relative z-10 transition-all duration-500 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
                 {/* Logo/Brand Section */}
                 <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/30 mb-4 animate-pulse">
-                        <Sparkles size={32} />
+                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600 text-white mb-4 font-bold text-base">
+                        HR
                     </div>
-                    <h1 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-purple-100 to-indigo-200 tracking-tight">
-                        HR Management System
+                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-1">
+                        HR Management
                     </h1>
-                    <p className="text-violet-400/80 text-sm mt-2">Manage attendance, payroll & operations</p>
+                    <p className="text-slate-500 text-xs font-medium">
+                        Streamline your workforce operations
+                    </p>
                 </div>
 
                 {/* Auth Card */}
-                <div className="glass-card rounded-2xl overflow-hidden">
+                <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white">
                     {/* Tab Navigation */}
-                    <div className="flex border-b border-violet-500/15 bg-[#0d0924]/40">
+                    <div className="flex border-b border-slate-200 bg-white">
                         <button
                             onClick={() => {
                                 setActiveTab('login')
                                 setPassword('')
                             }}
-                            className={`flex-1 py-3.5 text-sm font-medium transition-all duration-300 cursor-pointer ${activeTab === 'login'
-                                ? 'text-violet-400 border-b-2 border-violet-500 bg-violet-500/5'
-                                : 'text-slate-400 hover:text-slate-200 hover:bg-violet-500/2'
+                            className={`flex-1 py-3.5 text-xs font-semibold transition-colors cursor-pointer relative ${activeTab === 'login'
+                                ? 'text-indigo-600 bg-white'
+                                : 'text-slate-500 hover:text-slate-800 bg-slate-50/50'
                                 }`}
                         >
-                            <div className="flex items-center justify-center gap-2">
-                                <LogIn size={16} />
+                            <div className="flex items-center justify-center gap-1.5">
+                                <LogIn size={14} />
                                 Sign In
                             </div>
+                            {activeTab === 'login' && (
+                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600" />
+                            )}
                         </button>
                         <button
                             onClick={() => {
                                 setActiveTab('register')
                                 setPassword('')
                             }}
-                            className={`flex-1 py-3.5 text-sm font-medium transition-all duration-300 cursor-pointer ${activeTab === 'register'
-                                ? 'text-violet-400 border-b-2 border-violet-500 bg-violet-500/5'
-                                : 'text-slate-400 hover:text-slate-200 hover:bg-violet-500/2'
+                            className={`flex-1 py-3.5 text-xs font-semibold transition-colors cursor-pointer relative ${activeTab === 'register'
+                                ? 'text-indigo-600 bg-white'
+                                : 'text-slate-500 hover:text-slate-800 bg-slate-50/50'
                                 }`}
                         >
-                            <div className="flex items-center justify-center gap-2">
-                                <UserPlus size={16} />
+                            <div className="flex items-center justify-center gap-1.5">
+                                <UserPlus size={14} />
                                 Register
                             </div>
+                            {activeTab === 'register' && (
+                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600" />
+                            )}
                         </button>
                     </div>
 
                     {/* Form Content */}
-                    <div className="p-6 md:p-8">
+                    <div className="p-6">
                         {activeTab === 'login' ? (
                             <form onSubmit={handleLoginSubmit} className="space-y-4">
-                                <div>
-                                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                                <div className="space-y-1.5">
+                                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                                         Email Address
                                     </label>
                                     <div className="relative">
-                                        <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-violet-400/70" />
+                                        <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10" />
                                         <input
                                             type="email"
                                             required
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            className="w-full pl-9 pr-3 py-2 border border-violet-500/15 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500 text-sm bg-slate-900/30 text-white placeholder-slate-500 transition-all duration-300"
+                                            className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
                                             placeholder="name@company.com"
                                         />
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                                <div className="space-y-1.5">
+                                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                                         Password
                                     </label>
                                     <div className="relative">
-                                        <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-violet-400/70" />
+                                        <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10" />
                                         <input
                                             type={showPassword ? 'text' : 'password'}
                                             required
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
-                                            className="w-full pl-9 pr-9 py-2 border border-violet-500/15 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500 text-sm bg-slate-900/30 text-white placeholder-slate-500 transition-all duration-300"
+                                            className="w-full pl-9 pr-10 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
                                             placeholder="••••••••"
                                         />
                                         <button
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer z-10"
                                         >
-                                            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                            {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                                         </button>
                                     </div>
                                 </div>
@@ -204,12 +214,15 @@ export default function Login({ onLogin }) {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full btn-primary py-2.5 rounded-lg font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-6 cursor-pointer"
+                                    className="w-full py-2.5 rounded-lg font-semibold text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 mt-5 cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white"
                                 >
                                     {loading ? (
-                                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                                     ) : (
-                                        'Sign In'
+                                        <>
+                                            Sign In
+                                            <ArrowRight size={14} />
+                                        </>
                                     )}
                                 </button>
 
@@ -220,99 +233,102 @@ export default function Login({ onLogin }) {
                                         setPassword('123456')
                                         toast.success('Demo admin credentials filled!')
                                     }}
-                                    className="w-full py-2 px-3 rounded-lg border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 text-xs font-medium transition-all flex items-center justify-center gap-2 cursor-pointer mt-3"
+                                    className="w-full py-2 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer mt-2"
                                 >
-                                    <Sparkles size={14} className="text-violet-400" />
-                                    Fill Demo Admin (admin@gmail.com)
+                                    <Sparkles size={12} className="text-indigo-600" />
+                                    Quick Demo Access
                                 </button>
                             </form>
                         ) : (
                             <form onSubmit={handleRegisterSubmit} className="space-y-4">
-                                <div>
-                                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                                <div className="space-y-1.5">
+                                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                                         Full Name
                                     </label>
                                     <div className="relative">
-                                        <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-violet-400/70" />
+                                        <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10" />
                                         <input
                                             type="text"
                                             required
                                             value={name}
                                             onChange={(e) => setName(e.target.value)}
-                                            className="w-full pl-9 pr-3 py-2 border border-violet-500/15 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500 text-sm bg-slate-900/30 text-white placeholder-slate-500 transition-all duration-300"
+                                            className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
                                             placeholder="John Doe"
                                         />
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                                <div className="space-y-1.5">
+                                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                                         Email Address
                                     </label>
                                     <div className="relative">
-                                        <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-violet-400/70" />
+                                        <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10" />
                                         <input
                                             type="email"
                                             required
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            className="w-full pl-9 pr-3 py-2 border border-violet-500/15 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500 text-sm bg-slate-900/30 text-white placeholder-slate-500 transition-all duration-300"
+                                            className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
                                             placeholder="name@company.com"
                                         />
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                                <div className="space-y-1.5">
+                                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                                         Password
                                     </label>
                                     <div className="relative">
-                                        <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-violet-400/70" />
+                                        <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10" />
                                         <input
                                             type={showPassword ? 'text' : 'password'}
                                             required
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
-                                            className="w-full pl-9 pr-9 py-2 border border-violet-500/15 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500 text-sm bg-slate-900/30 text-white placeholder-slate-500 transition-all duration-300"
+                                            className="w-full pl-9 pr-10 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
                                             placeholder="Min. 6 characters"
                                         />
                                         <button
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer z-10"
                                         >
-                                            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                            {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                                         </button>
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                                <div className="space-y-1.5">
+                                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                                         System Role
                                     </label>
                                     <div className="relative">
-                                        <Shield size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-violet-400/70" />
+                                        <Shield size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10" />
                                         <select
                                             value={role}
                                             onChange={(e) => setRole(e.target.value)}
-                                            className="w-full pl-9 pr-8 py-2 border border-violet-500/15 rounded-lg focus:outline-none focus:ring-1 focus:ring-violet-500 focus:border-violet-500 text-sm appearance-none bg-slate-900/40 text-white transition-all duration-300"
+                                            className="w-full pl-9 pr-8 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs appearance-none bg-white text-slate-900 cursor-pointer"
                                         >
-                                            <option value="user" className="bg-[#0f0b29] text-slate-200">Employee (User)</option>
-                                            <option value="admin" className="bg-[#0f0b29] text-slate-200">HR Manager (Admin)</option>
+                                            <option value="user">Employee (User)</option>
+                                            <option value="admin">HR Manager (Admin)</option>
                                         </select>
-                                        <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10" />
                                     </div>
                                 </div>
 
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full btn-primary py-2.5 rounded-lg font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-6 cursor-pointer"
+                                    className="w-full py-2.5 rounded-lg font-semibold text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 mt-5 cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white"
                                 >
                                     {loading ? (
-                                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                                     ) : (
-                                        'Create Account'
+                                        <>
+                                            Create Account
+                                            <ArrowRight size={14} />
+                                        </>
                                     )}
                                 </button>
                             </form>
@@ -322,9 +338,12 @@ export default function Login({ onLogin }) {
 
                 {/* Footer */}
                 <div className="text-center mt-6">
-                    <p className="text-xs text-violet-400/50 font-mono tracking-wider">
-                        Secure Access Portal &bull; HR Management System
-                    </p>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200">
+                        <Fingerprint size={12} className="text-slate-400" />
+                        <p className="text-[11px] text-slate-500 font-medium">
+                            Secure Access Portal
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>

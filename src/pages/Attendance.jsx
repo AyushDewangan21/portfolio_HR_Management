@@ -19,39 +19,29 @@ const Attendance = () => {
     };
 
     return (
-        <div className="h-screen flex flex-col bg-gray-50 overflow-hidden">
-            {/* Header Section */}
-            <div className="bg-gray-100 border-gray-200 sticky top-0 z-20">
-                <div className="px-10 py-2">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h1 className="text-md font-bold text-gray-900 flex items-center gap-2">
-                                <Clock size={16} className="text-indigo-600" />
-                                Attendance Management
-                            </h1>
-
-                        </div>
-                        <div className="hidden md:flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg border border-gray-200">
-                            <Calendar size={14} className="text-gray-400" />
-                            <span className="text-xs text-gray-600">
-                                {new Date().toLocaleDateString('en-IN', {
-                                    weekday: 'long',
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric'
-                                })}
-                            </span>
-                        </div>
-                    </div>
+        <div className="min-h-screen flex flex-col bg-[#f8f9fa]">
+            {/* Open Editorial Header */}
+            <div className="bg-white px-4 lg:px-5 py-2.5 flex items-center justify-between">
+                <div>
+                    <h1 className="text-base font-semibold text-neutral-900 tracking-tight">
+                        Attendance Management
+                    </h1>
+                </div>
+                <div className="hidden md:flex items-center gap-2 text-xs text-neutral-500">
+                    <Calendar size={13} className="text-neutral-400" />
+                    <span>
+                        {new Date().toLocaleDateString('en-IN', {
+                            weekday: 'long',
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric'
+                        })}
+                    </span>
                 </div>
             </div>
 
-            {/* Summary Stats Cards - Only for Daily View */}
-
-
-
             {/* Main Content */}
-            <div className="p-8 pt-2 flex-grow overflow-hidden">
+            <div className="px-4 lg:px-5 py-3 flex-grow bg-[#f8f9fa]">
                 {activeSubTab === 'daily' ? (
                     <Attendancedaily />
                 ) : (

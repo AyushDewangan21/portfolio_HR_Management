@@ -329,73 +329,159 @@ export default function LeaveManagement() {
   }
 
   return (
-    <div className="px-8 py-6 mesh-surface min-h-screen">
-      {/* Header Section */}
-      <div className="flex justify-between items-center mb-6">
+    <div className="min-h-screen bg-[#f8f9fa] text-neutral-900 p-4 lg:p-5 space-y-3.5">
+      {/* Open Borderless Header */}
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h1 className={`text-3xl font-bold tracking-tight flex items-center gap-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-            <Calendar size={28} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
+          <h1 className="text-lg font-semibold tracking-tight text-neutral-900">
             Leave Management
           </h1>
-          <p className={`text-sm mt-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>
-            Apply, track, and manage employee leave requests. Employee status auto-updates to Inactive on approved leave.
+          <p className="text-xs mt-0.5 text-neutral-500">
+            Apply, track, and manage employee leave requests. Employee status auto-updates on approval.
           </p>
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 transition-colors cursor-pointer text-xs font-medium"
         >
-          <Plus size={18} />
+          <Plus size={14} />
           New Leave Request
         </button>
       </div>
 
-      {/* Filter and Search Section */}
-      <div className="flex gap-4 mb-4 items-center flex-wrap">
-        {/* Status Filter Dropdown */}
-        <div className="relative">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className={`pl-9 pr-8 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 appearance-none cursor-pointer ${
-              theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white'
-            }`}
-          >
-            <option value="all" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>All Leaves ({leaves.length})</option>
-            <option value="Pending" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Pending ({pendingCount})</option>
-            <option value="Approved" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Approved ({approvedCount})</option>
-            <option value="Rejected" className={theme === 'light' ? 'bg-white text-slate-900' : 'bg-[#0f0a28] text-white'}>Rejected ({rejectedCount})</option>
-          </select>
-          <Filter size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${theme === 'light' ? 'text-gray-400' : 'text-violet-400'}`} />
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-            <svg className={`w-4 h-4 ${theme === 'light' ? 'text-gray-400' : 'text-violet-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
+      {/* Editorial Leave Summary + Interactive Leave Type Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+        <div className="lg:col-span-7 bg-white rounded-xl border border-neutral-200 p-4 animate-card-1 flex flex-col justify-between">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-3 border-b border-neutral-100">
+            <div onClick={() => setStatusFilter('all')} className="cursor-pointer hover:opacity-80">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Total Requests</p>
+              <p className="text-2xl font-semibold text-neutral-900 tabular-nums">{leaves.length}</p>
+            </div>
+            <div onClick={() => setStatusFilter('Pending')} className="cursor-pointer hover:opacity-80">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Pending Review</p>
+              <p className="text-2xl font-semibold text-amber-600 tabular-nums">{pendingCount}</p>
+            </div>
+            <div onClick={() => setStatusFilter('Approved')} className="cursor-pointer hover:opacity-80">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Approved</p>
+              <p className="text-2xl font-semibold text-emerald-600 tabular-nums">{approvedCount}</p>
+            </div>
+            <div onClick={() => setStatusFilter('Rejected')} className="cursor-pointer hover:opacity-80">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Rejected</p>
+              <p className="text-2xl font-semibold text-rose-600 tabular-nums">{rejectedCount}</p>
+            </div>
+          </div>
+          <div className="pt-3 space-y-2">
+            <div className="flex h-2 w-full rounded-full overflow-hidden bg-neutral-100 gap-0.5">
+              {leaves.length > 0 && (
+                <>
+                  <div style={{ width: `${(approvedCount / leaves.length) * 100}%` }} className="h-full bg-emerald-500 animate-grow-x" />
+                  <div style={{ width: `${(pendingCount / leaves.length) * 100}%` }} className="h-full bg-amber-400 animate-grow-x" />
+                  <div style={{ width: `${(rejectedCount / leaves.length) * 100}%` }} className="h-full bg-rose-500 animate-grow-x" />
+                </>
+              )}
+            </div>
+            <div className="flex items-center gap-4 text-[10px] text-neutral-500">
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" />Approved ({leaves.length ? Math.round((approvedCount / leaves.length) * 100) : 0}%)</span>
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400" />Pending ({leaves.length ? Math.round((pendingCount / leaves.length) * 100) : 0}%)</span>
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-500" />Rejected ({leaves.length ? Math.round((rejectedCount / leaves.length) * 100) : 0}%)</span>
+            </div>
           </div>
         </div>
 
+        {/* Interactive Leave Type Horizontal Bar Chart */}
+        <div className="lg:col-span-5 bg-white rounded-xl border border-neutral-200 p-4 animate-card-2">
+          <div className="flex items-center justify-between mb-2.5">
+            <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Leave Types Breakdown</p>
+            {searchTerm && (
+              <button onClick={() => setSearchTerm('')} className="text-[10px] text-neutral-500 hover:text-neutral-900 cursor-pointer">
+                Reset
+              </button>
+            )}
+          </div>
+          {(() => {
+            const typeCounts = {};
+            leaves.forEach(l => {
+              const t = l.leave_type || 'Other';
+              typeCounts[t] = (typeCounts[t] || 0) + 1;
+            });
+            const topTypes = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+            const maxT = topTypes[0]?.[1] || 1;
+            return topTypes.length === 0 ? (
+              <p className="text-xs text-neutral-400 py-6 text-center">No leave data yet</p>
+            ) : (
+              <div className="space-y-2">
+                {topTypes.map(([type, cnt]) => (
+                  <div
+                    key={type}
+                    onClick={() => setSearchTerm(searchTerm === type ? '' : type)}
+                    className="cursor-pointer group"
+                  >
+                    <div className="flex justify-between text-[11px] mb-0.5">
+                      <span className={`truncate ${searchTerm === type ? 'font-semibold text-neutral-900' : 'text-neutral-600 group-hover:text-neutral-900'}`}>{type}</span>
+                      <span className="font-mono font-medium text-neutral-800 tabular-nums">{cnt}</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full animate-grow-x transition-colors ${searchTerm === type ? 'bg-neutral-900' : 'bg-emerald-500 group-hover:bg-emerald-600'}`}
+                        style={{ width: `${Math.max(8, (cnt / maxT) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
+      </div>
+
+      {/* Unique Status Filter Tabs + Search */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1">
+          {[
+            { value: 'all', label: 'All Leaves', count: leaves.length },
+            { value: 'Pending', label: 'Pending', count: pendingCount },
+            { value: 'Approved', label: 'Approved', count: approvedCount },
+            { value: 'Rejected', label: 'Rejected', count: rejectedCount },
+          ].map(tab => (
+            <button
+              key={tab.value}
+              onClick={() => setStatusFilter(tab.value)}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                statusFilter === tab.value
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span className={`text-[10px] tabular-nums px-1.5 rounded-full ${
+                statusFilter === tab.value ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-500'
+              }`}>
+                {tab.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
         {/* Search Bar */}
-        <div className="relative flex-1 max-w-sm">
-          <Search size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme === 'light' ? 'text-gray-400' : 'text-violet-400'}`} />
+        <div className="relative w-full sm:w-64">
+          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
           <input
             type="text"
-            placeholder="Search by name, ID or leave type..."
+            placeholder="Search name, ID or leave type..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className={`w-full pl-9 pr-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
-              theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-400'
-            }`}
+            className="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs focus:outline-none focus:border-neutral-400 bg-white border-neutral-200 text-neutral-900 placeholder-neutral-400"
           />
         </div>
       </div>
 
       {/* Main Table Section */}
-      <div className={`border rounded-2xl overflow-hidden shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
+      <div key={statusFilter} className="border rounded-xl overflow-hidden bg-white border-neutral-200 animate-tab-enter">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className={theme === 'light' ? 'bg-gray-50 border-b border-gray-200' : 'bg-white/5 border-b border-violet-500/20'}>
+          <table className="w-full text-xs">
+            <thead className="bg-white border-b border-neutral-200">
               <tr>
-                <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Employee ID</th>
+                <th className="text-left px-4 py-3 font-medium text-neutral-400 text-[11px]">Employee ID</th>
                 <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Employee Name</th>
                 <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Leave Type</th>
                 <th className={`text-left px-4 py-3 font-medium ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>From Date</th>
@@ -496,10 +582,8 @@ export default function LeaveManagement() {
 
       {/* New Request Modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
-          <div className={`max-w-lg w-full max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${
-            theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
-          }`} onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-slate-900/25 z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
+          <div className="max-w-lg w-full max-h-[90vh] overflow-y-auto rounded-xl border bg-white border-slate-200 text-slate-900" onClick={e => e.stopPropagation()}>
             <div className={`flex justify-between items-center p-4 border-b sticky top-0 z-10 ${
               theme === 'light' ? 'bg-white border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
             }`}>
@@ -670,10 +754,8 @@ export default function LeaveManagement() {
 
       {/* Details View Modal */}
       {detailsLeave && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setDetailsLeave(null)}>
-          <div className={`max-w-md w-full max-h-[80vh] overflow-y-auto rounded-2xl border shadow-2xl ${
-            theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
-          }`} onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-slate-900/25 z-50 flex items-center justify-center p-4" onClick={() => setDetailsLeave(null)}>
+          <div className="max-w-md w-full max-h-[80vh] overflow-y-auto rounded-xl border bg-white border-slate-200 text-slate-900" onClick={e => e.stopPropagation()}>
             <div className={`flex justify-between items-center p-4 border-b sticky top-0 ${
               theme === 'light' ? 'bg-white border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
             }`}>

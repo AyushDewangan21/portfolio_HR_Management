@@ -886,86 +886,102 @@ const Roster = () => {
     };
 
     return (
-        <div className={`p-4 pl-7 pr-5 min-h-screen w-full max-w-full overflow-x-hidden ${theme === 'light' ? 'bg-slate-50 text-slate-900' : 'mesh-surface text-white'}`}>
-            {/* Header */}
-            <div className="flex justify-between items-center mb-4">
+        <div className="p-4 lg:p-5 min-h-screen w-full max-w-full overflow-x-hidden bg-[#f8f9fa] text-neutral-900">
+            {/* Open Editorial Header */}
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-3.5">
                 <div>
-                    <h1 className="text-xl font-black tracking-tight flex items-center gap-2" style={{ color: theme === 'light' ? undefined : '#ffffff', textShadow: theme === 'light' ? undefined : '0 0 20px rgba(167, 139, 250, 0.6)' }}>
-                        <div className="p-2 rounded-xl glow-icon-violet">
-                            <Calendar size={18} className="text-violet-400" />
-                        </div>
+                    <h1 className="text-lg font-semibold tracking-tight text-neutral-900">
                         Shift Roster
                     </h1>
-                    <p className={`text-xs mt-0.5 ml-10 ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>
-                        Manage employee shifts and schedules
+                    <p className="text-xs mt-0.5 text-neutral-500">
+                        Manage employee shifts and weekly schedules
                     </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     <button
                         onClick={() => setShowManageShiftsModal(true)}
-                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all border cursor-pointer ${
-                            theme === 'light' ? 'bg-slate-700 hover:bg-slate-800 text-white' : 'glass-card border-white/10 text-white hover:brightness-125'
-                        }`}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium text-xs transition-colors border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 cursor-pointer"
                     >
-                        <Database size={14} className="text-violet-400" />
+                        <Database size={13} className="text-neutral-500" />
                         Manage Shifts
                     </button>
                     <button
                         onClick={handleOpenBulkAssignModal}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs transition-all shadow-lg cursor-pointer"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium text-xs transition-colors cursor-pointer"
                     >
-                        <Plus size={14} />
+                        <Plus size={13} />
                         Bulk Assign
                     </button>
                     <button
                         onClick={fetchRosterData}
                         disabled={loading}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 btn-primary font-bold text-xs transition-all rounded-xl shadow-lg cursor-pointer disabled:opacity-50"
-                        style={{ color: '#ffffff' }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-neutral-50 border border-neutral-200 text-neutral-700 font-medium text-xs transition-colors rounded-lg cursor-pointer disabled:opacity-50"
                     >
-                        <RefreshCw size={14} className={loading ? 'animate-spin' : ''} style={{ color: '#ffffff' }} />
-                        <span style={{ color: '#ffffff' }}>Refresh</span>
+                        <RefreshCw size={13} className={loading ? 'animate-spin text-neutral-500' : 'text-neutral-500'} />
+                        <span>Refresh</span>
                     </button>
                     <button
                         onClick={downloadExcel}
                         disabled={filteredEmployees.length === 0}
-                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${filteredEmployees.length === 0
-                            ? 'bg-gray-500 opacity-50 cursor-not-allowed text-white'
-                            : 'bg-green-600 hover:bg-green-700 text-white shadow-lg'
+                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-medium text-xs transition-colors cursor-pointer ${filteredEmployees.length === 0
+                            ? 'bg-neutral-100 text-neutral-400 border border-neutral-200 cursor-not-allowed'
+                            : 'bg-neutral-900 hover:bg-neutral-800 text-white'
                             }`}
                     >
-                        <Download size={14} />
+                        <Download size={13} />
                         Export
                     </button>
                 </div>
             </div>
 
-            {/* View Mode Tabs */}
-            <div className={`flex items-center gap-2 mb-4 border-b ${theme === 'light' ? 'border-gray-200' : 'border-violet-500/20'}`}>
-                <button
-                    onClick={() => setViewMode('weekly')}
-                    className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${viewMode === 'weekly'
-                        ? 'border-indigo-500 text-indigo-400'
-                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
-                        }`}
-                >
-                    <LayoutGrid size={14} />
-                    Roster View
-                </button>
-                <button
-                    onClick={() => setViewMode('range')}
-                    className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-all border-b-2 cursor-pointer ${viewMode === 'range'
-                        ? 'border-indigo-500 text-indigo-400'
-                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
-                        }`}
-                >
-                    <CalendarRange size={14} />
-                    Date Range View
-                </button>
+            {/* View Mode Tabs + Shift Pills */}
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-1">
+                    <button
+                        onClick={() => setViewMode('weekly')}
+                        className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${viewMode === 'weekly'
+                            ? 'bg-neutral-900 text-white'
+                            : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50'
+                            }`}
+                    >
+                        <LayoutGrid size={13} />
+                        Roster View
+                    </button>
+                    <button
+                        onClick={() => setViewMode('range')}
+                        className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${viewMode === 'range'
+                            ? 'bg-neutral-900 text-white'
+                            : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50'
+                            }`}
+                    >
+                        <CalendarRange size={13} />
+                        Date Range View
+                    </button>
+                </div>
+
+                {/* Shift Types Overview Strip */}
+                {shifts.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {shifts.slice(0, 5).map(s => (
+                            <span
+                                key={s.id}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-neutral-200 text-[11px] font-medium text-neutral-700"
+                            >
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                {s.shift_name}
+                                {s.start_time && s.end_time && (
+                                    <span className="text-neutral-400 font-mono text-[10px]">
+                                        {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+                                    </span>
+                                )}
+                            </span>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {/* Filters */}
-            <div className={`p-4 mb-4 rounded-2xl border transition-all ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
+            <div key={viewMode} className="p-3 mb-3.5 rounded-xl border bg-white border-neutral-200 animate-tab-enter">
                 {viewMode === 'weekly' ? (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
@@ -1129,7 +1145,7 @@ const Roster = () => {
 
             {/* Roster Table - Weekly View */}
             {viewMode === 'weekly' ? (
-                <div className={`border rounded-2xl overflow-hidden shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
+                <div className="border rounded-xl overflow-hidden bg-white border-slate-200">
                     <div className="overflow-x-auto overflow-y-auto max-h-[67vh]">
                         <table className="w-full text-xs relative border-collapse">
                             <thead className={`sticky top-0 z-20 ${theme === 'light' ? 'bg-gray-50 border-b border-gray-200' : 'bg-[#0f0a28] border-b border-violet-500/20'}`}>
@@ -1439,10 +1455,8 @@ const Roster = () => {
 
             {/* Assign Shift Modal */}
             {showAssignModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowAssignModal(false)}>
-                    <div className={`max-w-md w-full shadow-2xl rounded-2xl overflow-hidden border ${
-                        theme === 'light' ? 'bg-white border-gray-100 text-slate-800' : 'bg-[#0f0a28] border-violet-500/30 text-white'
-                    }`} onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-slate-900/25 flex items-center justify-center z-50 p-4" onClick={() => setShowAssignModal(false)}>
+                    <div className="max-w-md w-full rounded-xl overflow-hidden border bg-white border-slate-200 text-slate-900" onClick={e => e.stopPropagation()}>
                         <div className={`flex justify-between items-center p-4 border-b ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-white/5 border-violet-500/20'}`}>
                             <h3 className={`text-sm font-bold flex items-center gap-2 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>
                                 <ClockIcon size={16} className="text-indigo-400" />
@@ -1564,7 +1578,7 @@ const Roster = () => {
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors rounded-xl shadow-lg cursor-pointer"
+                                    className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors rounded-lg cursor-pointer"
                                 >
                                     Save Shift
                                 </button>
@@ -1576,10 +1590,8 @@ const Roster = () => {
 
             {/* Bulk Assign Shift Modal */}
             {showBulkAssignModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowBulkAssignModal(false)}>
-                    <div className={`max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl rounded-2xl border ${
-                        theme === 'light' ? 'bg-white border-gray-100 text-slate-800' : 'bg-[#0f0a28] border-violet-500/30 text-white'
-                    }`} onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-slate-900/25 flex items-center justify-center z-50 p-4" onClick={() => setShowBulkAssignModal(false)}>
+                    <div className="max-w-2xl w-full max-h-[90vh] overflow-y-auto rounded-xl border bg-white border-slate-200 text-slate-900" onClick={e => e.stopPropagation()}>
                         <div className={`flex justify-between items-center p-4 border-b sticky top-0 z-10 ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-[#0f0a28] border-violet-500/20'}`}>
                             <h3 className={`text-sm font-bold flex items-center gap-2 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>
                                 <Plus size={16} className="text-emerald-400" />
@@ -1747,7 +1759,7 @@ const Roster = () => {
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors rounded-xl shadow-lg cursor-pointer"
+                                    className="px-4 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors rounded-lg cursor-pointer"
                                 >
                                     Assign Bulk Shifts
                                 </button>
@@ -1760,16 +1772,14 @@ const Roster = () => {
             {/* Slide Panel - Right to Left */}
             <div className={`fixed inset-0 overflow-hidden z-50 ${isSlidePanelOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
                 <div
-                    className={`absolute inset-0 bg-black transition-opacity duration-300 ${isSlidePanelOpen ? 'opacity-60 backdrop-blur-sm' : 'opacity-0'}`}
+                    className={`absolute inset-0 bg-slate-900/25 transition-opacity duration-300 ${isSlidePanelOpen ? 'opacity-100' : 'opacity-0'}`}
                     onClick={() => {
                         setIsSlidePanelOpen(false);
                         setSelectedEmployee(null);
                     }}
                 />
 
-                <div className={`absolute inset-y-0 right-0 max-w-3xl w-full shadow-2xl transform transition-transform duration-300 ease-in-out border-l ${
-                    theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
-                } ${isSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                <div className={`absolute inset-y-0 right-0 max-w-3xl w-full transform transition-transform duration-300 ease-in-out border-l bg-white border-slate-200 text-slate-900 ${isSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
                     {selectedEmployee && (
                         <div className="h-full flex flex-col">
                             {/* Header */}
@@ -1941,7 +1951,7 @@ const Roster = () => {
                                     </button>
                                     <button
                                         onClick={handleAssignShift}
-                                        className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors rounded-xl shadow-lg flex items-center gap-1.5 cursor-pointer"
+                                        className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors rounded-lg flex items-center gap-1.5 cursor-pointer"
                                     >
                                         <CheckCircle size={14} />
                                         Save Changes
@@ -1956,15 +1966,13 @@ const Roster = () => {
             {/* Slide Panel - Right to Left for Weekly Range Roster Edit */}
             <div className={`fixed inset-0 overflow-hidden z-50 ${isEditSlidePanelOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
                 <div
-                    className={`absolute inset-0 bg-black transition-opacity duration-300 ${isEditSlidePanelOpen ? 'opacity-60 backdrop-blur-sm' : 'opacity-0'}`}
+                    className={`absolute inset-0 bg-slate-900/25 transition-opacity duration-300 ${isEditSlidePanelOpen ? 'opacity-100' : 'opacity-0'}`}
                     onClick={() => {
                         setIsEditSlidePanelOpen(false);
                     }}
                 />
 
-                <div className={`absolute inset-y-0 right-0 max-w-3xl w-full shadow-2xl transform transition-transform duration-300 ease-in-out border-l ${
-                    theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
-                } ${isEditSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                <div className={`absolute inset-y-0 right-0 max-w-3xl w-full transform transition-transform duration-300 ease-in-out border-l bg-white border-slate-200 text-slate-900 ${isEditSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
                     {isEditSlidePanelOpen && (
                         <div className="h-full flex flex-col">
                             {/* Header */}
@@ -2121,10 +2129,8 @@ const Roster = () => {
 
             {/* Manage Custom Shifts Modal */}
             {showManageShiftsModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { setShowManageShiftsModal(false); resetShiftForm(); }}>
-                    <div className={`max-w-4xl w-full shadow-2xl rounded-2xl overflow-hidden border flex flex-col max-h-[85vh] ${
-                        theme === 'light' ? 'bg-white border-gray-100 text-slate-800' : 'bg-[#0f0a28] border-violet-500/30 text-white'
-                    }`} onClick={e => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-slate-900/25 flex items-center justify-center z-50 p-4" onClick={() => { setShowManageShiftsModal(false); resetShiftForm(); }}>
+                    <div className="max-w-4xl w-full rounded-xl overflow-hidden border flex flex-col max-h-[85vh] bg-white border-slate-200 text-slate-900" onClick={e => e.stopPropagation()}>
                         {/* Header */}
                         <div className={`flex justify-between items-center p-4 border-b ${theme === 'light' ? 'bg-gray-50 border-gray-100' : 'bg-white/5 border-violet-500/20'}`}>
                             <div>
@@ -2300,7 +2306,7 @@ const Roster = () => {
                                         )}
                                         <button
                                             type="submit"
-                                            className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors flex items-center gap-1.5 shadow-lg cursor-pointer"
+                                            className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                                         >
                                             <CheckCircle size={14} />
                                             {editingShiftId ? 'Update Shift' : 'Add Shift'}

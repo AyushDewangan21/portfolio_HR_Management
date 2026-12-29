@@ -1,18 +1,18 @@
-import { useState, useEffect } from 'react'
-import { Users, UserCheck, Clock, UserX, Briefcase, Calendar, TrendingUp, Award, PieChart, Filter, Search, AlertCircle, Eye } from 'lucide-react'
+import { useState, useEffect, useMemo } from 'react'
+import {
+    Users, UserCheck, Clock, UserX, Calendar, AlertCircle,
+    Search, MoreVertical, TrendingUp, BarChart2, ChevronLeft, ChevronRight, RefreshCw
+} from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useTheme } from '../context/ThemeContext'
 
 export default function Dashboard() {
-    const { theme } = useTheme()
     // Employee stats
     const [totalEmployee, setTotalEmployee] = useState(0)
     const [activeEmployee, setActiveEmployee] = useState(0)
     const [leftEmployee, setLeftEmployee] = useState(0)
     const [inactiveEmployee, setInactiveEmployee] = useState(0)
-    const [leaveThisMonth, setLeaveThisMonth] = useState(0)
 
-    // Attendance stats for today
+    // Attendance stats for selected date
     const [todayAttendance, setTodayAttendance] = useState({
         present: 0,
         absent: 0,
@@ -35,11 +35,23 @@ export default function Dashboard() {
     const [statusDistribution, setStatusDistribution] = useState([])
     const [selectedDate, setSelectedDate] = useState(getTodayStr())
 
-    // States for unified detailed employees modal and lists
+    // Lists for detail modal & right-hand directory table
     const [presentEmployeesList, setPresentEmployeesList] = useState([])
     const [absentEmployeesList, setAbsentEmployeesList] = useState([])
     const [lateEmployeesList, setLateEmployeesList] = useState([])
     const [halfDayEmployeesList, setHalfDayEmployeesList] = useState([])
+
+    // 14-day trend data
+    const [trendData, setTrendData] = useState([])
+    const [chartType, setChartType] = useState('line') // 'line' | 'bar'
+    const [hoveredTrendIdx, setHoveredTrendIdx] = useState(null)
+
+    // Right panel table controls
+    const [directoryTab, setDirectoryTab] = useState('All') // 'All' | 'Present' | 'Late' | 'Absent' | 'Recent'
+    const [directorySearch, setDirectorySearch] = useState('')
+    const [directoryPage, setDirectoryPage] = useState(1)
+    const [pageSize, setPageSize] = useState(10)
+
     const [detailModal, setDetailModal] = useState({
         isOpen: false,
         title: '',
@@ -48,15 +60,14 @@ export default function Dashboard() {
         type: 'Present'
     })
 
-    // Fetch employees on mount
     useEffect(() => {
         fetchEmployees()
     }, [])
 
-    // Fetch attendance whenever selectedDate changes
     useEffect(() => {
         if (selectedDate) {
             fetchAttendanceForDate(selectedDate)
+            fetchAttendanceTrend(selectedDate)
         }
     }, [selectedDate])
 
@@ -70,71 +81,38 @@ export default function Dashboard() {
 
             if (error) throw error
 
-            // Calculate statistics
             const total = data?.length || 0
             const active = data?.filter(emp => emp.status === 'Active').length || 0
             const inactive = data?.filter(emp => emp.status === 'Inactive').length || 0
             const left = data?.filter(emp => emp.status === 'Left').length || 0
 
-            // Calculate left this month
-            const currentDate = new Date()
-            const currentMonth = currentDate.getMonth()
-            const currentYear = currentDate.getFullYear()
-
-            const leftThisMonth = data?.filter(emp => {
-                if (emp.status !== 'Left') return false
-                const leftDate = new Date(emp.updated_at || emp.created_at)
-                return leftDate.getMonth() === currentMonth && leftDate.getFullYear() === currentYear
-            }).length || 0
-
             setTotalEmployee(total)
             setActiveEmployee(active)
             setInactiveEmployee(inactive)
             setLeftEmployee(left)
-            setLeaveThisMonth(leftThisMonth)
+            setRecentEmployees(data?.slice(0, 10) || [])
 
-            // Get recent employees (last 5)
-            const recent = data?.slice(0, 5) || []
-            setRecentEmployees(recent)
-
-            // Calculate status distribution for pie chart
             const statusData = [
                 {
                     name: 'Active',
                     count: active,
                     percentage: total ? Math.round((active / total) * 100) : 0,
-                    color: '#06d6a0',
-                    gradStart: '#06d6a0',
-                    gradEnd: '#0ea5e9',
-                    bgColor: 'bg-emerald-100',
-                    badgeColor: 'bg-emerald-100 text-emerald-700',
-                    textColor: 'text-emerald-400'
+                    color: '#22c55e',
                 },
                 {
                     name: 'Inactive',
                     count: inactive,
                     percentage: total ? Math.round((inactive / total) * 100) : 0,
-                    color: '#fbbf24',
-                    gradStart: '#fbbf24',
-                    gradEnd: '#fb923c',
-                    bgColor: 'bg-amber-100',
-                    badgeColor: 'bg-amber-100 text-amber-700',
-                    textColor: 'text-amber-400'
+                    color: '#bef264',
                 },
                 {
                     name: 'Left',
                     count: left,
                     percentage: total ? Math.round((left / total) * 100) : 0,
-                    color: '#f43f5e',
-                    gradStart: '#f43f5e',
-                    gradEnd: '#c026d3',
-                    bgColor: 'bg-rose-100',
-                    badgeColor: 'bg-rose-100 text-rose-700',
-                    textColor: 'text-rose-400'
+                    color: '#e11d48',
                 }
             ]
             setStatusDistribution(statusData)
-
         } catch (error) {
             console.error('Error fetching employees:', error)
         } finally {
@@ -142,11 +120,9 @@ export default function Dashboard() {
         }
     }
 
-    // Fetch attendance statistics for selected date and categorize employees
     const fetchAttendanceForDate = async (targetDate) => {
         const dateStr = targetDate || selectedDate || getTodayStr()
         try {
-            // Fetch all active employees
             const { data: activeEmployees, error: empError } = await supabase
                 .from('employees')
                 .select('employee_id, name_as_per_aadhar, designation, joining_place')
@@ -154,7 +130,6 @@ export default function Dashboard() {
 
             if (empError) throw empError
 
-            // Fetch attendance logs for selected date
             const { data: attendanceLogs, error: attError } = await supabase
                 .from('attendance_logs')
                 .select('status, employee_id, store_name, in_time, late_minute')
@@ -194,13 +169,12 @@ export default function Dashboard() {
                         presentList.push(empWithStore)
                     }
                 } else {
-                    const empAbsent = {
+                    absentList.push({
                         ...emp,
                         status: 'Absent',
                         in_time: null,
                         late_minute: null
-                    }
-                    absentList.push(empAbsent)
+                    })
                 }
             })
 
@@ -217,9 +191,54 @@ export default function Dashboard() {
                 totalPresent: presentList.length + lateList.length,
                 totalAbsent: absentList.length
             })
-
         } catch (error) {
             console.error('Error fetching attendance for date:', error)
+        }
+    }
+
+    const fetchAttendanceTrend = async (endDateStr) => {
+        try {
+            const end = new Date((endDateStr || getTodayStr()) + 'T00:00:00')
+            const dates = []
+            for (let i = 13; i >= 0; i--) {
+                const d = new Date(end)
+                d.setDate(end.getDate() - i)
+                const yyyy = d.getFullYear()
+                const mm = String(d.getMonth() + 1).padStart(2, '0')
+                const dd = String(d.getDate()).padStart(2, '0')
+                dates.push({
+                    dateStr: `${yyyy}-${mm}-${dd}`,
+                    label: d.toLocaleDateString('en-US', { day: '2-digit', month: 'short' })
+                })
+            }
+
+            const startDate = dates[0].dateStr
+            const endDate = dates[dates.length - 1].dateStr
+
+            const { data: logs, error } = await supabase
+                .from('attendance_logs')
+                .select('attendance_date, status')
+                .gte('attendance_date', startDate)
+                .lte('attendance_date', endDate)
+
+            if (error) throw error
+
+            const byDate = new Map()
+            dates.forEach(d => byDate.set(d.dateStr, { present: 0, late: 0, absent: 0, label: d.label, dateStr: d.dateStr }))
+
+            logs?.forEach(log => {
+                const entry = byDate.get(log.attendance_date)
+                if (!entry) return
+                if (log.status === 'Present') entry.present += 1
+                else if (log.status === 'Late') {
+                    entry.late += 1
+                    entry.present += 1
+                } else if (log.status === 'Absent') entry.absent += 1
+            })
+
+            setTrendData(Array.from(byDate.values()))
+        } catch (err) {
+            console.error('Error fetching attendance trend:', err)
         }
     }
 
@@ -227,7 +246,6 @@ export default function Dashboard() {
         let title = ''
         let subtitle = ''
         let employeesList = []
-
         const dateDisplay = selectedDate === getTodayStr() ? 'today' : selectedDate
 
         switch (type) {
@@ -264,677 +282,805 @@ export default function Dashboard() {
         })
     }
 
-    // Refresh attendance data
     const refreshAttendance = async () => {
-        await fetchAttendanceForDate(selectedDate)
-        await fetchEmployees()
+        await Promise.all([
+            fetchAttendanceForDate(selectedDate),
+            fetchAttendanceTrend(selectedDate),
+            fetchEmployees()
+        ])
     }
 
     const formatTimeIST = (timeStr) => {
         if (!timeStr) return '-'
         try {
-            let formatted = timeStr.trim();
+            let formatted = timeStr.trim()
             if (formatted.includes('T')) {
-                const date = new Date(formatted);
+                const date = new Date(formatted)
                 if (!isNaN(date.getTime())) {
                     return new Intl.DateTimeFormat('en-US', {
                         timeZone: 'Asia/Kolkata',
                         hour: 'numeric',
                         minute: '2-digit',
                         hour12: true
-                    }).format(date);
+                    }).format(date)
                 }
             } else if (formatted.match(/^\d{1,2}:\d{2}(:\d{2})?$/)) {
-                const [hStr, mStr] = formatted.split(':');
-                const h = parseInt(hStr, 10);
-                const ampm = h >= 12 ? 'PM' : 'AM';
-                const displayH = h % 12 === 0 ? 12 : h % 12;
-                return `${displayH}:${mStr} ${ampm}`;
+                const [hStr, mStr] = formatted.split(':')
+                const h = parseInt(hStr, 10)
+                const ampm = h >= 12 ? 'PM' : 'AM'
+                const displayH = h % 12 === 0 ? 12 : h % 12
+                return `${displayH}:${mStr} ${ampm}`
             }
-            return timeStr;
-        } catch (e) {
-            return timeStr;
+            return timeStr
+        } catch {
+            return timeStr
         }
     }
 
-    const formatDate = (dateString) => {
-        const date = new Date(dateString)
-        const now = new Date()
-        const diffTime = Math.abs(now - date)
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    // Derived metrics for Bento cards
+    const totalActiveScope = activeEmployee || (todayAttendance.present + todayAttendance.absent + todayAttendance.halfDay) || 1
+    const presentRate = Math.round((todayAttendance.present / totalActiveScope) * 100)
+    const onTimeCount = presentEmployeesList.length
+    const onTimeRate = todayAttendance.present > 0 ? Math.round((onTimeCount / todayAttendance.present) * 100) : 0
+    const lateHalfCount = todayAttendance.late + todayAttendance.halfDay
+    const totalStatusCount = todayAttendance.present + todayAttendance.absent + todayAttendance.halfDay
+    const presentPct = totalStatusCount ? ((todayAttendance.present / totalStatusCount) * 100).toFixed(1) : '0.0'
+    const latePct = totalStatusCount ? ((lateHalfCount / totalStatusCount) * 100).toFixed(1) : '0.0'
+    const absentPct = totalStatusCount ? ((todayAttendance.absent / totalStatusCount) * 100).toFixed(1) : '0.0'
 
-        if (diffDays === 0) return 'Today'
-        if (diffDays === 1) return 'Yesterday'
-        if (diffDays < 7) return `${diffDays} days ago`
-        if (diffDays < 30) return `${Math.floor(diffDays / 7)} week ago`
-        return `${Math.floor(diffDays / 30)} months ago`
-    }
-
-    // Calculate pie chart segments
-    const getPieChartGradient = () => {
-        const activePercent = statusDistribution[0]?.percentage || 0
-        const inactivePercent = statusDistribution[1]?.percentage || 0
-        const leftPercent = statusDistribution[2]?.percentage || 0
-
-        if (activePercent === 0 && inactivePercent === 0 && leftPercent === 0) {
-            return 'conic-gradient(#e5e7eb 0deg 360deg)'
+    // Right panel directory rows
+    const directoryRows = useMemo(() => {
+        let base = []
+        if (directoryTab === 'Present') {
+            base = [...presentEmployeesList, ...lateEmployeesList]
+        } else if (directoryTab === 'Late') {
+            base = [...lateEmployeesList, ...halfDayEmployeesList]
+        } else if (directoryTab === 'Absent') {
+            base = absentEmployeesList
+        } else if (directoryTab === 'Recent') {
+            base = recentEmployees.map(e => ({
+                ...e,
+                status: e.status || 'Active',
+                in_time: null
+            }))
+        } else {
+            base = [
+                ...presentEmployeesList,
+                ...lateEmployeesList,
+                ...halfDayEmployeesList,
+                ...absentEmployeesList
+            ]
         }
 
-        let currentAngle = 0
-        const segments = []
-
-        if (activePercent > 0) {
-            const activeDeg = (activePercent / 100) * 360
-            segments.push(`#10b981 ${currentAngle}deg ${currentAngle + activeDeg}deg`)
-            currentAngle += activeDeg
+        if (directorySearch.trim()) {
+            const q = directorySearch.toLowerCase()
+            base = base.filter(emp =>
+                (emp.name_as_per_aadhar || '').toLowerCase().includes(q) ||
+                (emp.employee_id || '').toLowerCase().includes(q) ||
+                (emp.designation || '').toLowerCase().includes(q) ||
+                (emp.joining_place || '').toLowerCase().includes(q)
+            )
         }
+        return base
+    }, [directoryTab, directorySearch, presentEmployeesList, lateEmployeesList, halfDayEmployeesList, absentEmployeesList, recentEmployees])
 
-        if (inactivePercent > 0) {
-            const inactiveDeg = (inactivePercent / 100) * 360
-            segments.push(`#f59e0b ${currentAngle}deg ${currentAngle + inactiveDeg}deg`)
-            currentAngle += inactiveDeg
-        }
+    const totalPages = Math.max(1, Math.ceil(directoryRows.length / pageSize))
+    const safePage = Math.min(directoryPage, totalPages)
+    const paginatedRows = directoryRows.slice((safePage - 1) * pageSize, safePage * pageSize)
 
-        if (leftPercent > 0) {
-            const leftDeg = (leftPercent / 100) * 360
-            segments.push(`#ef4444 ${currentAngle}deg ${currentAngle + leftDeg}deg`)
-            currentAngle += leftDeg
-        }
+    useEffect(() => {
+        setDirectoryPage(1)
+    }, [directoryTab, directorySearch, pageSize])
 
-        return `conic-gradient(${segments.join(', ')})`
-    }
+    // Multi-series SVG Trend Chart
+    const TrendChart = () => {
+        const w = 640
+        const h = 210
+        const padL = 36
+        const padR = 20
+        const padT = 16
+        const padB = 28
+        const chartW = w - padL - padR
+        const chartH = h - padT - padB
 
-    // SVG Donut chart helper
-    const DonutChart = ({ data, total }) => {
-        const size = 220
-        const cx = size / 2
-        const cy = size / 2
-        const outerR = 88
-        const innerR = 56
-        const gap = 3
+        const points = trendData.length > 0 ? trendData : [{ label: 'Today', present: todayAttendance.present, absent: todayAttendance.absent, late: todayAttendance.late }]
+        const maxVal = Math.max(10, ...points.map(p => Math.max(p.present, p.absent, p.late)))
+        const yTicks = [0, Math.round(maxVal * 0.33), Math.round(maxVal * 0.66), maxVal]
 
-        let cumulative = 0
-        const segments = data.filter(d => d.count > 0).map(d => {
-            const startAngle = (cumulative / total) * 360
-            const sliceAngle = (d.count / total) * 360 - gap
-            cumulative += (d.count / total) * 360
-            return { ...d, startAngle, sliceAngle }
-        })
+        const xFor = (i) => points.length === 1 ? padL + chartW / 2 : padL + (i / (points.length - 1)) * chartW
+        const yFor = (v) => padT + chartH - (v / maxVal) * chartH
 
-        const polarToXY = (angle, r) => {
-            const rad = ((angle - 90) * Math.PI) / 180
-            return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) }
-        }
-
-        const describeArc = (startAngle, sliceAngle) => {
-            if (sliceAngle >= 359.9) {
-                return `M ${cx} ${cy - outerR} A ${outerR} ${outerR} 0 1 1 ${cx - 0.001} ${cy - outerR} Z
-                        M ${cx} ${cy - innerR} A ${innerR} ${innerR} 0 1 0 ${cx - 0.001} ${cy - innerR} Z`
-            }
-            const s = polarToXY(startAngle, outerR)
-            const e = polarToXY(startAngle + sliceAngle, outerR)
-            const is = polarToXY(startAngle, innerR)
-            const ie = polarToXY(startAngle + sliceAngle, innerR)
-            const large = sliceAngle > 180 ? 1 : 0
-            return [
-                `M ${s.x} ${s.y}`,
-                `A ${outerR} ${outerR} 0 ${large} 1 ${e.x} ${e.y}`,
-                `L ${ie.x} ${ie.y}`,
-                `A ${innerR} ${innerR} 0 ${large} 0 ${is.x} ${is.y}`,
-                'Z'
-            ].join(' ')
-        }
+        const buildPath = (key) =>
+            points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xFor(i).toFixed(1)} ${yFor(p[key]).toFixed(1)}`).join(' ')
 
         return (
-            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                <defs>
-                    {data.map(d => (
-                        <radialGradient key={`grad-${d.name}`} id={`grad-${d.name}`} cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stopColor={d.gradStart || d.color} stopOpacity="1" />
-                            <stop offset="100%" stopColor={d.gradEnd || d.color} stopOpacity="0.8" />
-                        </radialGradient>
-                    ))}
-                    <filter id="seg-glow" x="-20%" y="-20%" width="140%" height="140%">
-                        <feGaussianBlur stdDeviation="4" result="blur" />
-                        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-                    </filter>
-                    <filter id="center-glow" x="-30%" y="-30%" width="160%" height="160%">
-                        <feGaussianBlur stdDeviation="8" result="blur" />
-                        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-                    </filter>
-                </defs>
+            <div key={chartType} className="relative animate-tab-enter">
+                <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-[210px] overflow-visible" onMouseLeave={() => setHoveredTrendIdx(null)}>
+                    {/* Horizontal gridlines */}
+                    {yTicks.map((tick, idx) => {
+                        const y = yFor(tick)
+                        return (
+                            <g key={idx}>
+                                <line x1={padL} y1={y} x2={w - padR} y2={y} stroke="#f1f5f9" strokeWidth="1" />
+                                <text x={padL - 8} y={y + 3} textAnchor="end" fill="#9ca3af" fontSize="10" fontFamily="Inter, sans-serif">
+                                    {tick}
+                                </text>
+                            </g>
+                        )
+                    })}
 
-                {/* Outer ambient glow ring */}
-                <circle cx={cx} cy={cy} r={outerR + 6} fill="none" stroke={theme === 'light' ? 'rgba(99,102,241,0.1)' : 'rgba(139,92,246,0.08)'} strokeWidth="12" />
-                <circle cx={cx} cy={cy} r={outerR + 1} fill="none" stroke={theme === 'light' ? 'rgba(99,102,241,0.15)' : 'rgba(139,92,246,0.12)'} strokeWidth="2" />
-
-                {/* Track ring */}
-                <circle cx={cx} cy={cy} r={(outerR + innerR) / 2} fill="none" stroke={theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.03)'} strokeWidth={outerR - innerR} />
-
-                {segments.length === 0 ? (
-                    <circle cx={cx} cy={cy} r={(outerR + innerR) / 2} fill="none" stroke="rgba(139,92,246,0.1)" strokeWidth={outerR - innerR} />
-                ) : (
-                    segments.map((seg) => (
-                        <path
-                            key={seg.name}
-                            d={describeArc(seg.startAngle, seg.sliceAngle)}
-                            fill={`url(#grad-${seg.name})`}
-                            filter="url(#seg-glow)"
-                            style={{ transition: 'opacity 0.4s' }}
-                            className="hover:opacity-80 cursor-pointer"
+                    {/* Hover vertical guide line */}
+                    {hoveredTrendIdx !== null && points[hoveredTrendIdx] && (
+                        <line
+                            x1={xFor(hoveredTrendIdx)}
+                            y1={padT}
+                            x2={xFor(hoveredTrendIdx)}
+                            y2={padT + chartH}
+                            stroke="#e5e7eb"
+                            strokeWidth="1"
+                            strokeDasharray="3 3"
                         />
-                    ))
+                    )}
+
+                    {chartType === 'line' ? (
+                        <>
+                            <path d={buildPath('present')} fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d={buildPath('absent')} fill="none" stroke="#e11d48" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d={buildPath('late')} fill="none" stroke="#111827" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                            {points.map((p, i) => (
+                                <g key={p.dateStr || i}>
+                                    <circle
+                                        cx={xFor(i)}
+                                        cy={yFor(p.present)}
+                                        r={hoveredTrendIdx === i ? 4.5 : 2.5}
+                                        fill="#22c55e"
+                                        className="transition-all duration-150"
+                                    />
+                                    <circle
+                                        cx={xFor(i)}
+                                        cy={yFor(p.absent)}
+                                        r={hoveredTrendIdx === i ? 4 : 2}
+                                        fill="#e11d48"
+                                        className="transition-all duration-150"
+                                    />
+                                    <circle
+                                        cx={xFor(i)}
+                                        cy={yFor(p.late)}
+                                        r={hoveredTrendIdx === i ? 4 : 2}
+                                        fill="#111827"
+                                        className="transition-all duration-150"
+                                    />
+                                    <rect
+                                        x={xFor(i) - (chartW / Math.max(1, points.length)) / 2}
+                                        y={padT}
+                                        width={Math.max(16, chartW / Math.max(1, points.length))}
+                                        height={chartH}
+                                        fill="transparent"
+                                        className="cursor-pointer"
+                                        onMouseEnter={() => setHoveredTrendIdx(i)}
+                                    />
+                                </g>
+                            ))}
+                        </>
+                    ) : (
+                        points.map((p, i) => {
+                            const cx = xFor(i)
+                            const barW = Math.max(4, Math.min(10, chartW / points.length / 3.5))
+                            return (
+                                <g
+                                    key={p.dateStr || i}
+                                    onMouseEnter={() => setHoveredTrendIdx(i)}
+                                    className="cursor-pointer"
+                                >
+                                    <rect x={cx - barW * 1.2} y={yFor(p.present)} width={barW} height={Math.max(2, padT + chartH - yFor(p.present))} rx="2" fill="#22c55e" opacity={hoveredTrendIdx === null || hoveredTrendIdx === i ? 1 : 0.45} className="transition-opacity duration-150" />
+                                    <rect x={cx} y={yFor(p.absent)} width={barW} height={Math.max(2, padT + chartH - yFor(p.absent))} rx="2" fill="#e11d48" opacity={hoveredTrendIdx === null || hoveredTrendIdx === i ? 1 : 0.45} className="transition-opacity duration-150" />
+                                    <rect x={cx + barW * 1.2} y={yFor(p.late)} width={barW} height={Math.max(2, padT + chartH - yFor(p.late))} rx="2" fill="#111827" opacity={hoveredTrendIdx === null || hoveredTrendIdx === i ? 1 : 0.45} className="transition-opacity duration-150" />
+                                </g>
+                            )
+                        })
+                    )}
+
+                    {/* X-axis labels (every 4th day + last) */}
+                    {points.map((p, i) => {
+                        if (i !== 0 && i !== points.length - 1 && i % 4 !== 0) return null
+                        return (
+                            <text key={p.dateStr || i} x={xFor(i)} y={h - 6} textAnchor="middle" fill="#9ca3af" fontSize="10" fontFamily="Inter, sans-serif">
+                                {p.label}
+                            </text>
+                        )
+                    })}
+                </svg>
+
+                {/* Interactive Hover Tooltip */}
+                {hoveredTrendIdx !== null && points[hoveredTrendIdx] && (
+                    <div
+                        className="absolute top-1 right-2 bg-white border border-neutral-200 rounded-lg px-3 py-2 text-[11px] pointer-events-none animate-tab-enter"
+                    >
+                        <p className="font-semibold text-neutral-900 mb-1">{points[hoveredTrendIdx].label}</p>
+                        <div className="flex items-center gap-3 tabular-nums">
+                            <span className="text-emerald-600 font-medium">Present: {points[hoveredTrendIdx].present}</span>
+                            <span className="text-rose-600 font-medium">Absent: {points[hoveredTrendIdx].absent}</span>
+                            <span className="text-neutral-700 font-medium">Late: {points[hoveredTrendIdx].late}</span>
+                        </div>
+                    </div>
                 )}
+            </div>
+        )
+    }
 
-                {/* Center disc */}
-                <circle cx={cx} cy={cy} r={innerR - 3} fill={theme === 'light' ? '#ffffff' : '#070412'} />
-                <circle cx={cx} cy={cy} r={innerR - 3} fill={theme === 'light' ? 'rgba(99,102,241,0.04)' : 'rgba(139,92,246,0.06)'} />
-
-                {/* Center text */}
-                <text x={cx} y={cy - 10} textAnchor="middle" fill={theme === 'light' ? '#0f172a' : 'white'} fontSize="28" fontWeight="900" fontFamily="system-ui, sans-serif">{total}</text>
-                <text x={cx} y={cy + 8} textAnchor="middle" fill={theme === 'light' ? '#4f46e5' : 'rgba(167,139,250,0.6)'} fontSize="8" fontFamily="system-ui" letterSpacing="3" fontWeight="600">EMPLOYEES</text>
+    // Sparkline SVG for top-right mini-KPI
+    const MiniSparkline = () => {
+        const pts = trendData.length > 1 ? trendData.map(d => d.present) : [todayAttendance.present, todayAttendance.present]
+        const max = Math.max(1, ...pts)
+        const w = 130
+        const h = 34
+        const coords = pts.map((v, i) => {
+            const x = (i / Math.max(1, pts.length - 1)) * w
+            const y = h - 4 - (v / max) * (h - 8)
+            return `${x.toFixed(1)},${y.toFixed(1)}`
+        })
+        const linePath = `M ${coords.join(' L ')}`
+        const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`
+        return (
+            <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-9">
+                <path d={areaPath} fill="rgba(34, 197, 94, 0.12)" />
+                <path d={linePath} fill="none" stroke="#22c55e" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
         )
     }
 
-    const StatCard = ({ icon: Icon, title, value, accentColor, glowClass, subtext, onClick, delay = '' }) => (
-        <div
-            onClick={onClick}
-            className={`relative glass-card p-5 border ${delay} group ${onClick ? 'cursor-pointer' : ''
-                } overflow-hidden transition-all duration-300 ${theme === 'light' ? 'bg-white/90 border-slate-200/90 shadow-sm' : 'border-white/8'
-                }`}
-            style={{
-                background: theme === 'light' ? 'linear-gradient(145deg, #ffffff 0%, #f8fafc 100%)' : `linear-gradient(145deg, rgba(15,10,40,0.9) 0%, rgba(13,9,36,0.6) 100%)`,
-                boxShadow: theme === 'light' ? `0 0 0 1px ${accentColor}30, 0 4px 20px rgba(148,163,184,0.12)` : `0 0 0 1px ${accentColor}22, 0 4px 24px rgba(0,0,0,0.5)`
-            }}
-        >
-            {/* Ambient glow blob */}
-            <div
-                className="absolute -top-4 -right-4 w-20 h-20 rounded-full blur-2xl pointer-events-none"
-                style={{ background: accentColor, opacity: theme === 'light' ? 0.12 : 0.18 }}
-            />
-            {/* Top accent bar */}
-            <div
-                className="absolute top-0 left-0 right-0 h-[2px] rounded-t-2xl"
-                style={{ background: `linear-gradient(90deg, ${accentColor}, transparent)` }}
-            />
-
-            <div className="flex items-start justify-between mb-4">
-                <div
-                    className="p-2.5 rounded-xl"
-                    style={{
-                        background: accentColor + '18',
-                        border: `1px solid ${accentColor}30`,
-                        color: accentColor,
-                        boxShadow: `0 0 12px ${accentColor}25`
-                    }}
-                >
-                    <Icon size={20} />
-                </div>
-                {onClick && (
-                    <span
-                        className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded-full group-hover:opacity-100 opacity-60 transition-opacity"
-                        style={{ background: accentColor + '15', color: accentColor, border: `1px solid ${accentColor}25` }}
-                    >
-                        View
-                    </span>
-                )}
-            </div>
-            <div>
-                <h3
-                    className="text-4xl font-black tracking-tight mb-1"
-                    style={{ color: theme === 'light' ? '#0f172a' : '#ffffff', fontVariantNumeric: 'tabular-nums', textShadow: theme === 'dark' ? `0 0 20px ${accentColor}40` : 'none' }}
-                >
-                    {value}
-                </h3>
-                <p className="text-[11px] font-bold uppercase tracking-widest mb-2" style={{ color: accentColor }}>
-                    {title}
-                </p>
-                {subtext && (
-                    <p className="text-[11px] font-medium leading-relaxed" style={{ color: theme === 'light' ? '#475569' : '#cbd5e1' }}>{subtext}</p>
-                )}
-            </div>
-            {/* Hover bottom glow line */}
-            <div
-                className="absolute bottom-0 left-0 h-[2px] w-0 group-hover:w-full transition-all duration-500 rounded-b-2xl"
-                style={{ background: `linear-gradient(90deg, ${accentColor}, transparent)` }}
-            />
-        </div>
-    )
-
     return (
-        <div className="px-8 py-6 mesh-surface min-h-screen">
-            {/* Header */}
-            <div className="flex justify-between items-center mb-8">
-                <div className="animate-fade-in-up">
-                    <div className="flex items-center gap-3 mb-1">
-                        <div className={`p-2 rounded-xl border ${theme === 'light' ? 'bg-indigo-50 border-indigo-200 text-indigo-600 shadow-sm' : 'glow-icon-violet text-violet-400'
-                            }`}>
-                            <PieChart size={18} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
-                        </div>
-                        <h1 className={`text-2xl font-black tracking-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'
-                            }`} style={theme === 'dark' ? { color: '#ffffff', textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' } : {}}>Dashboard</h1>
+        <div className="min-h-screen bg-[#f8f9fa] text-neutral-900">
+            {/* Top Sub-header Bar (Open, borderless editorial bar) */}
+            <div className="bg-white px-4 lg:px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-4 flex-wrap">
+                    {/* Open Date Stepper + Picker */}
+                    <div className="inline-flex items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const d = new Date(selectedDate + 'T00:00:00')
+                                d.setDate(d.getDate() - 1)
+                                const yyyy = d.getFullYear()
+                                const mm = String(d.getMonth() + 1).padStart(2, '0')
+                                const dd = String(d.getDate()).padStart(2, '0')
+                                setSelectedDate(`${yyyy}-${mm}-${dd}`)
+                            }}
+                            className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
+                            title="Previous day"
+                        >
+                            <ChevronLeft size={14} />
+                        </button>
+
+                        <label className="relative px-2 py-1 rounded-md inline-flex items-center gap-2 text-xs font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer select-none">
+                            <Calendar size={14} className="text-neutral-400 shrink-0" />
+                            <span className="tabular-nums">
+                                {new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-IN', {
+                                    weekday: 'short',
+                                    day: '2-digit',
+                                    month: 'short',
+                                    year: 'numeric'
+                                })}
+                            </span>
+                            <input
+                                type="date"
+                                value={selectedDate}
+                                onChange={(e) => {
+                                    if (e.target.value) setSelectedDate(e.target.value)
+                                }}
+                                onClick={(e) => e.currentTarget.showPicker?.()}
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer border-0 p-0"
+                                aria-label="Select date"
+                            />
+                        </label>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const d = new Date(selectedDate + 'T00:00:00')
+                                d.setDate(d.getDate() + 1)
+                                const yyyy = d.getFullYear()
+                                const mm = String(d.getMonth() + 1).padStart(2, '0')
+                                const dd = String(d.getDate()).padStart(2, '0')
+                                setSelectedDate(`${yyyy}-${mm}-${dd}`)
+                            }}
+                            className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
+                            title="Next day"
+                        >
+                            <ChevronRight size={14} />
+                        </button>
                     </div>
-                    <p className={`text-xs font-semibold ml-11 tracking-wide ${theme === 'light' ? 'text-slate-600' : 'text-slate-200'
-                        }`} style={theme === 'dark' ? { color: '#e2e8f0' } : {}}>Live HR intelligence — updated in real time</p>
+
+                    {selectedDate !== getTodayStr() ? (
+                        <button
+                            type="button"
+                            onClick={() => setSelectedDate(getTodayStr())}
+                            className="px-2 py-1 rounded-md hover:bg-neutral-100 text-xs font-medium text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer"
+                        >
+                            Today
+                        </button>
+                    ) : (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-600">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            Live Today
+                        </span>
+                    )}
                 </div>
-                <div className="text-right animate-fade-in-up stagger-2 flex items-center gap-2">
-                    <div className={`relative flex items-center glass-card px-3 py-1.5 rounded-xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-slate-300 text-slate-900' : 'border-violet-500/30 hover:border-violet-500/50'
-                        }`}>
-                        <Calendar size={15} className={`${theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} mr-2 shrink-0 pointer-events-none`} />
-                        <input
-                            type="date"
-                            value={selectedDate}
-                            onChange={(e) => setSelectedDate(e.target.value)}
-                            className={`bg-transparent text-xs font-bold outline-none cursor-pointer ${theme === 'light' ? 'text-slate-900' : 'text-white scheme-dark'
-                                }`}
-                        />
-                        {selectedDate !== getTodayStr() && (
-                            <button
-                                type="button"
-                                onClick={() => setSelectedDate(getTodayStr())}
-                                className={`ml-2 text-[10px] px-1.5 py-0.5 rounded font-semibold transition-colors cursor-pointer ${theme === 'light' ? 'bg-indigo-100 hover:bg-indigo-200 text-indigo-700' : 'bg-violet-500/20 hover:bg-violet-500/30 text-violet-300'
-                                    }`}
-                                title="Reset to Today"
-                            >
-                                Today
-                            </button>
-                        )}
-                    </div>
+
+                <div className="flex items-center gap-3">
                     <button
                         onClick={refreshAttendance}
-                        className={`text-xs px-3 py-2 rounded-xl cursor-pointer font-semibold flex items-center gap-1.5 transition-all shadow-sm ${theme === 'light'
-                                ? 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-sm'
-                                : 'btn-secondary text-slate-200'
-                            }`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md hover:bg-neutral-100 text-xs font-medium text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer"
                     >
-                        <span className="text-sm">↻</span> Refresh
+                        <RefreshCw size={13} className={loading ? 'animate-spin text-neutral-500' : 'text-neutral-400'} />
+                        Refresh
                     </button>
                 </div>
             </div>
 
             {/* Loading State */}
             {loading ? (
-                <div className="flex justify-center items-center py-24">
-                    <div className="flex flex-col items-center gap-4">
-                        <div className={`w-12 h-12 rounded-full border-2 border-t-indigo-500 animate-spin ${theme === 'light' ? 'border-indigo-200' : 'border-violet-500/20 border-t-violet-500'
-                            }`} />
-                        <p className={`text-sm ${theme === 'light' ? 'text-slate-600' : 'text-slate-500'}`}>Loading dashboard data...</p>
+                <div className="flex justify-center items-center py-28">
+                    <div className="flex flex-col items-center gap-3">
+                        <div className="w-8 h-8 rounded-full border-2 border-neutral-200 border-t-neutral-900 animate-spin" />
+                        <p className="text-xs font-medium text-neutral-500">Loading dashboard...</p>
                     </div>
                 </div>
             ) : (
-                <>
-                    {/* Attendance stats section */}
-                    <div className="mb-7">
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="live-dot" />
-                            <span className={`text-[11px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-indigo-900' : 'text-violet-300'
-                                }`}>
-                                {selectedDate === getTodayStr() ? "Today's Attendance" : `Attendance for ${selectedDate}`}
-                            </span>
-                            <div className={`flex-1 h-px ${theme === 'light' ? 'bg-slate-200' : 'bg-gradient-to-r from-violet-500/30 to-transparent'
-                                }`} />
-                            <span className={`text-[11px] font-bold font-mono ${theme === 'light' ? 'text-slate-600' : 'text-white'
-                                }`}>
-                                {new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' })}
-                            </span>
-                        </div>
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                            <StatCard
-                                icon={UserCheck}
-                                title="Present"
-                                value={todayAttendance.present}
-                                accentColor={theme === 'light' ? '#059669' : '#06d6a0'}
-                                glowClass="glow-icon-green"
-                                subtext={`${presentEmployeesList.length} on-time · ${lateEmployeesList.length} late arrivals`}
-                                onClick={() => handleCardClick('Present')}
-                                delay="stagger-1"
-                            />
-                            <StatCard
-                                icon={Clock}
-                                title="Late Arrivals"
-                                value={todayAttendance.late}
-                                accentColor={theme === 'light' ? '#ea580c' : '#fb923c'}
-                                glowClass="glow-icon-orange"
-                                subtext="Clocked in after 10:10 AM"
-                                onClick={() => handleCardClick('Late')}
-                                delay="stagger-2"
-                            />
-                            <StatCard
-                                icon={UserX}
-                                title="Absent"
-                                value={todayAttendance.absent}
-                                accentColor={theme === 'light' ? '#e11d48' : '#f43f5e'}
-                                glowClass="glow-icon-red"
-                                subtext={selectedDate === getTodayStr() ? "No attendance log for today" : `No attendance log for ${selectedDate}`}
-                                onClick={() => handleCardClick('Absent')}
-                                delay="stagger-3"
-                            />
-                            <StatCard
-                                icon={AlertCircle}
-                                title="Half Day"
-                                value={todayAttendance.halfDay}
-                                accentColor={theme === 'light' ? '#d97706' : '#fbbf24'}
-                                glowClass="glow-icon-yellow"
-                                subtext="Marked on half-day status"
-                                onClick={() => handleCardClick('Half Day')}
-                                delay="stagger-4"
-                            />
-                        </div>
-                    </div>
+                <div className="p-4">
+                    {/* Main 12-col Asymmetric Bento Grid */}
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
 
-                    {/* Donut Chart + Recent Joiners */}
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-7">
-                        {/* Donut Chart Card */}
-                        <div className={`lg:col-span-2 glass-card p-6 rounded-2xl border animate-fade-in-up stagger-1 ${theme === 'light' ? 'bg-white/90 border-slate-200/90 shadow-sm text-slate-800' : 'border-violet-500/20'
-                            }`}>
-                            <div className="flex items-center justify-between mb-6">
-                                <div className="flex items-center gap-2.5">
-                                    <div className={`p-1.5 rounded-lg ${theme === 'light' ? 'bg-indigo-50 text-indigo-600 border border-indigo-200' : 'glow-icon-violet text-violet-400'
-                                        }`}>
-                                        <PieChart size={15} />
-                                    </div>
-                                    <div>
-                                        <h2 className={`text-sm font-black uppercase tracking-wider ${theme === 'light' ? 'text-slate-900' : 'text-white'
-                                            }`}>Workforce Status</h2>
-                                        <p className={`text-[11px] font-medium ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'
-                                            }`}>Employee distribution overview</p>
-                                    </div>
+                        {/* LEFT COLUMN (7 cols) */}
+                        <div className="xl:col-span-7 space-y-3.5">
+
+                            {/* Card 1: Attendance Overview (matches "Deliveries") */}
+                            <div className="bg-white rounded-xl border border-neutral-200 p-4 animate-card-1">
+                                <div className="flex items-center justify-between mb-3">
+                                    <h2 className="text-[15px] font-semibold text-neutral-900 tracking-tight">Attendance</h2>
+                                    <button
+                                        onClick={() => handleCardClick('Present')}
+                                        className="p-1 rounded-md text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+                                        title="View Attendance Details"
+                                    >
+                                        <MoreVertical size={15} />
+                                    </button>
                                 </div>
-                                <div className="flex gap-2">
-                                    {statusDistribution.map(s => (
-                                        <span
-                                            key={s.name}
-                                            className="text-[10px] px-2.5 py-1 rounded-full font-bold"
-                                            style={{
-                                                background: s.color + (theme === 'light' ? '20' : '18'),
-                                                color: s.color,
-                                                border: `1px solid ${s.color}35`,
-                                                textShadow: theme === 'dark' ? `0 0 8px ${s.color}80` : 'none'
-                                            }}
-                                        >
-                                            {s.name}
-                                        </span>
-                                    ))}
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                                    {/* Mini-KPI 1: Present Rate + 20 segmented bars */}
+                                    <div
+                                        onClick={() => handleCardClick('Present')}
+                                        className="cursor-pointer group rounded-lg p-1.5 -m-1.5 hover:bg-neutral-50 active:scale-[0.98] transition-all duration-150"
+                                    >
+                                        <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">
+                                            Present Rate
+                                        </p>
+                                        <div className="flex items-baseline gap-2 mb-3">
+                                            <span className="text-xl font-semibold text-neutral-900 tabular-nums">
+                                                {presentRate}%
+                                            </span>
+                                            <span className="text-xs text-neutral-500 tabular-nums">
+                                                ({todayAttendance.present} emp)
+                                            </span>
+                                        </div>
+                                        <div className="flex items-end gap-[3px] h-7">
+                                            {Array.from({ length: 18 }).map((_, idx) => {
+                                                const filledBars = Math.round((presentRate / 100) * 18)
+                                                const isFilled = idx < filledBars
+                                                return (
+                                                    <div
+                                                        key={idx}
+                                                        className={`flex-1 rounded-[2px] transition-colors ${
+                                                            isFilled ? 'bg-emerald-500 h-6' : 'bg-neutral-200 h-5'
+                                                        }`}
+                                                    />
+                                                )
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    {/* Mini-KPI 2: On-Time Rate + gradient bar */}
+                                    <div
+                                        onClick={() => handleCardClick('Late')}
+                                        className="cursor-pointer group rounded-lg p-1.5 -m-1.5 hover:bg-neutral-50 active:scale-[0.98] transition-all duration-150"
+                                    >
+                                        <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">
+                                            On-Time Rate
+                                        </p>
+                                        <div className="flex items-baseline gap-2 mb-3">
+                                            <span className="text-xl font-semibold text-neutral-900 tabular-nums">
+                                                {onTimeRate}%
+                                            </span>
+                                            <span className="text-xs text-amber-600 font-medium tabular-nums">
+                                                {todayAttendance.late} late
+                                            </span>
+                                        </div>
+                                        <div className="pt-2.5">
+                                            <div className="relative h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
+                                                <div
+                                                    className="h-full rounded-full animate-grow-x"
+                                                    style={{
+                                                        width: `${Math.max(8, onTimeRate)}%`,
+                                                        background: 'linear-gradient(90deg, #f59e0b 0%, #a3e635 55%, #22c55e 100%)'
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="flex justify-between text-[10px] text-neutral-400 mt-1.5">
+                                                <span>{onTimeCount} on-time</span>
+                                                <span>{todayAttendance.halfDay} half-day</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Mini-KPI 3: Total Present + Sparkline */}
+                                    <div
+                                        onClick={() => handleCardClick('Half Day')}
+                                        className="cursor-pointer group rounded-lg p-1.5 -m-1.5 hover:bg-neutral-50 active:scale-[0.98] transition-all duration-150"
+                                    >
+                                        <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">
+                                            Total Present
+                                        </p>
+                                        <div className="flex items-baseline gap-2 mb-1.5">
+                                            <span className="text-xl font-semibold text-neutral-900 tabular-nums">
+                                                {todayAttendance.present}
+                                            </span>
+                                            <span className="text-[11px] font-medium text-emerald-600">
+                                                / {activeEmployee} active
+                                            </span>
+                                        </div>
+                                        <MiniSparkline />
+                                    </div>
                                 </div>
                             </div>
 
-                            {totalEmployee > 0 ? (
-                                <div className="flex flex-col lg:flex-row items-center gap-8">
-                                    {/* SVG Donut */}
-                                    <div className="relative shrink-0 flex items-center justify-center">
-                                        <DonutChart data={statusDistribution} total={totalEmployee} />
+                            {/* Card 2: Attendance & Workforce Trend (matches "Revenue and costs") */}
+                            <div className="bg-white rounded-xl border border-neutral-200 p-4 animate-card-2">
+                                <div className="flex items-center justify-between mb-3">
+                                    <h2 className="text-[15px] font-semibold text-neutral-900 tracking-tight">Attendance trend</h2>
+                                    <div className="flex items-center gap-1.5">
+                                        <div className="flex items-center bg-neutral-100 p-0.5 rounded-lg border border-neutral-200">
+                                            <button
+                                                onClick={() => setChartType('line')}
+                                                className={`p-1 rounded-md cursor-pointer transition-colors ${chartType === 'line' ? 'bg-white text-neutral-900' : 'text-neutral-400 hover:text-neutral-700'}`}
+                                                title="Line Chart"
+                                            >
+                                                <TrendingUp size={13} />
+                                            </button>
+                                            <button
+                                                onClick={() => setChartType('bar')}
+                                                className={`p-1 rounded-md cursor-pointer transition-colors ${chartType === 'bar' ? 'bg-white text-neutral-900' : 'text-neutral-400 hover:text-neutral-700'}`}
+                                                title="Bar Chart"
+                                            >
+                                                <BarChart2 size={13} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <TrendChart />
+
+                                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-2 border-t border-neutral-100">
+                                    <div className="flex items-center gap-5 text-xs text-neutral-600">
+                                        <span className="flex items-center gap-1.5">
+                                            <span className="w-2.5 h-2.5 rounded-[3px] bg-emerald-500 inline-block" />
+                                            Present
+                                        </span>
+                                        <span className="flex items-center gap-1.5">
+                                            <span className="w-2.5 h-2.5 rounded-[3px] bg-rose-600 inline-block" />
+                                            Absent
+                                        </span>
+                                        <span className="flex items-center gap-1.5">
+                                            <span className="w-2.5 h-2.5 rounded-[3px] bg-neutral-900 inline-block" />
+                                            Late arrivals
+                                        </span>
+                                    </div>
+                                    <span className="text-[11px] text-neutral-400">Last 14 days</span>
+                                </div>
+                            </div>
+
+                            {/* Bottom 2-Card Split */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                                {/* Card 3: Active Workforce (matches "Balance and costs") */}
+                                <div className="bg-white rounded-xl border border-neutral-200 p-4 flex flex-col justify-between animate-card-3">
+                                    <div>
+                                        <div className="flex items-center justify-between mb-3">
+                                            <h2 className="text-[15px] font-semibold text-neutral-900 tracking-tight">Active workforce</h2>
+                                            <span className="text-[11px] text-neutral-400">Target: &gt;90%</span>
+                                        </div>
+                                        <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">
+                                            Total Active
+                                        </p>
+                                        <div className="flex items-baseline gap-2 mb-4">
+                                            <span className="text-2xl font-semibold text-neutral-900 tabular-nums">
+                                                {activeEmployee}
+                                            </span>
+                                            <span className="text-xs text-emerald-600 font-medium">
+                                                {totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}% active
+                                            </span>
+                                        </div>
                                     </div>
 
-                                    {/* Legend with progress bars */}
-                                    <div className="flex-1 space-y-5 w-full">
-                                        {statusDistribution.map((status) => (
-                                            <div key={status.name}>
-                                                <div className="flex items-center justify-between mb-2">
-                                                    <div className="flex items-center gap-2.5">
-                                                        <div
-                                                            className="w-2.5 h-2.5 rounded-full"
-                                                            style={{
-                                                                background: `linear-gradient(135deg, ${status.gradStart || status.color}, ${status.gradEnd || status.color})`,
-                                                                boxShadow: theme === 'dark' ? `0 0 10px ${status.color}99` : 'none'
-                                                            }}
-                                                        />
-                                                        <span className={`text-xs font-black uppercase tracking-widest ${theme === 'light' ? 'text-slate-800' : 'text-slate-100'
-                                                            }`}>{status.name}</span>
-                                                    </div>
-                                                    <div className="flex items-center gap-3">
-                                                        <span
-                                                            className="text-xl font-black"
-                                                            style={{ color: status.color, fontVariantNumeric: 'tabular-nums', textShadow: theme === 'dark' ? `0 0 15px ${status.color}60` : 'none' }}
-                                                        >
-                                                            {status.count}
-                                                        </span>
-                                                        <span
-                                                            className="text-[11px] font-bold px-2 py-0.5 rounded-full"
-                                                            style={{ background: status.color + '18', color: status.color, border: `1px solid ${status.color}30` }}
-                                                        >
-                                                            {status.percentage}%
-                                                        </span>
-                                                    </div>
+                                    {/* Mini vertical dual-bar chart */}
+                                    <div className="flex items-end gap-1.5 h-20 pt-2 border-t border-neutral-100">
+                                        {(trendData.length > 0 ? trendData : [{ present: todayAttendance.present, absent: todayAttendance.absent }]).map((d, i) => {
+                                            const max = Math.max(1, ...trendData.map(x => Math.max(x.present, x.absent)), todayAttendance.present, todayAttendance.absent)
+                                            const pH = Math.max(10, Math.round((d.present / max) * 100))
+                                            const aH = Math.max(6, Math.round((d.absent / max) * 100))
+                                            return (
+                                                <div key={i} className="flex-1 flex items-end justify-center gap-[2px] h-full">
+                                                    <div className="w-1.5 rounded-t bg-emerald-500" style={{ height: `${pH}%` }} title={`Present: ${d.present}`} />
+                                                    <div className="w-1 rounded-t bg-rose-500" style={{ height: `${aH}%` }} title={`Absent: ${d.absent}`} />
                                                 </div>
-                                                <div className={`h-2 rounded-full overflow-hidden ${theme === 'light' ? 'bg-slate-100' : 'bg-white/5'
-                                                    }`}>
-                                                    <div
-                                                        className="h-full rounded-full transition-all duration-1000"
-                                                        style={{
-                                                            width: `${status.percentage}%`,
-                                                            background: `linear-gradient(90deg, ${status.gradStart || status.color}, ${status.gradEnd || status.color})`,
-                                                            boxShadow: theme === 'dark' ? `0 0 10px ${status.color}80` : 'none'
-                                                        }}
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+
+                                {/* Card 4: Workforce by Status (matches "Costs by category") */}
+                                <div className="bg-white rounded-xl border border-neutral-200 p-4 animate-card-4">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h2 className="text-[15px] font-semibold text-neutral-900 tracking-tight">Workforce by status</h2>
+                                        <span className="text-xs font-medium text-neutral-500 tabular-nums">{totalEmployee} total</span>
+                                    </div>
+
+                                    {/* Segmented horizontal bar */}
+                                    <div className="flex h-2.5 w-full rounded-full overflow-hidden bg-neutral-100 gap-0.5 mb-5">
+                                        {statusDistribution.map(s => (
+                                            s.percentage > 0 ? (
+                                                <div
+                                                    key={s.name}
+                                                    style={{ width: `${s.percentage}%`, backgroundColor: s.color }}
+                                                    className="h-full"
+                                                />
+                                            ) : null
+                                        ))}
+                                    </div>
+
+                                    {/* Category list */}
+                                    <div className="space-y-3">
+                                        {statusDistribution.map(status => (
+                                            <div key={status.name} className="flex items-center justify-between text-xs">
+                                                <div className="flex items-center gap-2.5">
+                                                    <span
+                                                        className="w-2 h-2 rounded-[2px] shrink-0"
+                                                        style={{ backgroundColor: status.color }}
                                                     />
+                                                    <span className="text-neutral-600 font-medium">{status.name}</span>
+                                                </div>
+                                                <div className="flex items-center gap-4 tabular-nums">
+                                                    <span className="font-semibold text-neutral-900">{status.count}</span>
+                                                    <span className="text-neutral-400 w-9 text-right">{status.percentage}%</span>
                                                 </div>
                                             </div>
                                         ))}
-
-                                        {/* Mini stat strip */}
-                                        <div className={`mt-4 pt-4 border-t grid grid-cols-3 gap-3 ${theme === 'light' ? 'border-slate-200' : 'border-violet-500/10'
-                                            }`}>
-                                            {[
-                                                { label: 'Active Rate', value: `${totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}%`, color: theme === 'light' ? '#059669' : '#06d6a0' },
-                                                { label: 'Inactive', value: `${totalEmployee ? Math.round((inactiveEmployee / totalEmployee) * 100) : 0}%`, color: theme === 'light' ? '#d97706' : '#fbbf24' },
-                                                { label: 'Retention', value: `${totalEmployee ? Math.round(((totalEmployee - leftEmployee) / totalEmployee) * 100) : 0}%`, color: theme === 'light' ? '#4f46e5' : '#818cf8' },
-                                            ].map(item => (
-                                                <div
-                                                    key={item.label}
-                                                    className="p-3 text-center rounded-xl"
-                                                    style={{
-                                                        background: item.color + (theme === 'light' ? '12' : '0d'),
-                                                        border: `1px solid ${item.color}25`
-                                                    }}
-                                                >
-                                                    <p className={`text-[10px] uppercase tracking-widest mb-1.5 font-bold ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'
-                                                        }`}>{item.label}</p>
-                                                    <p className="text-xl font-black" style={{ color: item.color, textShadow: theme === 'dark' ? `0 0 12px ${item.color}60` : 'none' }}>{item.value}</p>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center py-16">
-                                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 ${theme === 'light' ? 'bg-indigo-50 text-indigo-600' : 'glow-icon-violet text-violet-400'
-                                        }`}>
-                                        <PieChart size={28} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
-                                    </div>
-                                    <p className={`font-medium ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>No employee data available</p>
-                                    <p className="text-slate-400 text-xs mt-1">Add employees to see distribution</p>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Recent Joiners */}
-                        <div className={`glass-card p-5 rounded-2xl border animate-fade-in-up stagger-2 flex flex-col ${theme === 'light' ? 'bg-white/90 border-slate-200/90 shadow-sm' : 'border-violet-500/20'
-                            }`}>
-                            <div className="flex items-center justify-between mb-5">
-                                <div className="flex items-center gap-2">
-                                    <div className={`p-1.5 rounded-lg ${theme === 'light' ? 'bg-indigo-50 text-indigo-600 border border-indigo-200' : 'glow-icon-violet text-violet-400'
-                                        }`}>
-                                        <Calendar size={15} />
-                                    </div>
-                                    <div>
-                                        <h2 className={`text-sm font-black uppercase tracking-wider ${theme === 'light' ? 'text-slate-900' : 'text-white'
-                                            }`}>Recent Joiners</h2>
-                                        <p className={`text-[10px] ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>Latest 5 employees</p>
-                                    </div>
-                                </div>
-                                <span className={`text-[10px] px-2 py-1 rounded-full font-semibold border ${theme === 'light' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-violet-500/10 text-violet-400 border border-violet-500/20'
-                                    }`}>
-                                    {recentEmployees.length} shown
-                                </span>
-                            </div>
-                            <div className="space-y-2.5 flex-1">
-                                {recentEmployees.length > 0 ? (
-                                    recentEmployees.map((emp, i) => (
-                                        <div
-                                            key={emp.id}
-                                            className={`flex items-center gap-3 p-2.5 rounded-xl border transition-all group ${theme === 'light'
-                                                    ? 'bg-slate-50/80 border-slate-200/80 hover:bg-indigo-50/70 hover:border-indigo-200'
-                                                    : 'bg-white/3 border-white/5 hover:border-violet-500/25 hover:bg-violet-500/5'
-                                                }`}
-                                            style={{ animationDelay: `${i * 0.07}s` }}
-                                        >
-                                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white text-xs font-black shrink-0 avatar-ring group-hover:scale-105 transition-transform">
-                                                {emp.name_as_per_aadhar?.charAt(0) || '?'}
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className={`text-xs font-black truncate ${theme === 'light' ? 'text-slate-900' : 'text-white'
-                                                    }`}>{emp.name_as_per_aadhar}</p>
-                                                <p className={`text-[10px] font-semibold truncate ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'
-                                                    }`}>{emp.designation || 'Employee'}</p>
-                                            </div>
-                                            <span className={`badge-chip shrink-0 ${emp.status === 'Active' ? 'badge-active' :
-                                                    emp.status === 'Inactive' ? 'badge-inactive' : 'badge-left'
-                                                }`}>
-                                                {emp.status}
+                                        <div className="pt-2.5 border-t border-neutral-100 flex items-center justify-between text-xs">
+                                            <span className="text-neutral-500">Retention rate</span>
+                                            <span className="font-semibold text-neutral-900 tabular-nums">
+                                                {totalEmployee ? Math.round(((totalEmployee - leftEmployee) / totalEmployee) * 100) : 0}%
                                             </span>
                                         </div>
-                                    ))
-                                ) : (
-                                    <div className="flex flex-col items-center justify-center py-8 text-slate-500">
-                                        <Calendar size={24} className="mb-2 text-slate-400" />
-                                        <p className="text-sm">No recent joiners</p>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* RIGHT COLUMN (5 cols): Employee Status & Directory (matches "Invoices") */}
+                        <div className="xl:col-span-5 bg-white rounded-xl border border-neutral-200 p-4 flex flex-col animate-card-5">
+                            <div className="flex items-center justify-between mb-4">
+                                <h2 className="text-[15px] font-semibold text-neutral-900 tracking-tight">Daily roster</h2>
+                                <span className="text-[11px] text-neutral-400 font-medium">{directoryRows.length} records</span>
+                            </div>
+
+                            {/* 3-Column Summary Strip */}
+                            <div className="grid grid-cols-3 border-b border-neutral-100 pb-3 mb-3">
+                                <div
+                                    onClick={() => handleCardClick('Present')}
+                                    className="pr-3 border-r border-neutral-200 cursor-pointer hover:opacity-80"
+                                >
+                                    <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Present</p>
+                                    <p className="text-lg font-semibold text-neutral-900 tabular-nums">{todayAttendance.present}</p>
+                                    <p className="text-[11px] text-neutral-400 mt-1 tabular-nums">{presentPct}%</p>
+                                </div>
+                                <div
+                                    onClick={() => handleCardClick('Late')}
+                                    className="px-3 border-r border-neutral-200 cursor-pointer hover:opacity-80"
+                                >
+                                    <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Late / Half</p>
+                                    <p className="text-lg font-semibold text-neutral-900 tabular-nums">{lateHalfCount}</p>
+                                    <p className="text-[11px] text-neutral-400 mt-1 tabular-nums">{latePct}%</p>
+                                </div>
+                                <div
+                                    onClick={() => handleCardClick('Absent')}
+                                    className="pl-3 cursor-pointer hover:opacity-80"
+                                >
+                                    <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Absent</p>
+                                    <p className="text-lg font-semibold text-neutral-900 tabular-nums">{todayAttendance.absent}</p>
+                                    <p className="text-[11px] text-neutral-400 mt-1 tabular-nums">{absentPct}%</p>
+                                </div>
+                            </div>
+
+                            {/* Segmented Status Progress Bar */}
+                            <div className="flex h-2 w-full rounded-full overflow-hidden bg-neutral-100 gap-0.5 mb-4">
+                                {Number(presentPct) > 0 && (
+                                    <div style={{ width: `${presentPct}%` }} className="h-full bg-emerald-500" />
                                 )}
+                                {Number(latePct) > 0 && (
+                                    <div style={{ width: `${latePct}%` }} className="h-full bg-lime-300" />
+                                )}
+                                {Number(absentPct) > 0 && (
+                                    <div style={{ width: `${absentPct}%` }} className="h-full bg-neutral-200" />
+                                )}
+                            </div>
+
+                            {/* Tabs + Search */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <div className="flex items-center gap-1 text-xs">
+                                    {['All', 'Present', 'Late', 'Absent', 'Recent'].map(tab => (
+                                        <button
+                                            key={tab}
+                                            onClick={() => setDirectoryTab(tab)}
+                                            className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
+                                                directoryTab === tab
+                                                    ? 'bg-neutral-100 text-neutral-900'
+                                                    : 'text-neutral-500 hover:text-neutral-900'
+                                            }`}
+                                        >
+                                            {tab}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="relative w-36 sm:w-40">
+                                    <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+                                    <input
+                                        type="text"
+                                        placeholder="Search"
+                                        value={directorySearch}
+                                        onChange={(e) => setDirectorySearch(e.target.value)}
+                                        className="w-full pl-7 pr-2.5 py-1 text-xs bg-white border border-neutral-200 rounded-md focus:outline-none focus:border-neutral-400 text-neutral-900 placeholder-neutral-400"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Clean Minimalist Table */}
+                            <div key={`${directoryTab}-${safePage}-${directorySearch}`} className="overflow-x-auto flex-1 animate-tab-enter">
+                                <table className="w-full text-xs border-collapse">
+                                    <thead>
+                                        <tr className="border-b border-neutral-200 text-neutral-400">
+                                            <th className="text-left py-2.5 px-2 font-medium text-[11px]">Employee</th>
+                                            <th className="text-left py-2.5 px-2 font-medium text-[11px]">Store</th>
+                                            <th className="text-left py-2.5 px-2 font-medium text-[11px]">Status</th>
+                                            <th className="text-right py-2.5 px-2 font-medium text-[11px]">In Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-neutral-100">
+                                        {paginatedRows.length === 0 ? (
+                                            <tr>
+                                                <td colSpan="4" className="py-10 text-center text-neutral-400 text-xs">
+                                                    No matching records found
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            paginatedRows.map((emp, idx) => (
+                                                <tr
+                                                    key={`${emp.employee_id || emp.id}-${idx}`}
+                                                    onClick={() => handleCardClick(
+                                                        emp.status === 'Late' ? 'Late' :
+                                                        emp.status === 'Half Day' ? 'Half Day' :
+                                                        emp.status === 'Absent' ? 'Absent' : 'Present'
+                                                    )}
+                                                    className="hover:bg-neutral-50 cursor-pointer transition-colors"
+                                                >
+                                                    <td className="py-2.5 px-2">
+                                                        <div className="flex items-center gap-2.5">
+                                                            <div className="w-6 h-6 rounded-full bg-neutral-900 text-white flex items-center justify-center text-[10px] font-semibold shrink-0">
+                                                                {emp.name_as_per_aadhar?.charAt(0) || '?'}
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <p className="font-medium text-neutral-900 truncate max-w-[130px]">
+                                                                    {emp.name_as_per_aadhar}
+                                                                </p>
+                                                                <p className="text-[10px] text-neutral-400 truncate max-w-[130px]">
+                                                                    {emp.designation || emp.employee_id}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="py-2.5 px-2 text-neutral-500 truncate max-w-[90px]">
+                                                        {emp.joining_place || '-'}
+                                                    </td>
+                                                    <td className="py-2.5 px-2">
+                                                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                                                            emp.status === 'Present' || emp.status === 'Active'
+                                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                                : emp.status === 'Late' || emp.status === 'Half Day' || emp.status === 'Inactive'
+                                                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                                                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                                                        }`}>
+                                                            {emp.status}
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-2.5 px-2 text-right font-mono text-[11px] text-neutral-600">
+                                                        {emp.in_time ? formatTimeIST(emp.in_time) : '-'}
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Pagination Footer */}
+                            <div className="flex items-center justify-between pt-3 mt-3 border-t border-neutral-100 text-xs text-neutral-500">
+                                <div className="flex items-center gap-1.5">
+                                    <span>Show by</span>
+                                    <select
+                                        value={pageSize}
+                                        onChange={(e) => setPageSize(Number(e.target.value))}
+                                        className="border border-neutral-200 rounded px-1.5 py-0.5 text-xs bg-white text-neutral-700 cursor-pointer"
+                                    >
+                                        <option value={8}>8</option>
+                                        <option value={10}>10</option>
+                                        <option value={15}>15</option>
+                                    </select>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={() => setDirectoryPage(p => Math.max(1, p - 1))}
+                                        disabled={safePage <= 1}
+                                        className="p-1 rounded hover:bg-neutral-100 disabled:opacity-40 cursor-pointer"
+                                    >
+                                        <ChevronLeft size={14} />
+                                    </button>
+                                    <span className="tabular-nums text-neutral-700 font-medium">
+                                        {safePage} / {totalPages}
+                                    </span>
+                                    <button
+                                        onClick={() => setDirectoryPage(p => Math.min(totalPages, p + 1))}
+                                        disabled={safePage >= totalPages}
+                                        className="p-1 rounded hover:bg-neutral-100 disabled:opacity-40 cursor-pointer"
+                                    >
+                                        <ChevronRight size={14} />
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
-
-                    {/* Workforce Summary — bottom cards */}
-                    <div className="flex items-center gap-3 mb-4">
-                        <span className={`text-[11px] font-black uppercase tracking-widest ${theme === 'light' ? 'text-indigo-900' : 'text-violet-300'
-                            }`}>Workforce Summary</span>
-                        <div className={`flex-1 h-px ${theme === 'light' ? 'bg-slate-200' : 'bg-gradient-to-r from-violet-500/30 to-transparent'
-                            }`} />
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-6">
-                        {[
-                            {
-                                icon: TrendingUp,
-                                label: 'Total Employees',
-                                value: totalEmployee,
-                                note: `${activeEmployee} currently active`,
-                                tag: 'This Year',
-                                color: theme === 'light' ? '#4f46e5' : '#818cf8',
-                                grad: 'linear-gradient(135deg, #818cf8, #6366f1)',
-                            },
-                            {
-                                icon: Award,
-                                label: 'Active Employees',
-                                value: activeEmployee,
-                                note: `${totalEmployee ? Math.round((activeEmployee / totalEmployee) * 100) : 0}% of total workforce`,
-                                tag: 'Current',
-                                color: theme === 'light' ? '#059669' : '#06d6a0',
-                                grad: 'linear-gradient(135deg, #06d6a0, #0ea5e9)',
-                            },
-                            {
-                                icon: UserX,
-                                label: 'Absent Today',
-                                value: todayAttendance.absent,
-                                note: `${Math.round((todayAttendance.absent / (activeEmployee || 1)) * 100)}% of active workforce`,
-                                tag: 'Today',
-                                color: theme === 'light' ? '#e11d48' : '#f43f5e',
-                                grad: 'linear-gradient(135deg, #f43f5e, #c026d3)',
-                            },
-                        ].map((item, i) => (
-                            <div
-                                key={item.label}
-                                className={`relative p-5 overflow-hidden group transition-all duration-300 rounded-2xl border ${theme === 'light' ? 'bg-white/90 border-slate-200/90 shadow-sm' : 'border-white/8'
-                                    }`}
-                                style={{
-                                    background: theme === 'light' ? 'linear-gradient(145deg, #ffffff 0%, #f8fafc 100%)' : 'linear-gradient(145deg, rgba(15,10,40,0.95) 0%, rgba(13,9,36,0.7) 100%)',
-                                    border: `1px solid ${item.color}${theme === 'light' ? '30' : '25'}`,
-                                    boxShadow: theme === 'light' ? `0 4px 20px rgba(148,163,184,0.12)` : `0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04)`
-                                }}
-                            >
-                                {/* Ambient blob */}
-                                <div
-                                    className="absolute -bottom-6 -right-6 w-28 h-28 rounded-full blur-3xl pointer-events-none"
-                                    style={{ background: item.color, opacity: theme === 'light' ? 0.1 : 0.12 }}
-                                />
-                                {/* Top gradient bar */}
-                                <div
-                                    className="absolute top-0 left-0 right-0 h-[2px] rounded-t-2xl"
-                                    style={{ background: item.grad }}
-                                />
-
-                                <div className="flex items-start justify-between mb-5">
-                                    <div
-                                        className="p-2.5 rounded-xl"
-                                        style={{
-                                            background: item.color + '18',
-                                            border: `1px solid ${item.color}30`,
-                                            color: item.color,
-                                            boxShadow: `0 0 12px ${item.color}25`
-                                        }}
-                                    >
-                                        <item.icon size={20} />
-                                    </div>
-                                    <span
-                                        className="text-[10px] font-bold px-2.5 py-1 rounded-full"
-                                        style={{ background: item.color + '18', color: item.color, border: `1px solid ${item.color}30` }}
-                                    >
-                                        {item.tag}
-                                    </span>
-                                </div>
-                                <p
-                                    className="text-5xl font-black mb-1"
-                                    style={{ color: theme === 'light' ? '#0f172a' : '#fff', fontVariantNumeric: 'tabular-nums', textShadow: theme === 'dark' ? `0 0 25px ${item.color}50` : 'none' }}
-                                >
-                                    {item.value}
-                                </p>
-                                <p className="text-[11px] font-black uppercase tracking-widest mb-3" style={{ background: item.grad, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-                                    {item.label}
-                                </p>
-                                <div className={`pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-white/10'}`}>
-                                    <p className={`text-[11px] font-semibold ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'}`}>{item.note}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </>
+                </div>
             )}
 
             {/* Detailed Employees Modal */}
             {detailModal.isOpen && (
-                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setDetailModal({ ...detailModal, isOpen: false })}>
-                    <div className={`glass-card max-w-4xl w-full max-h-[80vh] shadow-2xl rounded-2xl overflow-hidden flex flex-col ${theme === 'light' ? 'bg-white border border-slate-200 text-slate-900' : 'bg-gradient-to-b from-[#0a0620] to-[#070412] border border-violet-500/20 text-white'
-                        }`}
+                <div className="fixed inset-0 bg-neutral-900/25 z-50 flex items-center justify-center p-4 animate-modal-backdrop" onClick={() => setDetailModal({ ...detailModal, isOpen: false })}>
+                    <div
+                        className="max-w-4xl w-full max-h-[80vh] rounded-xl overflow-hidden flex flex-col bg-white border border-neutral-200 text-neutral-900 animate-modal-panel"
                         onClick={e => e.stopPropagation()}
                     >
                         {/* Modal Header */}
-                        <div className={`flex justify-between items-center p-5 border-b ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-[#0a0620]/80 border-violet-500/15'
-                            }`}>
+                        <div className="flex justify-between items-center p-5 border-b border-neutral-200 bg-white">
                             <div>
-                                <h3 className={`text-lg font-black flex items-center gap-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'
-                                    }`}>
+                                <h3 className="text-base font-semibold flex items-center gap-2 text-neutral-900">
                                     {(() => {
                                         switch (detailModal.type) {
-                                            case 'Present': return <UserCheck size={20} className={theme === 'light' ? 'text-emerald-600' : 'text-emerald-400'} />;
-                                            case 'Late': return <Clock size={20} className={theme === 'light' ? 'text-amber-600' : 'text-orange-400'} />;
-                                            case 'Absent': return <UserX size={20} className={theme === 'light' ? 'text-rose-600' : 'text-rose-400'} />;
-                                            case 'Half Day': return <AlertCircle size={20} className={theme === 'light' ? 'text-amber-600' : 'text-yellow-400'} />;
-                                            default: return <UserCheck size={20} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />;
+                                            case 'Present': return <UserCheck size={18} className="text-emerald-600" />
+                                            case 'Late': return <Clock size={18} className="text-amber-600" />
+                                            case 'Absent': return <UserX size={18} className="text-rose-600" />
+                                            case 'Half Day': return <AlertCircle size={18} className="text-amber-600" />
+                                            default: return <UserCheck size={18} className="text-neutral-900" />
                                         }
                                     })()}
                                     {detailModal.title}
-                                    <span className={`text-xs font-semibold ml-2 font-mono ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'
-                                        }`}>
+                                    <span className="text-xs font-medium ml-1 text-neutral-500">
                                         ({detailModal.employees.length} employees)
                                     </span>
                                 </h3>
-                                <p className={`text-xs mt-1 ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>
+                                <p className="text-xs mt-1 text-neutral-500">
                                     {detailModal.subtitle}
                                 </p>
                             </div>
                             <button
                                 onClick={() => setDetailModal({ ...detailModal, isOpen: false })}
-                                className={`p-2 rounded-lg transition-colors cursor-pointer ${theme === 'light' ? 'hover:bg-slate-200 text-slate-500 hover:text-slate-900' : 'hover:bg-white/10 text-slate-400 hover:text-white'
-                                    }`}
+                                className="p-2 rounded-lg transition-colors cursor-pointer hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -943,90 +1089,84 @@ export default function Dashboard() {
                         </div>
 
                         {/* Modal Body */}
-                        <div className="p-5 overflow-y-auto max-h-[60vh] flex-1">
+                        <div className="p-5 overflow-y-auto max-h-[60vh] flex-1 bg-white">
                             {detailModal.employees.length === 0 ? (
                                 <div className="text-center py-12">
-                                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border ${theme === 'light' ? 'bg-slate-100 border-slate-200' : 'bg-white/5 border-white/10'
-                                        }`}>
-                                        <Users size={32} className={theme === 'light' ? 'text-slate-400' : 'text-slate-500'} />
+                                    <div className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-3 border border-neutral-200 bg-neutral-50">
+                                        <Users size={26} className="text-neutral-400" />
                                     </div>
-                                    <p className={`text-base font-bold ${theme === 'light' ? 'text-slate-800' : 'text-slate-300'}`}>No employees to show</p>
-                                    <p className={`text-xs mt-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>There are no records matching this category today.</p>
+                                    <p className="text-sm font-semibold text-neutral-800">No employees to show</p>
+                                    <p className="text-xs mt-1 text-neutral-500">There are no records matching this category today.</p>
                                 </div>
                             ) : (
-                                <div className={`overflow-x-auto border rounded-xl ${theme === 'light' ? 'border-slate-200' : 'border-white/5'
-                                    }`}>
+                                <div className="overflow-x-auto border border-neutral-200 rounded-lg">
                                     <table className="w-full text-xs">
                                         <thead>
-                                            <tr className={`border-b ${theme === 'light' ? 'bg-slate-100 border-slate-200 text-indigo-900' : 'bg-[#0f1028]/95 border-white/10'
-                                                }`}>
-                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">#</th>
-                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Employee ID</th>
-                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Employee Name</th>
-                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Designation</th>
-                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Store</th>
-                                                <th className="text-left px-4 py-3 font-bold uppercase tracking-wider text-[10px]">Attendance Details</th>
+                                            <tr className="border-b border-neutral-200 bg-neutral-50 text-neutral-600">
+                                                <th className="text-left px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">#</th>
+                                                <th className="text-left px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Employee ID</th>
+                                                <th className="text-left px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Employee Name</th>
+                                                <th className="text-left px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Designation</th>
+                                                <th className="text-left px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Store</th>
+                                                <th className="text-left px-4 py-3 font-semibold uppercase tracking-wider text-[10px]">Attendance Details</th>
                                             </tr>
                                         </thead>
-                                        <tbody className={theme === 'light' ? 'divide-y divide-slate-200' : 'divide-y divide-white/5'}>
+                                        <tbody className="divide-y divide-neutral-200 bg-white">
                                             {detailModal.employees.map((emp, index) => (
                                                 <tr
                                                     key={emp.employee_id}
-                                                    className={`transition-colors border-b ${theme === 'light' ? 'hover:bg-indigo-50/70 border-slate-200' : 'hover:bg-violet-500/10 border-white/5'
-                                                        }`}
+                                                    className="transition-colors hover:bg-neutral-50"
                                                 >
-                                                    <td className="px-4 py-3 text-slate-500 font-mono text-[10px]">{index + 1}</td>
-                                                    <td className={`px-4 py-3 font-mono text-xs font-semibold ${theme === 'light' ? 'text-slate-600' : 'text-slate-300'
-                                                        }`}>{emp.employee_id}</td>
-                                                    <td className={`px-4 py-3 font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'
-                                                        }`}>{emp.name_as_per_aadhar}</td>
-                                                    <td className={theme === 'light' ? 'px-4 py-3 text-slate-600' : 'px-4 py-3 text-slate-400'}>{emp.designation || '-'}</td>
-                                                    <td className={theme === 'light' ? 'px-4 py-3 text-slate-600' : 'px-4 py-3 text-slate-400'}>{emp.joining_place || '-'}</td>
+                                                    <td className="px-4 py-3 text-neutral-400 font-mono text-[11px]">{index + 1}</td>
+                                                    <td className="px-4 py-3 font-mono text-xs font-medium text-neutral-600">{emp.employee_id}</td>
+                                                    <td className="px-4 py-3 font-semibold text-neutral-900">{emp.name_as_per_aadhar}</td>
+                                                    <td className="px-4 py-3 text-neutral-600">{emp.designation || '-'}</td>
+                                                    <td className="px-4 py-3 text-neutral-600">{emp.joining_place || '-'}</td>
                                                     <td className="px-4 py-3">
                                                         {(() => {
-                                                            const currentStatus = emp.status || detailModal.type;
+                                                            const currentStatus = emp.status || detailModal.type
                                                             if (currentStatus === 'Late') {
                                                                 return (
                                                                     <div className="flex flex-col">
-                                                                        <span className="text-xs text-orange-300 font-bold flex items-center gap-1">
+                                                                        <span className="text-xs text-amber-700 font-semibold flex items-center gap-1">
                                                                             <Clock size={12} />
                                                                             Late ({emp.late_minute || 0} mins)
                                                                         </span>
                                                                         {emp.in_time && (
-                                                                            <span className="text-[10px] text-slate-500 font-mono">
+                                                                            <span className="text-[10px] text-neutral-500 font-mono">
                                                                                 In: {formatTimeIST(emp.in_time)}
                                                                             </span>
                                                                         )}
                                                                     </div>
-                                                                );
+                                                                )
                                                             } else if (currentStatus === 'Present') {
                                                                 return (
                                                                     <div className="flex flex-col">
-                                                                        <span className="text-xs text-emerald-300 font-bold flex items-center gap-1">
+                                                                        <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1">
                                                                             <UserCheck size={12} />
                                                                             Present
                                                                         </span>
                                                                         {emp.in_time && (
-                                                                            <span className="text-[10px] text-slate-500 font-mono">
+                                                                            <span className="text-[10px] text-neutral-500 font-mono">
                                                                                 In: {formatTimeIST(emp.in_time)}
                                                                             </span>
                                                                         )}
                                                                     </div>
-                                                                );
+                                                                )
                                                             } else if (currentStatus === 'Half Day') {
                                                                 return (
-                                                                    <span className="text-xs text-yellow-300 font-bold flex items-center gap-1">
+                                                                    <span className="text-xs text-amber-700 font-semibold flex items-center gap-1">
                                                                         <AlertCircle size={12} />
                                                                         Half Day
                                                                     </span>
-                                                                );
+                                                                )
                                                             } else {
                                                                 return (
-                                                                    <span className="text-xs text-rose-300 font-bold flex items-center gap-1">
+                                                                    <span className="text-xs text-rose-700 font-semibold flex items-center gap-1">
                                                                         <UserX size={12} />
                                                                         Absent
                                                                     </span>
-                                                                );
+                                                                )
                                                             }
                                                         })()}
                                                     </td>
@@ -1039,12 +1179,10 @@ export default function Dashboard() {
                         </div>
 
                         {/* Modal Footer */}
-                        <div className={`p-4 border-t flex justify-end ${theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-[#0a0620]/80 border-violet-500/15'
-                            }`}>
+                        <div className="p-4 border-t border-neutral-200 flex justify-end bg-white">
                             <button
                                 onClick={() => setDetailModal({ ...detailModal, isOpen: false })}
-                                className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${theme === 'light' ? 'bg-slate-200 hover:bg-slate-300 text-slate-800 border border-slate-300' : 'btn-secondary text-slate-200'
-                                    }`}
+                                className="px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200"
                             >
                                 Close
                             </button>

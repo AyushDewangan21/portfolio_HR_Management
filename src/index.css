@@ -1,44 +1,7 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --color-slate-50: #070412;
-  --color-gray-50: #070412;
-  --color-slate-100: rgba(13, 9, 36, 0.45);
-  --color-gray-100: rgba(13, 9, 36, 0.45);
-  --color-white: #ffffff;
-  --color-gray-200: rgba(139, 92, 246, 0.15);
-  --color-slate-200: rgba(139, 92, 246, 0.15);
-  --color-gray-300: rgba(139, 92, 246, 0.25);
-  --color-slate-300: rgba(139, 92, 246, 0.25);
-  --color-gray-400: #a78bfa;
-  --color-slate-400: #a78bfa;
-  --color-slate-500: #94a3b8;
-  --color-slate-600: #c084fc;
-  --color-slate-700: #d8b4fe;
-  --color-slate-800: #f1f5f9;
-  --color-slate-900: #ffffff;
-
-  --color-indigo-50: rgba(139, 92, 246, 0.08);
-  --color-indigo-100: rgba(139, 92, 246, 0.15);
-  --color-indigo-600: #8b5cf6;
-  --color-indigo-700: #a78bfa;
-}
-
-/* Base Body Transition & Theme Styles */
-body {
-  background-color: #070412;
-  color: #f1f5f9;
-  overflow-x: hidden;
-  transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-html.light body {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-
-/* Light Theme Variable Overrides for Tailwind Color System */
-html.light {
   --color-slate-50: #f8fafc;
   --color-gray-50: #f8fafc;
   --color-slate-100: #f1f5f9;
@@ -49,207 +12,123 @@ html.light {
   --color-gray-300: #cbd5e1;
   --color-slate-300: #cbd5e1;
   --color-gray-400: #94a3b8;
-  --color-slate-400: #64748b;
+  --color-slate-400: #94a3b8;
   --color-slate-500: #64748b;
   --color-slate-600: #475569;
   --color-slate-700: #334155;
   --color-slate-800: #1e293b;
   --color-slate-900: #0f172a;
 
-  --color-indigo-50: #e0e7ff;
-  --color-indigo-100: #c7d2fe;
+  --color-indigo-50: #eef2ff;
+  --color-indigo-100: #e0e7ff;
   --color-indigo-600: #4f46e5;
   --color-indigo-700: #4338ca;
 }
 
-/* Glassmorphism Card Utility */
-.glass-card {
-  background: rgba(13, 9, 36, 0.35);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-  border: 1px solid rgba(139, 92, 246, 0.15);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-  transition: all 0.3s ease;
+/* Clean White-Based Global Styles (No Shades / No Shadows) */
+html,
+body {
+  background-color: #ffffff;
+  color: #0f172a;
+  overflow-x: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.glass-card:hover {
-  border-color: rgba(139, 92, 246, 0.3);
-  box-shadow: 0 8px 32px 0 rgba(139, 92, 246, 0.1);
+/* Clean Surface Card (Zero Shadow, Crisp Hairline Border) */
+.glass-card,
+.clean-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-html.light .glass-card {
-  background: rgba(255, 255, 255, 0.9) !important;
-  backdrop-filter: blur(12px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
-  border: 1px solid rgba(226, 232, 240, 0.9) !important;
-  box-shadow: 0 8px 24px 0 rgba(148, 163, 184, 0.14) !important;
+.glass-card:hover,
+.clean-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: none;
 }
 
-html.light .glass-card:hover {
-  border-color: rgba(99, 102, 241, 0.35) !important;
-  box-shadow: 0 8px 24px 0 rgba(99, 102, 241, 0.18) !important;
+/* Clean Tables */
+@layer base {
+  table {
+    border-collapse: collapse;
+  }
+
+  tr {
+    border-bottom: 1px solid #e2e8f0;
+    transition: background-color 0.15s ease;
+  }
+
+  tr:hover {
+    background-color: #f8fafc;
+  }
+
+  th {
+    background-color: #ffffff;
+    color: #475569;
+    font-weight: 600;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  td {
+    color: #1e293b;
+  }
+
+  /* Clean Form Controls */
+  input,
+  select,
+  textarea {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    border-radius: 0.625rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
+    outline: none;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8;
+  }
+
+  select option {
+    background-color: #ffffff;
+    color: #0f172a;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  select option:hover,
+  select option:focus,
+  select option:checked {
+    background-color: #eef2ff;
+    color: #4338ca;
+  }
 }
 
-/* Page Containers & Section Overrides in Light Mode */
-html.light div[class*="bg-[#070412]"],
-html.light div[class*="bg-[#0d0924]"],
-html.light div[class*="bg-[#0a0620]"],
-html.light div[class*="bg-[#0f0b29]"],
-html.light div[class*="bg-[#0f0a28]"],
-html.light section[class*="bg-[#070412]"],
-html.light section[class*="bg-[#0d0924]"] {
-  background-color: #ffffff !important;
-}
-
-html.light div[class*="bg-[#070412]/30"],
-html.light div[class*="bg-[#0d0924]/40"],
-html.light div[class*="bg-[#0d0924]/30"],
-html.light div[class*="bg-[#0d0924]/60"],
-html.light div[class*="bg-[#0a0620]/40"] {
-  background-color: rgba(241, 245, 249, 0.85) !important;
-}
-
-/* Modals & Dialog Overlays in Light Mode */
-html.light .bg-slate-900\/60,
-html.light .bg-black\/60,
-html.light .bg-black\/80 {
-  background-color: rgba(15, 23, 42, 0.45) !important;
-  backdrop-filter: blur(8px) !important;
-}
-
-html.light .bg-slate-950,
-html.light .bg-slate-900,
-html.light .bg-indigo-950\/80,
-html.light .bg-violet-950\/20,
-html.light .bg-violet-950\/15 {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-}
-
-html.light .bg-slate-900\/30,
-html.light .bg-slate-900\/40,
-html.light .bg-slate-800\/40,
-html.light .bg-slate-800\/50 {
-  background-color: #f8fafc !important;
-  border-color: #cbd5e1 !important;
-}
-
-/* Table styling for dark theme glass look */
-table {
-  border-collapse: collapse;
-}
-
-tr {
-  border-bottom: 1px solid rgba(139, 92, 246, 0.1) !important;
-  transition: background-color 0.2s ease;
-}
-
-tr:hover {
-  background-color: rgba(139, 92, 246, 0.05) !important;
-}
-
-th {
-  background-color: rgba(13, 9, 36, 0.6) !important;
-  color: #c084fc !important;
-  font-weight: 600 !important;
-  border-bottom: 2px solid rgba(139, 92, 246, 0.2) !important;
-}
-
-td {
-  color: #e2e8f0 !important;
-}
-
-/* Light Theme Table Overrides */
-html.light tr {
-  border-bottom: 1px solid #e2e8f0 !important;
-}
-
-html.light tr:hover {
-  background-color: #f1f5f9 !important;
-}
-
-html.light th {
-  background-color: #f8fafc !important;
-  color: #4338ca !important;
-  border-bottom: 2px solid #cbd5e1 !important;
-}
-
-html.light td {
-  color: #1e293b !important;
-}
-
-/* Input, Select, Textarea Refinement */
-input,
-select,
-textarea {
-  background-color: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(139, 92, 246, 0.2) !important;
-  color: #ffffff !important;
-  border-radius: 0.75rem;
-  transition: all 0.3s ease;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: rgba(167, 139, 250, 0.7) !important;
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.35) !important;
-  outline: none;
-}
-
-/* Light Mode Input Overrides */
-html.light input,
-html.light select,
-html.light textarea {
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #0f172a !important;
-}
-
-html.light input:focus,
-html.light select:focus,
-html.light textarea:focus {
-  border-color: #6366f1 !important;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2) !important;
-}
-
-html.light input::placeholder,
-html.light textarea::placeholder {
-  color: #94a3b8 !important;
-}
-
-/* Native Dropdown Option List Dark/Light Sync */
-select option {
-  background-color: #0f0a28 !important;
-  color: #e2e8f0 !important;
-  padding: 10px 14px !important;
-  font-size: 13px !important;
-}
-
-html.light select option {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-}
-
-select option:hover,
-select option:focus,
-select option:checked {
-  background: linear-gradient(90deg, #6366f1, #8b5cf6) !important;
-  background-color: #6366f1 !important;
-  color: #ffffff !important;
-}
-
-/* Buttons */
+/* Flat Primary Button */
 .btn-primary {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+  background-color: #4f46e5;
   color: #ffffff;
-  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
-  transition: all 0.3s ease;
+  border: 1px solid #4f46e5;
+  box-shadow: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+  background-color: #4338ca;
+  border-color: #4338ca;
+  box-shadow: none;
 }
 
 /* Global Scrollbar Hide */
@@ -275,120 +154,95 @@ select option:checked {
   height: 0 !important;
 }
 
-/* Badge overrides for dark theme compatibility */
-.bg-green-100,
-.bg-emerald-100 {
-  background-color: rgba(16, 185, 129, 0.15) !important;
-  color: #34d399 !important;
+/* Smooth Editorial UI Animations */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.bg-amber-100,
-.bg-yellow-100 {
-  background-color: rgba(245, 158, 11, 0.15) !important;
-  color: #fbbf24 !important;
+@keyframes tabContentEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.bg-red-100,
-.bg-rose-100 {
-  background-color: rgba(239, 68, 68, 0.15) !important;
-  color: #f87171 !important;
+@keyframes modalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-.text-green-700,
-.text-green-600,
-.text-emerald-700,
-.text-emerald-600 {
-  color: #34d399 !important;
+@keyframes modalPanelIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
-.text-amber-700,
-.text-amber-600,
-.text-yellow-700,
-.text-yellow-600 {
-  color: #fbbf24 !important;
+@keyframes growWidth {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
-.text-red-700,
-.text-red-600,
-.text-rose-700,
-.text-rose-600 {
-  color: #f87171 !important;
+.animate-page-enter {
+  animation: pageEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Light Theme Badge Overrides */
-html.light .bg-green-100,
-html.light .bg-emerald-100 {
-  background-color: #d1fae5 !important;
-  color: #065f46 !important;
+.animate-tab-enter {
+  animation: tabContentEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-html.light .bg-amber-100,
-html.light .bg-yellow-100 {
-  background-color: #fef3c7 !important;
-  color: #92400e !important;
+.animate-card-1 {
+  animation: pageEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.03s both;
 }
 
-html.light .bg-red-100,
-html.light .bg-rose-100 {
-  background-color: #fee2e2 !important;
-  color: #991b1b !important;
+.animate-card-2 {
+  animation: pageEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
 }
 
-html.light .text-green-700,
-html.light .text-green-600,
-html.light .text-emerald-700,
-html.light .text-emerald-600 {
-  color: #059669 !important;
+.animate-card-3 {
+  animation: pageEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.13s both;
 }
 
-html.light .text-amber-700,
-html.light .text-amber-600,
-html.light .text-yellow-700,
-html.light .text-yellow-600 {
-  color: #d97706 !important;
+.animate-card-4 {
+  animation: pageEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
 }
 
-html.light .text-red-700,
-html.light .text-red-600,
-html.light .text-rose-700,
-html.light .text-rose-600 {
-  color: #dc2626 !important;
+.animate-card-5 {
+  animation: pageEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
 }
 
-/* Global Light Theme Utility Color Adaptations */
-html.light .text-white,
-html.light .text-slate-100,
-html.light .text-slate-200,
-html.light .text-slate-300,
-html.light .text-gray-100,
-html.light .text-gray-200 {
-  color: #0f172a !important;
+.animate-modal-backdrop {
+  animation: modalBackdropIn 0.2s ease-out both;
 }
 
-html.light .text-slate-400,
-html.light .text-slate-500,
-html.light .text-gray-400,
-html.light .text-gray-500 {
-  color: #475569 !important;
+.animate-modal-panel {
+  animation: modalPanelIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-html.light .text-violet-400,
-html.light .text-violet-300,
-html.light .text-purple-300,
-html.light .text-purple-200 {
-  color: #4f46e5 !important;
-}
-
-html.light [class*="border-violet-500"],
-html.light [class*="border-violet-400"],
-html.light [class*="border-slate-800"],
-html.light [class*="border-white/"] {
-  border-color: #e2e8f0 !important;
-}
-
-html.light .bg-slate-900\/50,
-html.light .bg-slate-800\/50,
-html.light .bg-indigo-950\/15 {
-  background-color: rgba(241, 245, 249, 0.85) !important;
-  border-color: #cbd5e1 !important;
+.animate-grow-x {
+  transform-origin: left center;
+  animation: growWidth 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

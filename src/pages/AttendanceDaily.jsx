@@ -4,6 +4,25 @@ import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../context/ThemeContext';
 
+const AVATAR_PALETTES = [
+  'bg-emerald-600 text-white',
+  'bg-sky-600 text-white',
+  'bg-amber-600 text-white',
+  'bg-rose-600 text-white',
+  'bg-indigo-600 text-white',
+  'bg-teal-600 text-white',
+  'bg-violet-600 text-white',
+  'bg-slate-800 text-white',
+];
+
+const getAvatarColor = (name = '') => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return AVATAR_PALETTES[Math.abs(hash) % AVATAR_PALETTES.length];
+};
+
 const DEVICES = [
   { name: 'ALL DEVICES', serial: 'ALL', apiName: 'ALL' },
   { name: 'BAWDHAN', apiName: 'BAVDHAN', serial: 'C26238441B1E342D' },
@@ -194,7 +213,7 @@ const getStatusConfig = (status, theme) => {
         label: 'P',
         fullLabel: 'Present',
         color: isLight ? 'text-emerald-800 font-bold' : 'text-emerald-300 font-bold',
-        bgColor: isLight ? 'bg-emerald-100 border border-emerald-300 shadow-sm' : 'bg-emerald-500/20 border border-emerald-500/30',
+        bgColor: isLight ? 'bg-emerald-100' : 'bg-emerald-500/20',
         rowBg: isLight ? 'bg-emerald-50/50' : 'bg-emerald-500/5'
       };
     case 'Late':
@@ -202,7 +221,7 @@ const getStatusConfig = (status, theme) => {
         label: 'L',
         fullLabel: 'Late',
         color: isLight ? 'text-amber-800 font-bold' : 'text-orange-300 font-bold',
-        bgColor: isLight ? 'bg-amber-100 border border-amber-300 shadow-sm' : 'bg-orange-500/20 border border-orange-500/30',
+        bgColor: isLight ? 'bg-amber-100' : 'bg-orange-500/20',
         rowBg: isLight ? 'bg-amber-50/50' : 'bg-orange-500/5'
       };
     case 'Absent':
@@ -210,7 +229,7 @@ const getStatusConfig = (status, theme) => {
         label: 'A',
         fullLabel: 'Absent',
         color: isLight ? 'text-rose-800 font-bold' : 'text-rose-300 font-bold',
-        bgColor: isLight ? 'bg-rose-100 border border-rose-300 shadow-sm' : 'bg-rose-500/20 border border-rose-500/30',
+        bgColor: isLight ? 'bg-rose-100' : 'bg-rose-500/20',
         rowBg: isLight ? 'bg-rose-50/50' : 'bg-rose-500/5'
       };
     case 'Half Day':
@@ -218,7 +237,7 @@ const getStatusConfig = (status, theme) => {
         label: 'H',
         fullLabel: 'Half Day',
         color: isLight ? 'text-amber-800 font-bold' : 'text-yellow-300 font-bold',
-        bgColor: isLight ? 'bg-amber-100 border border-amber-300 shadow-sm' : 'bg-yellow-500/20 border border-yellow-500/30',
+        bgColor: isLight ? 'bg-amber-100' : 'bg-yellow-500/20',
         rowBg: isLight ? 'bg-amber-50/50' : 'bg-yellow-500/5'
       };
     case 'Holiday':
@@ -226,7 +245,7 @@ const getStatusConfig = (status, theme) => {
         label: 'Hol',
         fullLabel: 'Holiday',
         color: isLight ? 'text-indigo-800 font-bold' : 'text-violet-300 font-bold',
-        bgColor: isLight ? 'bg-indigo-100 border border-indigo-300 shadow-sm' : 'bg-violet-500/20 border border-violet-500/30',
+        bgColor: isLight ? 'bg-indigo-100' : 'bg-violet-500/20',
         rowBg: isLight ? 'bg-indigo-50/50' : 'bg-violet-500/8'
       };
     case 'Day Off':
@@ -234,7 +253,7 @@ const getStatusConfig = (status, theme) => {
         label: 'DO',
         fullLabel: 'Day Off',
         color: isLight ? 'text-slate-700 font-semibold' : 'text-slate-400 font-semibold',
-        bgColor: isLight ? 'bg-slate-200 border border-slate-300' : 'bg-slate-500/15 border border-slate-500/20',
+        bgColor: isLight ? 'bg-slate-200' : 'bg-slate-500/15',
         rowBg: ''
       };
     case 'On Leave':
@@ -242,7 +261,7 @@ const getStatusConfig = (status, theme) => {
         label: 'Lv',
         fullLabel: 'On Leave',
         color: isLight ? 'text-sky-800 font-bold' : 'text-sky-300 font-bold',
-        bgColor: isLight ? 'bg-sky-100 border border-sky-300 shadow-sm' : 'bg-sky-500/20 border border-sky-500/30',
+        bgColor: isLight ? 'bg-sky-100' : 'bg-sky-500/20',
         rowBg: isLight ? 'bg-sky-50/50' : 'bg-sky-500/5'
       };
     default:
@@ -271,6 +290,7 @@ const AttendanceDaily = () => {
   const [selectedStore, setSelectedStore] = useState('ALL');
   const [attendanceData, setAttendanceData] = useState([]);
   const [viewMode, setViewMode] = useState('daily');
+  const [dailyStatusTab, setDailyStatusTab] = useState('ALL'); // 'ALL' | 'P' | 'L' | 'A' | 'HD'
   const [selectedDate, setSelectedDate] = useState(todayDate);
   const [employeesData, setEmployeesData] = useState([]); // Store employees table data
   const [matchFilter, setMatchFilter] = useState('ALL'); // 'ALL', 'MATCHED', 'UNMATCHED'
@@ -1797,10 +1817,13 @@ const AttendanceDaily = () => {
           isRemaining: true
         }));
 
-      return [...baseList, ...remaining];
+      const combined = [...baseList, ...remaining];
+      if (dailyStatusTab === 'ALL' || viewMode !== 'daily') return combined;
+      return combined.filter(emp => (emp.isRemaining ? 'A' : (emp.attendance?.[selectedDate]?.status || 'A')) === dailyStatusTab);
     }
 
-    return baseList;
+    if (dailyStatusTab === 'ALL' || viewMode !== 'daily') return baseList;
+    return baseList.filter(emp => (emp.isRemaining ? 'A' : (emp.attendance?.[selectedDate]?.status || 'A')) === dailyStatusTab);
   })();
 
   const pageSize = 15;
@@ -1815,15 +1838,15 @@ const AttendanceDaily = () => {
   const renderPagination = () => {
     if (totalPages <= 1) return null;
     return (
-      <div className="flex items-center justify-between px-4 py-3 border-t border-violet-500/15 text-xs">
-        <div className="text-slate-500">
-          Showing <span className="font-semibold text-slate-300">{(activePage - 1) * pageSize + 1}</span> to <span className="font-semibold text-slate-300">{Math.min(activePage * pageSize, filteredEmployees.length)}</span> of <span className="font-semibold text-violet-300">{filteredEmployees.length}</span> employees
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-neutral-100 bg-white text-xs">
+        <div className="text-neutral-500 tabular-nums">
+          Showing <span className="font-semibold text-neutral-900">{(activePage - 1) * pageSize + 1}</span> to <span className="font-semibold text-neutral-900">{Math.min(activePage * pageSize, filteredEmployees.length)}</span> of <span className="font-semibold text-neutral-900">{filteredEmployees.length}</span> employees
         </div>
         <div className="flex items-center gap-1.5">
           <button
             disabled={activePage === 1}
             onClick={() => setCurrentPage(activePage - 1)}
-            className="px-2.5 py-1.5 btn-secondary rounded-lg text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
+            className="px-2.5 py-1 border border-neutral-200 bg-white hover:bg-neutral-50 rounded-md text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
           >
             Previous
           </button>
@@ -1834,12 +1857,12 @@ const AttendanceDaily = () => {
                 const showEllipsis = index > 0 && page - arr[index - 1] > 1;
                 return (
                   <React.Fragment key={page}>
-                    {showEllipsis && <span className="text-slate-600 px-1">...</span>}
+                    {showEllipsis && <span className="text-neutral-400 px-1">...</span>}
                     <button
                       onClick={() => setCurrentPage(page)}
-                      className={`w-7 h-7 flex items-center justify-center font-bold rounded-lg transition-colors text-xs cursor-pointer ${activePage === page
-                        ? 'bg-violet-500/30 text-violet-300 border border-violet-500/50'
-                        : 'btn-secondary text-slate-400 hover:text-white'
+                      className={`w-7 h-7 flex items-center justify-center font-medium rounded-md transition-colors text-xs cursor-pointer tabular-nums ${activePage === page
+                        ? 'bg-neutral-900 text-white'
+                        : 'text-neutral-600 hover:bg-neutral-100'
                         }`}
                     >
                       {page}
@@ -1851,7 +1874,7 @@ const AttendanceDaily = () => {
           <button
             disabled={activePage === totalPages}
             onClick={() => setCurrentPage(activePage + 1)}
-            className="px-2.5 py-1.5 btn-secondary rounded-lg text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
+            className="px-2.5 py-1 border border-neutral-200 bg-white hover:bg-neutral-50 rounded-md text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
           >
             Next
           </button>
@@ -1956,259 +1979,285 @@ const AttendanceDaily = () => {
   };
 
   return (
-    <div className="px-8 py-6 mesh-surface min-h-screen space-y-5">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="animate-fade-in-up">
-          <div className="flex items-center gap-3 mb-1">
-            <div className={`p-2 rounded-xl border ${
-              theme === 'light' ? 'bg-indigo-50 border-indigo-200 text-indigo-600 shadow-sm' : 'glow-icon-violet text-violet-400'
-            }`}>
-              <Calendar size={18} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
-            </div>
-            <h1 className={`text-2xl font-black tracking-tight ${
-              theme === 'light' ? 'text-slate-900' : 'text-white'
-            }`} style={theme === 'dark' ? { textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' } : {}}>
-              {viewMode === 'calendar' ? 'Daily Attendance Calendar' : 'Daily Attendance Sheet'}
-            </h1>
-          </div>
-          <p className={`text-xs font-semibold ml-11 tracking-wide ${
-            theme === 'light' ? 'text-slate-600' : 'text-slate-300'
-          }`}>
-            {viewMode === 'calendar' ? 'Monthly grid overview of employee attendance records' : 'Real-time daily attendance logs and manual punch management'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 animate-fade-in-up stagger-2">
-          {syncing && (
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 glass-card rounded-xl border ${
-              theme === 'light' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'border-violet-500/30 text-violet-300'
-            }`}>
-              <Loader2 size={12} className={`animate-spin ${theme === 'light' ? 'text-indigo-600' : 'text-violet-400'}`} />
-              <span className="text-xs font-bold font-mono">
-                {syncProgress}%
+    <div className="space-y-3.5 text-neutral-900">
+      {/* Top Toolbar: Date at Left, Tabs in Center/Left, Filter + Mark Attendance + Export at Right */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        {/* Left: Date Picker + View Tabs + Status Filter Tabs */}
+        <div className="flex flex-wrap items-center gap-2">
+          {viewMode === 'daily' && (
+            <label className="relative px-2.5 py-1 rounded-md inline-flex items-center gap-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200/60 transition-colors cursor-pointer select-none">
+              <Calendar size={13} className="text-neutral-500 shrink-0" />
+              <span className="tabular-nums">
+                {new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-IN', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric'
+                })}
               </span>
-            </div>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  if (e.target.value) handleDateChange(e.target.value);
+                }}
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer border-0 p-0"
+                aria-label="Select date"
+              />
+            </label>
           )}
-          <button
-            onClick={downloadExcel}
-            disabled={filteredEmployees.length === 0}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer shadow-lg ${filteredEmployees.length === 0
-              ? theme === 'light' ? 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed' : 'bg-slate-800 text-slate-600 border border-white/5 cursor-not-allowed'
-              : 'btn-primary text-white hover:brightness-110 active:scale-95'
-              }`}
-          >
-            <Download size={14} className="text-white" />
-            <span className="font-bold text-white">Export Excel</span>
-          </button>
-        </div>
-      </div>
 
-      {/* View Toggle Bar */}
-      <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-        <div className="flex items-center gap-3">
-          <div className={`flex glass-card p-1 rounded-xl border ${
-            theme === 'light' ? 'bg-slate-200/60 border-slate-300' : 'border-violet-500/20'
-          }`}>
+          {/* Borderless View Switcher */}
+          <div className="flex items-center gap-1">
             <button
               onClick={() => setViewMode('daily')}
-              className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${viewMode === 'daily'
-                ? theme === 'light'
-                  ? 'bg-white text-indigo-700 border border-slate-200 shadow-sm'
-                  : 'bg-violet-500/30 text-violet-300 border border-violet-500/50 shadow-sm'
-                : theme === 'light'
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-400 hover:text-white'
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${viewMode === 'daily'
+                ? 'bg-neutral-900 text-white'
+                : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60'
                 }`}
             >
-              <Clock size={13} />
+              <Clock size={12} />
               Daily Sheet
             </button>
             <button
               onClick={() => setViewMode('calendar')}
-              className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${viewMode === 'calendar'
-                ? theme === 'light'
-                  ? 'bg-white text-indigo-700 border border-slate-200 shadow-sm'
-                  : 'bg-violet-500/30 text-violet-300 border border-violet-500/50 shadow-sm'
-                : theme === 'light'
-                  ? 'text-slate-600 hover:text-slate-900'
-                  : 'text-slate-400 hover:text-white'
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${viewMode === 'calendar'
+                ? 'bg-neutral-900 text-white'
+                : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60'
                 }`}
             >
-              <Calendar size={13} />
+              <Calendar size={12} />
               Monthly View
             </button>
           </div>
 
-          <button
-            onClick={() => setIsMarkModalOpen(true)}
-            className="flex h-9 items-center gap-1.5 px-3 py-1.5 btn-primary text-white font-bold text-xs rounded-xl transition-all shadow-lg cursor-pointer"
-          >
-            <Plus size={13} />
-            Mark Attendance
-          </button>
-
-          <div className="relative">
-            <select
-              value={matchFilter}
-              onChange={(e) => setMatchFilter(e.target.value)}
-              className={`flex h-9 appearance-none items-center gap-1.5 pl-3 pr-8 font-bold text-xs rounded-xl cursor-pointer transition-all focus:outline-none border ${matchFilter === 'ALL'
-                ? theme === 'light' ? 'bg-indigo-50 text-indigo-800 border-indigo-200' : 'bg-violet-500/15 text-violet-300 border-violet-500/30'
-                : matchFilter === 'MATCHED'
-                  ? theme === 'light' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                  : theme === 'light' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                }`}
-            >
-              <option value="ALL" className={theme === 'light' ? 'bg-white text-slate-800' : 'bg-slate-900 text-slate-200'}>All Employees</option>
-              <option value="MATCHED" className={theme === 'light' ? 'bg-white text-slate-800' : 'bg-slate-900 text-slate-200'}>Matched Only</option>
-              <option value="UNMATCHED" className={theme === 'light' ? 'bg-white text-slate-800' : 'bg-slate-900 text-slate-200'}>Unmatched Only</option>
-            </select>
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
-              <ChevronDown size={12} className={
-                matchFilter === 'ALL'
-                  ? theme === 'light' ? 'text-indigo-600' : 'text-violet-400'
-                  : matchFilter === 'MATCHED'
-                    ? 'text-emerald-500'
-                    : 'text-amber-500'
-              } />
+          {viewMode === 'daily' && (
+            <div className="flex items-center gap-0.5 pl-1">
+              {[
+                { key: 'ALL', label: 'All' },
+                { key: 'P', label: 'Present' },
+                { key: 'L', label: 'Late' },
+                { key: 'A', label: 'Absent' },
+                { key: 'HD', label: 'Half Day' },
+              ].map(tab => (
+                <button
+                  key={tab.key}
+                  onClick={() => setDailyStatusTab(tab.key)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${dailyStatusTab === tab.key
+                    ? 'bg-neutral-200/80 text-neutral-900 font-semibold'
+                    : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/50'
+                    }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
-          </div>
+          )}
         </div>
 
-        {viewMode === 'daily' && (
-          <div className="flex items-center gap-2">
+        {/* Right: Sync Progress + Store Filter + Refresh + Export + Mark Attendance */}
+        <div className="flex flex-wrap items-center gap-2">
+          {syncing && (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-neutral-100 text-neutral-700 text-[11px] font-mono">
+              <Loader2 size={11} className="animate-spin text-neutral-600" />
+              <span>{syncProgress}%</span>
+            </div>
+          )}
+
+          {/* Clean Borderless Store Filter */}
+          <div className="relative">
+            <select
+              value={selectedStore}
+              onChange={(e) => setSelectedStore(e.target.value)}
+              className="appearance-none pl-2.5 pr-7 py-1 border-0 bg-white rounded-md focus:outline-none focus:ring-0 text-[11px] font-medium text-neutral-700 hover:text-neutral-900 cursor-pointer"
+            >
+              <option value="ALL">All Stores</option>
+              {stores.map(store => (
+                <option key={store} value={store}>{store}</option>
+              ))}
+            </select>
+            <Filter size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+          </div>
+
+          {viewMode === 'daily' && (
             <button
               onClick={handleRefresh}
               disabled={loading}
               type="button"
-              className={`flex items-center gap-1.5 px-3 py-1.5 glass-card transition-all active:scale-95 text-xs font-bold rounded-xl border disabled:opacity-50 cursor-pointer ${
-                theme === 'light' ? 'bg-white text-slate-700 hover:text-slate-900 border-slate-300 shadow-sm' : 'text-slate-300 hover:text-white border-white/10'
-              }`}
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/60 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
               title="Refresh Data"
             >
-              <RefreshCw size={12} className={loading ? 'animate-spin text-indigo-500' : theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
+              <RefreshCw size={12} className={loading ? 'animate-spin text-neutral-500' : 'text-neutral-400'} />
               <span>Refresh</span>
             </button>
-            <span className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>Date:</span>
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => handleDateChange(e.target.value)}
-              className={`px-3 py-1.5 border rounded-xl focus:outline-none text-xs cursor-pointer ${
-                theme === 'light' ? 'bg-white border-slate-300 text-slate-900 focus:border-indigo-500 shadow-sm' : 'bg-white/5 border-white/10 text-white focus:border-violet-500'
+          )}
+
+          <button
+            onClick={downloadExcel}
+            disabled={filteredEmployees.length === 0}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium text-[11px] transition-colors cursor-pointer ${filteredEmployees.length === 0
+              ? 'text-neutral-300 cursor-not-allowed'
+              : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/60'
               }`}
-            />
+          >
+            <Download size={12} />
+            <span>Export</span>
+          </button>
+
+          <button
+            onClick={() => setIsMarkModalOpen(true)}
+            className="inline-flex items-center gap-1 px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-[11px] rounded-full transition-colors cursor-pointer"
+          >
+            <Plus size={12} />
+            Mark Attendance
+          </button>
+        </div>
+      </div>
+
+      {/* Clean Borderless Search & Month Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+          <input
+            type="text"
+            placeholder="Search employee by name or code..."
+            className="w-full pl-8 pr-3 py-1.5 border-0 bg-white rounded-lg focus:outline-none focus:ring-0 text-xs text-neutral-900 placeholder-neutral-400"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        {viewMode === 'calendar' && (
+          <div className="flex items-center gap-1 text-xs text-neutral-700">
+            <button
+              onClick={() => changeMonth(-1)}
+              className="p-1 rounded hover:bg-neutral-200/60 text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"
+            >
+              <ChevronLeft size={14} />
+            </button>
+            <span className="text-xs font-medium min-w-[115px] text-center text-neutral-900">
+              {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
+            </span>
+            <button
+              onClick={() => changeMonth(1)}
+              className="p-1 rounded hover:bg-neutral-200/60 text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"
+            >
+              <ChevronRight size={14} />
+            </button>
           </div>
         )}
       </div>
 
-      {/* Filter Section */}
-      <div className={`glass-card rounded-2xl p-3 mb-4 border ${
-        theme === 'light' ? 'bg-white/90 border-slate-200/90 shadow-sm text-slate-800' : 'border-violet-500/20 text-slate-100'
-      }`}>
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex-1 min-w-[200px]">
-            <label className={`block text-[10px] font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>Search Employee</label>
-            <div className="relative">
-              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search by name or code..."
-                className={`w-full pl-8 pr-3 py-1.5 border rounded-xl focus:outline-none text-xs transition-colors ${
-                  theme === 'light' ? 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-indigo-500' : 'bg-white/5 border-white/10 text-white placeholder-slate-500 focus:border-violet-500'
-                }`}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-          </div>
+      {/* Interactive Daily Attendance Chart Cards */}
+      {viewMode === 'daily' && (() => {
+        const allDaily = [...employees, ...employeesData
+          .filter(emp => !employees.some(e => e.id === emp.employee_id))
+          .map(emp => ({ id: emp.employee_id, store_name: emp.joining_place, isRemaining: true }))];
+        let pCount = 0, lCount = 0, aCount = 0, hdCount = 0;
+        const storePresent = {};
+        allDaily.forEach(emp => {
+          const status = getAttendanceForDate(emp.id, selectedDate)?.status || 'Absent';
+          if (status === 'Present') { pCount++; const s = emp.store_name || 'Other'; storePresent[s] = (storePresent[s] || 0) + 1; }
+          else if (status === 'Late') { lCount++; const s = emp.store_name || 'Other'; storePresent[s] = (storePresent[s] || 0) + 1; }
+          else if (status === 'Half Day') { hdCount++; }
+          else { aCount++; }
+        });
+        const totalScope = Math.max(1, pCount + lCount + aCount + hdCount);
+        const presentTotal = pCount + lCount;
+        const presentRate = Math.round((presentTotal / totalScope) * 100);
+        const topStores = Object.entries(storePresent).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const maxStoreP = topStores[0]?.[1] || 1;
 
-          <div className="min-w-[170px]">
-            <label className={`block text-[10px] font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>Filter by Store</label>
-            <div className="relative">
-              <select
-                value={selectedStore}
-                onChange={(e) => setSelectedStore(e.target.value)}
-                className={`w-full appearance-none pl-3 pr-8 py-1.5 border rounded-xl focus:outline-none text-xs cursor-pointer font-bold ${
-                  theme === 'light' ? 'bg-white border-slate-300 text-slate-900 focus:border-indigo-500' : 'bg-white/5 border-white/10 text-slate-200 focus:border-violet-500'
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1">
+            {/* Card 1: Present Rate Ring */}
+            <div
+              onClick={() => setDailyStatusTab(dailyStatusTab === 'P' ? 'ALL' : 'P')}
+              className={`bg-white rounded-xl border p-3.5 animate-card-1 cursor-pointer active:scale-[0.99] transition-all flex items-center justify-between gap-3 ${dailyStatusTab === 'P' ? 'border-neutral-900' : 'border-neutral-200 hover:border-neutral-300'
                 }`}
-              >
-                <option value="ALL" className={theme === 'light' ? 'bg-white text-slate-800' : 'bg-slate-900 text-slate-200'}>🏬 All Stores</option>
-                {stores.map(store => (
-                  <option key={store} value={store} className={theme === 'light' ? 'bg-white text-slate-800' : 'bg-slate-900 text-slate-200'}>{store}</option>
-                ))}
-              </select>
-              <Filter size={12} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            >
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Present</p>
+                <div className="flex items-baseline gap-1.5 mt-0.5">
+                  <span className="text-xl font-semibold text-neutral-900 tabular-nums">{presentTotal}</span>
+                  <span className="text-[11px] font-medium text-emerald-600 tabular-nums">{presentRate}%</span>
+                </div>
+                <p className="text-[10px] text-neutral-400 mt-0.5">{pCount} on-time • {hdCount} half</p>
+              </div>
+              <svg viewBox="0 0 42 42" className="w-12 h-12 shrink-0 -rotate-90">
+                <circle cx="21" cy="21" r="15.915" fill="none" stroke="#f5f5f5" strokeWidth="4.5" />
+                <circle cx="21" cy="21" r="15.915" fill="none" stroke="#22c55e" strokeWidth="4.5" strokeDasharray={`${presentRate} 100`} strokeLinecap="round" className="transition-all duration-700" />
+              </svg>
             </div>
-          </div>
 
-          <div>
-            <label className={`block text-[10px] font-bold uppercase tracking-wider mb-1 ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>Select Month</label>
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 glass-card rounded-xl border ${
-              theme === 'light' ? 'bg-white border-slate-300 text-slate-900 shadow-sm' : 'border-white/10 text-white'
-            }`}>
-              <button
-                onClick={() => changeMonth(-1)}
-                className={`p-1 rounded transition-colors cursor-pointer ${
-                  theme === 'light' ? 'hover:bg-slate-100 text-slate-600 hover:text-slate-900' : 'hover:bg-violet-500/20 text-slate-300 hover:text-white'
+            {/* Card 2: Late Arrivals */}
+            <div
+              onClick={() => setDailyStatusTab(dailyStatusTab === 'L' ? 'ALL' : 'L')}
+              className={`bg-white rounded-xl border p-3.5 animate-card-2 cursor-pointer active:scale-[0.99] transition-all ${dailyStatusTab === 'L' ? 'border-neutral-900' : 'border-neutral-200 hover:border-neutral-300'
                 }`}
-              >
-                <ChevronLeft size={14} />
-              </button>
-              <span className={`text-xs font-bold min-w-[130px] text-center ${
-                theme === 'light' ? 'text-slate-900' : 'text-white'
-              }`}>
-                {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
-              </span>
-              <button
-                onClick={() => changeMonth(1)}
-                className={`p-1 rounded transition-colors cursor-pointer ${
-                  theme === 'light' ? 'hover:bg-slate-100 text-slate-600 hover:text-slate-900' : 'hover:bg-violet-500/20 text-slate-300 hover:text-white'
-                }`}
-              >
-                <ChevronRight size={14} />
-              </button>
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Late Arrivals</p>
+                <span className="text-[10px] font-medium text-amber-600 tabular-nums">{Math.round((lCount / totalScope) * 100)}%</span>
+              </div>
+              <p className="text-xl font-semibold text-amber-600 tabular-nums">{lCount}</p>
+              <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-2">
+                <div className="h-full bg-amber-400 rounded-full animate-grow-x" style={{ width: `${Math.max(4, Math.round((lCount / totalScope) * 100))}%` }} />
+              </div>
             </div>
+
+            {/* Card 3: Absent */}
+            <div
+              onClick={() => setDailyStatusTab(dailyStatusTab === 'A' ? 'ALL' : 'A')}
+              className={`bg-white rounded-xl border p-3.5 animate-card-3 cursor-pointer active:scale-[0.99] transition-all ${dailyStatusTab === 'A' ? 'border-neutral-900' : 'border-neutral-200 hover:border-neutral-300'
+                }`}
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Absent</p>
+                <span className="text-[10px] font-medium text-rose-600 tabular-nums">{Math.round((aCount / totalScope) * 100)}%</span>
+              </div>
+              <p className="text-xl font-semibold text-rose-600 tabular-nums">{aCount}</p>
+              <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-2">
+                <div className="h-full bg-rose-500 rounded-full animate-grow-x" style={{ width: `${Math.max(4, Math.round((aCount / totalScope) * 100))}%` }} />
+              </div>
+            </div>
+
+
           </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {viewMode === 'calendar' ? (
         /* Calendar View */
-        <div className={`glass-card rounded-2xl border overflow-hidden shadow-2xl ${
-          theme === 'light' ? 'bg-white border-slate-200/90 shadow-slate-200/60' : 'border-violet-500/20'
-        }`}>
-          <div className="overflow-x-auto overflow-y-auto max-h-[58vh] scrollbar-thin">
+        <div className="bg-white rounded-md border border-neutral-100 overflow-hidden animate-tab-enter">
+          <div className="overflow-x-auto overflow-y-auto max-h-[70vh] scrollbar-thin">
             <table className="w-full text-xs relative border-collapse">
               <thead className="sticky top-0 z-20">
-                <tr className={`border-b ${
-                  theme === 'light' ? 'bg-slate-100/95 border-slate-200' : 'bg-[#0d0924]/95 border-violet-500/20'
-                }`}>
-                  <th className={`sticky top-0 left-0 px-3 py-2.5 font-bold text-[10px] uppercase tracking-wider z-30 min-w-[130px] border-b ${
-                    theme === 'light' ? 'bg-slate-100/95 text-indigo-900 border-slate-200' : 'bg-[#0d0924]/95 text-violet-300 border-violet-500/20'
-                  }`}>
+                <tr className="border-b border-neutral-200 bg-white">
+                  <th className="sticky top-0 left-0 px-3 py-2.5 text-left font-medium text-[11px] text-neutral-400 z-30 min-w-[175px] bg-white border-b border-r border-neutral-100">
                     Employee
                   </th>
                   {days.map((day, idx) => (
-                    <th key={idx} className={`sticky top-0 px-1 py-2 font-bold text-center text-[10px] min-w-[34px] border-b z-20 ${
-                      theme === 'light'
-                        ? day.isWeekend ? 'bg-rose-50 text-rose-800 border-slate-200' : 'border-slate-200 text-slate-700'
-                        : day.isWeekend ? 'bg-rose-500/10 text-rose-300 border-violet-500/20' : 'border-violet-500/20 text-slate-300'
-                    }`}>
-                      <div className={`font-mono font-black text-xs ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{day.date}</div>
-                      <div className={`text-[8px] mt-0.5 uppercase tracking-tight font-semibold ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
+                    <th
+                      key={idx}
+                      className={`sticky top-0 px-1 py-2 text-center text-[10px] min-w-[34px] border-b border-neutral-200 z-20 ${
+                        day.isWeekend ? 'bg-neutral-50/80 text-neutral-500' : 'bg-white text-neutral-700'
+                      }`}
+                    >
+                      <div className="font-semibold text-[11px] text-neutral-900 tabular-nums">{day.date}</div>
+                      <div className="text-[9px] mt-0.5 uppercase tracking-tight font-medium text-neutral-400">
                         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day.dayOfWeek]}
                       </div>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className={theme === 'light' ? 'divide-y divide-slate-200' : 'divide-y divide-white/5'}>
+              <tbody className="divide-y divide-neutral-100">
                 {loading ? (
                   <tr>
                     <td colSpan={days.length + 2} className="text-center py-16">
-                      <div className="flex flex-col items-center justify-center gap-2 text-slate-400 text-xs">
-                        <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="flex flex-col items-center justify-center gap-2 text-neutral-400 text-xs">
+                        <div className="w-5 h-5 border-2 border-neutral-200 border-t-neutral-900 rounded-full animate-spin"></div>
                         Loading monthly view...
                       </div>
                     </td>
@@ -2216,10 +2265,10 @@ const AttendanceDaily = () => {
                 ) : error ? (
                   <tr>
                     <td colSpan={days.length + 2} className="text-center py-12">
-                      <p className="text-rose-500 text-xs mb-2 font-medium">{error}</p>
+                      <p className="text-rose-600 text-xs mb-2 font-medium">{error}</p>
                       <button
                         onClick={syncDeviceLogs}
-                        className="px-4 py-2 btn-primary rounded-xl text-white text-xs font-bold shadow-lg"
+                        className="px-3.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 rounded-full text-white text-[11px] font-medium cursor-pointer transition-colors"
                       >
                         Retry
                       </button>
@@ -2228,7 +2277,6 @@ const AttendanceDaily = () => {
                 ) : paginatedEmployees.length > 0 ? (
                   paginatedEmployees.map((employee) => {
                     let presentCount = 0, lateCount = 0, absentCount = 0, halfDayCount = 0;
-                    const isInEmployeesTable = isEmployeeInTable(employee.id);
                     const employeeProfile = employeesData.find(e => e.employee_id === employee.id || e.id === employee.id);
                     const candidatePhoto = employeeProfile?.candidate_photo || employee.candidate_photo;
                     const employeeRoster = getEmployeeRoster(employee.id, selectedDate);
@@ -2236,31 +2284,25 @@ const AttendanceDaily = () => {
                     return (
                       <tr
                         key={employee.id}
-                        className={`transition-all duration-200 border-b ${
-                          theme === 'light'
-                            ? `border-slate-200 hover:bg-indigo-50/70 ${employee.isRemaining ? 'bg-sky-50/60' : isInEmployeesTable ? 'bg-emerald-50/40' : 'bg-rose-50/40'}`
-                            : `border-violet-500/10 hover:bg-violet-500/10 ${employee.isRemaining ? 'bg-sky-500/5' : isInEmployeesTable ? 'bg-emerald-500/5' : 'bg-rose-500/5'}`
-                        }`}
+                        className="transition-colors hover:bg-neutral-50/70 bg-white"
                       >
-                        <td className={`sticky left-0 px-3 py-2 border-r z-10 backdrop-blur-md ${
-                          theme === 'light' ? 'bg-white/95 border-slate-200 text-slate-900' : 'bg-[#0d0924]/95 border-violet-500/20 text-white'
-                        }`}>
+                        <td className="sticky left-0 px-3 py-2 border-r border-neutral-100 z-10 bg-white text-neutral-900">
                           <div className="flex items-center gap-2">
                             <div className="relative shrink-0">
                               {candidatePhoto ? (
                                 <img
                                   src={candidatePhoto}
                                   alt={employee.name}
-                                  className="w-6 h-6 rounded-full object-cover border border-violet-500/30 shrink-0 avatar-ring"
+                                  className="w-6 h-6 rounded-full object-cover border border-neutral-200 shrink-0"
                                 />
                               ) : (
-                                <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 bg-gradient-to-br from-indigo-500 to-violet-600 text-white avatar-ring">
+                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 ${getAvatarColor(employee.name)}`}>
                                   {employee.name ? employee.name.charAt(0).toUpperCase() : '?'}
                                 </div>
                               )}
                               {employeeRoster && (
                                 <span
-                                  className="absolute -top-1 -left-1 w-3 h-3 bg-violet-600 rounded-full border border-slate-900 flex items-center justify-center text-[7px] text-white font-bold leading-none select-none shadow-sm cursor-help animate-pulse"
+                                  className="absolute -top-1 -left-1 w-3 h-3 bg-neutral-900 rounded-full border border-white flex items-center justify-center text-[7px] text-white font-bold leading-none select-none cursor-help"
                                   title={`Shift Assigned: ${employeeRoster.shift_type} (${employeeRoster.start_time?.substring(0, 5)} - ${employeeRoster.end_time?.substring(0, 5)})`}
                                 >
                                   S
@@ -2268,23 +2310,18 @@ const AttendanceDaily = () => {
                               )}
                             </div>
                             <div className="min-w-0">
-                              <p className={`text-xs font-bold truncate ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{employee.name}</p>
+                              <p className="text-[11px] font-semibold text-neutral-900 truncate">{employee.name}</p>
                               <div className="flex items-center gap-1">
-                                <p className={`text-[9px] font-mono ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>{employee.id}</p>
+                                <p className="text-[10px] font-mono text-neutral-400">{employee.id}</p>
                                 {employeeRoster && (
                                   <span
-                                    className="inline-flex items-center px-1 rounded bg-violet-500/20 border border-violet-500/30 text-[8px] font-semibold text-violet-300 leading-none py-0.5 cursor-help"
+                                    className="inline-flex items-center px-1 rounded bg-neutral-100 text-[8px] font-medium text-neutral-600 leading-none py-0.5 cursor-help"
                                     title={`Shift Assigned: ${employeeRoster.shift_type} (${employeeRoster.start_time?.substring(0, 5)} - ${employeeRoster.end_time?.substring(0, 5)})`}
                                   >
-                                    📅 {employeeRoster.shift_type?.substring(0, 8)}
+                                    {employeeRoster.shift_type?.substring(0, 8)}
                                   </span>
                                 )}
                               </div>
-                              {isInEmployeesTable ? (
-                                <span className="text-[8px] text-emerald-400 font-bold block">✓ Matched</span>
-                              ) : (
-                                <span className="text-[8px] text-amber-400 font-bold block">⚠️ Unmatched</span>
-                              )}
                             </div>
                           </div>
                         </td>
@@ -2301,11 +2338,11 @@ const AttendanceDaily = () => {
                           return (
                             <td
                               key={idx}
-                              className={`px-0.5 py-1 text-center cursor-pointer transition-all hover:bg-violet-500/15 relative border-b border-violet-500/10 ${day.isWeekend ? 'bg-rose-500/5' : ''}`}
+                              className={`px-0.5 py-1.5 text-center cursor-pointer transition-colors hover:bg-neutral-100/70 relative ${day.isWeekend ? 'bg-neutral-50/60' : ''}`}
                               onClick={() => handleEmployeeSelect(employee, day.fullDate, status, attendance.in_time, attendance.out_time)}
                             >
                               <div className="relative inline-block">
-                                <div className={`inline-flex items-center justify-center w-5 h-5 rounded-full ${config.bgColor || 'bg-slate-800'} ${config.color} font-bold text-[10px] transition-transform hover:scale-110 shadow-sm`}>
+                                <div className={`inline-flex items-center justify-center w-5 h-5 rounded-full ${config.bgColor || 'bg-neutral-100'} ${config.color} font-semibold text-[10px] transition-transform hover:scale-110`}>
                                   {config.label}
                                 </div>
                                 {(() => {
@@ -2315,21 +2352,21 @@ const AttendanceDaily = () => {
                                     : attendance.manual_punches;
                                   const hasManual = Object.values(punches).some(v => v && v !== '' && typeof v === 'string');
                                   return hasManual ? (
-                                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-purple-400 rounded-full border border-slate-900" title="Manual punch log" />
+                                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-neutral-700 rounded-full border border-white" title="Manual punch log" />
                                   ) : null;
                                 })()}
                                 {(() => {
                                   const dayRoster = getEmployeeRoster(employee.id, day.fullDate);
                                   return dayRoster ? (
                                     <span
-                                      className="absolute -bottom-0.5 -left-0.5 w-1.5 h-1.5 bg-indigo-400 rounded-full border border-slate-900 cursor-help"
+                                      className="absolute -bottom-0.5 -left-0.5 w-1.5 h-1.5 bg-emerald-500 rounded-full border border-white cursor-help"
                                       title={`Shift: ${dayRoster.shift_type} (${dayRoster.start_time?.substring(0, 5)} - ${dayRoster.end_time?.substring(0, 5)})`}
                                     />
                                   ) : null;
                                 })()}
                               </div>
                               {attendance.late_minute > 0 && (
-                                <div className="text-[8px] font-bold text-orange-400 mt-0.5">
+                                <div className="text-[8px] font-medium text-amber-600 mt-0.5 tabular-nums">
                                   {attendance.late_minute}m
                                 </div>
                               )}
@@ -2342,9 +2379,9 @@ const AttendanceDaily = () => {
                 ) : (
                   <tr>
                     <td colSpan={days.length + 2} className="text-center py-12">
-                      <div className="flex flex-col items-center justify-center text-slate-500">
-                        <Users size={32} className="mb-2 text-slate-600" />
-                        <p className="text-xs font-bold text-slate-400">No employees found</p>
+                      <div className="flex flex-col items-center justify-center text-neutral-400">
+                        <Users size={28} className="mb-2 text-neutral-300" />
+                        <p className="text-xs font-medium text-neutral-500">No employees found</p>
                       </div>
                     </td>
                   </tr>
@@ -2357,22 +2394,22 @@ const AttendanceDaily = () => {
       ) : (
         /* Daily List View - Compact */
         <>
-          <div className="glass-card rounded-xl overflow-hidden border-violet-500/20">
-            <div className="overflow-x-auto overflow-y-auto max-h-[58vh] scrollbar-thin">
+          <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden animate-tab-enter">
+            <div className="overflow-x-auto scrollbar-thin">
               <table className="w-full text-xs relative border-collapse">
-                <thead className="sticky top-0 z-10">
-                  <tr>
-                    <th className="sticky top-0 text-left px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[40px] z-10">#</th>
-                    <th className="sticky top-0 text-left px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[10vw] z-10">Employee</th>
-                    <th className="sticky top-0 text-left px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[100px] z-10">Store</th>
-                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[80px] z-10">Status</th>
-                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[90px] z-10">In Time</th>
-                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[90px] z-10">Out Time</th>
-                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[180px] z-10">Punch Logs</th>
-                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[120px] z-10">Lunch Hrs</th>
-                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[70px] z-10">Hours</th>
-                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[60px] z-10">Late</th>
-                    <th className="sticky top-0 text-center px-2 py-2 font-semibold text-slate-400 text-[10px] uppercase tracking-wider w-[50px] z-10">Edit</th>
+                <thead>
+                  <tr className="border-b border-neutral-200 bg-white">
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[44px]">#</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] min-w-[180px]">Employee</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[110px]">Store</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[90px]">Status</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[90px]">In Time</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[90px]">Out Time</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[180px]">Punch Logs</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[90px]">Lunch Hrs</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[70px]">Hours</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[60px]">Late</th>
+                    <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-[55px]">Edit</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2520,65 +2557,49 @@ const AttendanceDaily = () => {
                       return (
                         <tr
                           key={employee.id}
-                          className={`transition-all border-b border-white/4 hover:bg-violet-500/8 ${employee.isRemaining
-                            ? 'bg-sky-500/8'
-                            : isInEmployeesTable
-                              ? config.rowBg || ''
-                              : 'bg-rose-500/5'
-                            }`}
+                          className="transition-colors border-b border-neutral-100 hover:bg-neutral-50"
                         >
-                          <td className="px-2 py-2 text-[10px] text-slate-500 font-mono">{(activePage - 1) * pageSize + idx + 1}</td>
-                          <td className="px-2 py-1.5 pl-0">
-                            <div className="flex items-center justify-between w-full gap-1.5">
-                              <div className="flex items-center gap-1.5">
-                                <div className="relative flex-shrink-0">
-                                  {candidatePhoto ? (
-                                    <img
-                                      src={candidatePhoto}
-                                      alt={employee.name}
-                                      className="w-7 h-7 rounded-full object-cover border border-violet-500/30 flex-shrink-0 avatar-ring"
-                                    />
-                                  ) : (
-                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-gradient-to-br from-indigo-500 to-violet-600 text-white avatar-ring`}>
-                                      {employee.name ? employee.name.charAt(0).toUpperCase() : '?'}
-                                    </div>
-                                  )}
+                          <td className="px-3 py-2 text-center text-[11px] text-neutral-400 font-mono">{(activePage - 1) * pageSize + idx + 1}</td>
+                          <td className="px-3 py-2">
+                            <div className="flex items-center justify-center gap-2">
+                              <div className="relative flex-shrink-0">
+                                {candidatePhoto ? (
+                                  <img
+                                    src={candidatePhoto}
+                                    alt={employee.name}
+                                    className="w-6 h-6 rounded-full object-cover border border-neutral-200 flex-shrink-0"
+                                  />
+                                ) : (
+                                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold flex-shrink-0 ${getAvatarColor(employee.name)}`}>
+                                    {employee.name ? employee.name.charAt(0).toUpperCase() : '?'}
+                                  </div>
+                                )}
+                                {employeeRoster && (
+                                  <span
+                                    className="absolute -top-1 -left-1 w-3 h-3 bg-neutral-900 rounded-full border border-white flex items-center justify-center text-[7px] text-white font-bold leading-none select-none cursor-help"
+                                    title={`Shift Assigned: ${employeeRoster.shift_type} (${employeeRoster.start_time?.substring(0, 5)} - ${employeeRoster.end_time?.substring(0, 5)})`}
+                                  >
+                                    S
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-left min-w-[115px]">
+                                <p className="text-xs font-semibold text-neutral-900 leading-tight">{employee.name}</p>
+                                <div className="flex items-center gap-1 mt-0.5">
+                                  <p className="text-[10px] font-mono text-neutral-400">{employee.id}</p>
                                   {employeeRoster && (
                                     <span
-                                      className="absolute -top-1 -left-1 w-3 h-3 bg-indigo-600 rounded-full border border-white flex items-center justify-center text-[7px] text-white font-bold leading-none select-none shadow-sm cursor-help animate-pulse"
+                                      className="inline-flex items-center px-1 rounded bg-neutral-100 text-[9px] font-medium text-neutral-600 leading-none py-0.5 cursor-help"
                                       title={`Shift Assigned: ${employeeRoster.shift_type} (${employeeRoster.start_time?.substring(0, 5)} - ${employeeRoster.end_time?.substring(0, 5)})`}
                                     >
-                                      S
+                                      {employeeRoster.shift_type?.substring(0, 10)}
                                     </span>
                                   )}
                                 </div>
-                                <div>
-                                  <p className={`text-xs font-bold mb-0.5 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{employee.name}</p>
-                                  <div className="flex items-center gap-1">
-                                    <p className={`text-[9px] font-mono font-semibold ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>{employee.id}</p>
-                                    {employeeRoster && (
-                                      <span
-                                        className="inline-flex items-center px-1 rounded bg-violet-500/15 border border-violet-500/25 text-[8px] font-semibold text-violet-300 leading-none py-0.5 cursor-help"
-                                        title={`Shift Assigned: ${employeeRoster.shift_type} (${employeeRoster.start_time?.substring(0, 5)} - ${employeeRoster.end_time?.substring(0, 5)})`}
-                                      >
-                                        📅 {employeeRoster.shift_type?.substring(0, 10)}
-                                      </span>
-                                    )}
-                                  </div>
-                                  {isInEmployeesTable ? (
-                                    <span className="text-[8px] text-emerald-500 font-semibold block">✓ Matched</span>
-                                  ) : (
-                                    <span className="text-[8px] text-amber-500 font-semibold block">⚠ Unmatched</span>
-                                  )}
-                                </div>
                               </div>
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full shrink-0 mr-1 ${totalPunches % 2 === 1 ? 'bg-green-500' : 'bg-red-500'}`}
-                                title={`${totalPunches} punch(es)`}
-                              />
                             </div>
                           </td>
-                          <td className={`px-2 py-2 text-[10px] font-medium ${theme === 'light' ? 'text-slate-700' : 'text-slate-300'}`}>{employee.store_name || '-'}</td>
+                          <td className="px-3 py-2 text-center text-[11px] font-medium text-neutral-600">{employee.store_name || '-'}</td>
                           <td className="px-2 py-2 text-center">
                             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold ${config.bgColor} ${config.color}`}>
                               {config.fullLabel}
@@ -2597,17 +2618,15 @@ const AttendanceDaily = () => {
                               <div className="flex flex-col gap-1 items-center justify-center">
                                 {apiPunchesDisplay !== '-' && (
                                   <div className="flex items-center gap-1">
-                                    <span className={`text-[8px] font-bold px-1 py-0.5 rounded leading-none ${
-                                      theme === 'light' ? 'text-slate-700 bg-slate-200 border border-slate-300' : 'text-slate-400 bg-white/8 border border-white/10'
-                                    }`}>API</span>
+                                    <span className={`text-[8px] font-bold px-1 py-0.5 rounded leading-none ${theme === 'light' ? 'text-slate-700 bg-slate-200 border border-slate-300' : 'text-slate-400 bg-white/8 border border-white/10'
+                                      }`}>API</span>
                                     {renderColoredPunches(apiPunchesDisplay)}
                                   </div>
                                 )}
                                 {manualPunchesDisplay !== '-' && (
                                   <div className="flex items-center gap-1">
-                                    <span className={`text-[8px] font-bold px-1 py-0.5 rounded leading-none ${
-                                      theme === 'light' ? 'text-indigo-700 bg-indigo-100 border border-indigo-200' : 'text-violet-300 bg-violet-500/15 border border-violet-500/20'
-                                    }`}>MNL</span>
+                                    <span className={`text-[8px] font-bold px-1 py-0.5 rounded leading-none ${theme === 'light' ? 'text-indigo-700 bg-indigo-100 border border-indigo-200' : 'text-violet-300 bg-violet-500/15 border border-violet-500/20'
+                                      }`}>MNL</span>
                                     {renderColoredPunches(manualPunchesDisplay)}
                                   </div>
                                 )}
@@ -2626,9 +2645,8 @@ const AttendanceDaily = () => {
                           <td className="px-2 py-2 text-center">
                             <button
                               onClick={() => handleEmployeeSelect(employee, selectedDate, status, attendance.in_time, attendance.out_time)}
-                              className={`p-1.5 rounded-lg transition-all hover:scale-110 cursor-pointer ${
-                                theme === 'light' ? 'bg-indigo-50 text-indigo-600 border border-indigo-200 hover:bg-indigo-100' : 'glow-icon-blue text-violet-300'
-                              }`}
+                              className={`p-1.5 rounded-lg transition-all hover:scale-110 cursor-pointer ${theme === 'light' ? 'bg-indigo-50 text-indigo-600 border border-indigo-200 hover:bg-indigo-100' : 'glow-icon-blue text-violet-300'
+                                }`}
                             >
                               <Pencil size={10} />
                             </button>
@@ -2660,7 +2678,7 @@ const AttendanceDaily = () => {
       <div className={`fixed inset-0 overflow-hidden z-50 ${isSlidePanelOpen ? 'pointer-events-auto' : 'pointer-events-none'}`}>
         {/* Overlay */}
         <div
-          className={`absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity duration-300 ${isSlidePanelOpen ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 bg-slate-900/25 transition-opacity duration-300 ${isSlidePanelOpen ? 'opacity-100' : 'opacity-0'}`}
           onClick={() => {
             setIsSlidePanelOpen(false);
             setSelectedEmployee(null);
@@ -2668,21 +2686,17 @@ const AttendanceDaily = () => {
         />
 
         {/* Slide Panel */}
-        <div className={`absolute inset-y-0 right-0 max-w-6xl w-full shadow-2xl transform transition-transform duration-300 ease-in-out ${isSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'} ${
-          theme === 'light' ? 'bg-white border-l border-slate-200 text-slate-900' : 'bg-gradient-to-b from-[#0a0620] to-[#070412] border-l border-violet-500/20 text-white'
-        }`}>
+        <div className={`absolute inset-y-0 right-0 max-w-6xl w-full transform transition-transform duration-300 ease-in-out bg-white border-l border-slate-200 text-slate-900 ${isSlidePanelOpen ? 'translate-x-0' : 'translate-x-full'}`}>
           {selectedEmployee && (
             <div className="h-full flex flex-col">
               {/* Header */}
-              <div className={`flex items-center justify-between p-4 border-b ${
-                theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-900' : 'bg-[#0a0620]/80 border-violet-500/15 text-white'
-              }`}>
+              <div className="flex items-center justify-between p-4 border-b bg-white border-slate-200 text-slate-900">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center font-black text-sm avatar-ring">
+                  <div className="w-10 h-10 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center font-bold text-sm">
                     {selectedEmployee.name?.charAt(0).toUpperCase() || '?'}
                   </div>
                   <div>
-                    <h3 className="font-black text-base text-white">{selectedEmployee.name}</h3>
+                    <h3 className="font-bold text-base text-slate-900">{selectedEmployee.name}</h3>
                     <p className="text-xs text-slate-500 font-mono">ID: {selectedEmployee.id}</p>
                   </div>
                 </div>
@@ -2691,15 +2705,15 @@ const AttendanceDaily = () => {
                     setIsSlidePanelOpen(false);
                     setSelectedEmployee(null);
                   }}
-                  className="p-1.5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                 >
                   <X size={20} />
                 </button>
               </div>
 
               {/* Content */}
-              <div className="flex-1 overflow-y-auto bg-slate-50/50">
-                <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6 space-y-6">
+              <div className="flex-1 overflow-y-auto bg-white p-4">
+                <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
                   <div>
                     <h3 className="text-lg font-medium text-gray-900 mb-4 pb-2 border-b border-gray-100">
                       Attendance Details
@@ -3066,17 +3080,17 @@ const AttendanceDaily = () => {
 
       {/* Mark Attendance Modal Popup */}
       {isMarkModalOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setIsMarkModalOpen(false)}>
-          <div className="bg-white max-w-md w-full shadow-2xl overflow-hidden border border-slate-100 animate-fade-in text-gray-900 " onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-neutral-900/25 z-50 flex items-center justify-center p-4 animate-modal-backdrop" onClick={() => setIsMarkModalOpen(false)}>
+          <div className="bg-white max-w-md w-full rounded-xl overflow-hidden border border-neutral-200 animate-modal-panel text-neutral-900" onClick={e => e.stopPropagation()}>
             {/* Header */}
-            <div className="flex justify-between items-center p-4 border-b bg-gray-50">
-              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                <ClockIcon size={16} className="text-indigo-600" />
+            <div className="flex justify-between items-center px-5 py-3.5 border-b border-neutral-200 bg-white">
+              <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
+                <ClockIcon size={15} className="text-neutral-500" />
                 Mark Attendance Manually
               </h3>
               <button
                 onClick={() => setIsMarkModalOpen(false)}
-                className="p-1 hover:bg-gray-200 text-gray-400 hover:text-gray-600 rounded transition-colors"
+                className="p-1 hover:bg-neutral-100 text-neutral-400 hover:text-neutral-900 rounded-md transition-colors cursor-pointer"
               >
                 <X size={16} />
               </button>
@@ -3086,18 +3100,18 @@ const AttendanceDaily = () => {
             <form onSubmit={handleMarkSubmit} className="p-5 space-y-4">
               {/* Date */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Date</label>
+                <label className="block text-[10px] font-semibold text-neutral-400 mb-1 uppercase tracking-wider">Date</label>
                 <input
                   type="text"
                   value={selectedDate}
-                  className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50 font-bold text-slate-600 cursor-not-allowed font-mono"
+                  className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-lg bg-[#f8f9fa] font-medium text-neutral-700 cursor-not-allowed font-mono"
                   readOnly
                 />
               </div>
 
               {/* Employee Selection */}
               <div className="employee-select-container relative">
-                <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Employee <span className="text-red-500">*</span></label>
+                <label className="block text-[10px] font-semibold text-neutral-400 mb-1 uppercase tracking-wider">Employee <span className="text-rose-500">*</span></label>
                 <div className="relative">
                   <input
                     type="text"
@@ -3111,7 +3125,7 @@ const AttendanceDaily = () => {
                       }
                     }}
                     onFocus={() => setIsDropdownOpen(true)}
-                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-900 pr-8"
+                    className="w-full px-3 py-1.5 text-xs border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-400 bg-white text-neutral-900 placeholder-neutral-400 pr-8"
                     required={!markEmployeeId}
                   />
                   {markEmployeeSearch && (
@@ -3122,9 +3136,9 @@ const AttendanceDaily = () => {
                         setMarkEmployeeId('');
                         setIsDropdownOpen(true);
                       }}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 cursor-pointer"
                     >
-                      <X size={14} />
+                      <X size={13} />
                     </button>
                   )}
                 </div>
@@ -3136,7 +3150,7 @@ const AttendanceDaily = () => {
                 />
 
                 {isDropdownOpen && (
-                  <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                  <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-neutral-200 rounded-lg max-h-52 overflow-y-auto animate-tab-enter">
                     {(() => {
                       const filtered = allEmployees.filter(emp => {
                         const q = markEmployeeSearch.toLowerCase().trim();
@@ -3149,7 +3163,7 @@ const AttendanceDaily = () => {
 
                       if (filtered.length === 0) {
                         return (
-                          <div className="px-3 py-2 text-xs text-gray-500 italic text-center">
+                          <div className="px-3 py-2 text-xs text-neutral-400 text-center">
                             No matching employees found
                           </div>
                         );
@@ -3164,17 +3178,11 @@ const AttendanceDaily = () => {
                             setMarkEmployeeSearch(`(${emp.employee_id}) ${emp.employee_name}`);
                             setIsDropdownOpen(false);
                           }}
-                          className={`w-full text-left px-3 py-2 text-xs hover:bg-indigo-50 transition-colors flex flex-col ${markEmployeeId === emp.employee_id ? 'bg-indigo-50 font-semibold' : ''
+                          className={`w-full text-left px-3 py-2 text-xs hover:bg-neutral-50 transition-colors flex items-center justify-between cursor-pointer ${markEmployeeId === emp.employee_id ? 'bg-neutral-100 font-semibold' : ''
                             }`}
                         >
-                          <div className="flex items-center justify-between w-full">
-                            <span className="text-gray-900 font-medium">{emp.employee_name}</span>
-                            <span className={`text-[9px] px-1 rounded font-semibold ${emp.is_matched ? 'bg-blue-50 text-blue-600 border border-blue-100' : 'bg-amber-50 text-amber-600 border border-amber-100'
-                              }`}>
-                              {emp.is_matched ? 'Matched' : 'Unmatched'}
-                            </span>
-                          </div>
-                          <span className="text-[10px] text-gray-500">ID: {emp.employee_id}</span>
+                          <span className="text-neutral-900 font-medium">{emp.employee_name}</span>
+                          <span className="text-[10px] font-mono text-neutral-400">{emp.employee_id}</span>
                         </button>
                       ));
                     })()}
@@ -3184,20 +3192,20 @@ const AttendanceDaily = () => {
 
               {/* Status Selection */}
               <div>
-                <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Status</label>
-                <div className="flex gap-4 mt-2">
+                <label className="block text-[10px] font-semibold text-neutral-400 mb-1.5 uppercase tracking-wider">Status</label>
+                <div className="grid grid-cols-4 gap-1.5">
                   {['Present', 'Late', 'Absent', 'Half Day'].map((st) => (
-                    <label key={st} className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="markStatus"
-                        value={st}
-                        checked={markStatus === st}
-                        onChange={() => setMarkStatus(st)}
-                        className="w-3.5 h-3.5 text-indigo-600 focus:ring-indigo-500 border-gray-300"
-                      />
-                      <span>{st}</span>
-                    </label>
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setMarkStatus(st)}
+                      className={`py-1.5 px-2 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${markStatus === st
+                        ? 'bg-neutral-900 text-white'
+                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
+                        }`}
+                    >
+                      {st}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -3206,22 +3214,22 @@ const AttendanceDaily = () => {
               {markStatus !== 'Absent' && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">In Time (IST)</label>
+                    <label className="block text-[10px] font-semibold text-neutral-400 mb-1 uppercase tracking-wider">In Time (IST)</label>
                     <input
                       type="datetime-local"
                       value={markInTime}
                       onChange={(e) => setMarkInTime(e.target.value)}
-                      className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono text-gray-900"
+                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-400 font-mono text-neutral-900 bg-white"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wider">Out Time (IST)</label>
+                    <label className="block text-[10px] font-semibold text-neutral-400 mb-1 uppercase tracking-wider">Out Time (IST)</label>
                     <input
                       type="datetime-local"
                       value={markOutTime}
                       onChange={(e) => setMarkOutTime(e.target.value)}
-                      className="w-full px-2 py-1.5 text-xs border border-gray-300 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 font-mono text-gray-900"
+                      className="w-full px-2.5 py-1.5 text-xs border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-400 font-mono text-neutral-900 bg-white"
                       required
                     />
                   </div>
@@ -3229,17 +3237,17 @@ const AttendanceDaily = () => {
               )}
 
               {/* Actions */}
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 pt-10">
+              <div className="pt-3 flex justify-end gap-2 border-t border-neutral-100">
                 <button
                   type="button"
                   onClick={() => setIsMarkModalOpen(false)}
-                  className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg transition-colors"
+                  className="px-3.5 py-1.5 text-xs font-medium text-neutral-600 bg-white border border-neutral-200 hover:bg-neutral-50 rounded-lg transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm"
+                  className="px-4 py-1.5 text-xs font-medium text-white bg-neutral-900 hover:bg-neutral-800 rounded-lg transition-colors cursor-pointer"
                 >
                   Save Attendance
                 </button>

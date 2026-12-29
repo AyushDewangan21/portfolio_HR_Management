@@ -506,16 +506,15 @@ const AdminAdvance = () => {
               const totalAmount = [...pendingRequests, ...approvedRequests, ...rejectedRequests, ...receivedRequests, ...fixedReceivedRequests].reduce((sum, r) => sum + parseNumber(r.amount), 0);
 
               return (
-                <div className="px-8 py-6 mesh-surface min-h-screen">
-                  {/* Header */}
-                  <div className="flex justify-between items-center mb-6">
+                <div className="p-4 lg:p-5 bg-[#f8f9fa] text-neutral-900 min-h-screen space-y-3.5">
+                  {/* Open Editorial Header */}
+                  <div className="flex flex-wrap justify-between items-center gap-3">
                     <div>
-                      <h1 className={`text-3xl font-bold tracking-tight flex items-center gap-2 ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                        <Wallet size={28} className={theme === 'light' ? 'text-indigo-600' : 'text-violet-400'} />
-                        Admin Advance & Deductions
+                      <h1 className="text-lg font-semibold tracking-tight text-neutral-900">
+                        Admin Advance &amp; Deductions
                       </h1>
-                      <p className={`text-sm mt-1 ${theme === 'light' ? 'text-gray-500' : 'text-slate-300'}`}>
-                        Review and manage employee advance requests
+                      <p className="text-xs mt-0.5 text-neutral-500">
+                        Review, approve, and track employee salary advances and fixed deductions
                       </p>
                     </div>
                     <div className="flex gap-2">
@@ -525,7 +524,7 @@ const AdminAdvance = () => {
                           setNewType('Monthly Advance');
                           setShowAddModal(true);
                         }}
-                        className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs rounded-xl shadow-sm active:scale-95 transition-all cursor-pointer"
+                        className="flex items-center gap-1.5 px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs rounded-lg transition-colors cursor-pointer"
                       >
                         <Plus size={14} />
                         Add Request
@@ -533,76 +532,116 @@ const AdminAdvance = () => {
                     </div>
                   </div>
 
-                  {/* Tab Navigation */}
-                  <div className={`flex gap-2 border-b mb-6 overflow-x-auto ${theme === 'light' ? 'border-gray-200' : 'border-violet-500/20'}`}>
-                    <button
-                      onClick={() => setActiveTab('pending')}
-                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'pending'
-                        ? 'border-orange-500 text-orange-500'
-                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
-                        }`}
-                    >
-                      Pending ({totalPending})
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('approved')}
-                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'approved'
-                        ? 'border-green-500 text-green-500'
-                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
-                        }`}
-                    >
-                      Approved Monthly Advance ({totalApproved})
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('rejected')}
-                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'rejected'
-                        ? 'border-red-500 text-red-500'
-                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
-                        }`}
-                    >
-                      Rejected ({totalRejected})
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('received')}
-                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'received'
-                        ? 'border-teal-500 text-teal-500'
-                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
-                        }`}
-                    >
-                      Fixed Advanced ({totalReceived})
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('fixed_received')}
-                      className={`px-4 py-2 text-sm font-semibold transition-colors border-b-2 whitespace-nowrap cursor-pointer ${activeTab === 'fixed_received'
-                        ? 'border-emerald-500 text-emerald-500'
-                        : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
-                        }`}
-                    >
-                      Fixed Advanced Received ({totalFixedReceived})
-                    </button>
+                  {/* Advance Portfolio Strip + Interactive Bar Chart */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                    <div className="lg:col-span-7 bg-white rounded-xl border border-neutral-200 p-4 animate-card-1 flex flex-col justify-between">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-3 border-b border-neutral-100">
+                        <div>
+                          <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Total Volume</p>
+                          <p className="text-xl font-semibold text-neutral-900 tabular-nums">₹{totalAmount.toLocaleString('en-IN')}</p>
+                        </div>
+                        <div onClick={() => setActiveTab('pending')} className="cursor-pointer hover:opacity-80">
+                          <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Pending Review</p>
+                          <p className="text-xl font-semibold text-amber-600 tabular-nums">{totalPending}</p>
+                        </div>
+                        <div onClick={() => setActiveTab('approved')} className="cursor-pointer hover:opacity-80">
+                          <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Active Monthly</p>
+                          <p className="text-xl font-semibold text-emerald-600 tabular-nums">{totalApproved}</p>
+                        </div>
+                        <div onClick={() => setActiveTab('received')} className="cursor-pointer hover:opacity-80">
+                          <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Fixed Advances</p>
+                          <p className="text-xl font-semibold text-neutral-900 tabular-nums">{totalReceived + totalFixedReceived}</p>
+                        </div>
+                      </div>
+                      <div className="pt-3 flex h-2 w-full rounded-full overflow-hidden bg-neutral-100 gap-0.5">
+                        {(totalPending + totalApproved + totalRejected + totalReceived + totalFixedReceived) > 0 && (
+                          <>
+                            <div style={{ width: `${(totalApproved / Math.max(1, totalPending + totalApproved + totalRejected + totalReceived + totalFixedReceived)) * 100}%` }} className="h-full bg-emerald-500 animate-grow-x" />
+                            <div style={{ width: `${(totalPending / Math.max(1, totalPending + totalApproved + totalRejected + totalReceived + totalFixedReceived)) * 100}%` }} className="h-full bg-amber-400 animate-grow-x" />
+                            <div style={{ width: `${((totalReceived + totalFixedReceived) / Math.max(1, totalPending + totalApproved + totalRejected + totalReceived + totalFixedReceived)) * 100}%` }} className="h-full bg-neutral-900 animate-grow-x" />
+                            <div style={{ width: `${(totalRejected / Math.max(1, totalPending + totalApproved + totalRejected + totalReceived + totalFixedReceived)) * 100}%` }} className="h-full bg-rose-500 animate-grow-x" />
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Interactive Advance Distribution Bar Chart */}
+                    <div className="lg:col-span-5 bg-white rounded-xl border border-neutral-200 p-4 animate-card-2 flex flex-col justify-between">
+                      <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-2">Requests by Stage (Click to Filter)</p>
+                      <div className="flex items-end gap-3 h-16 pt-1">
+                        {[
+                          { key: 'pending', label: 'Pending', count: totalPending, color: 'bg-amber-400' },
+                          { key: 'approved', label: 'Monthly', count: totalApproved, color: 'bg-emerald-500' },
+                          { key: 'received', label: 'Fixed', count: totalReceived, color: 'bg-neutral-900' },
+                          { key: 'fixed_received', label: 'Settled', count: totalFixedReceived, color: 'bg-teal-500' },
+                          { key: 'rejected', label: 'Rejected', count: totalRejected, color: 'bg-rose-500' },
+                        ].map(bar => {
+                          const maxB = Math.max(1, totalPending, totalApproved, totalReceived, totalFixedReceived, totalRejected);
+                          const hPct = Math.max(12, Math.round((bar.count / maxB) * 100));
+                          return (
+                            <div
+                              key={bar.key}
+                              onClick={() => setActiveTab(bar.key)}
+                              className="flex-1 flex flex-col items-center gap-1 cursor-pointer group h-full justify-end"
+                            >
+                              <span className="text-[10px] font-mono font-semibold text-neutral-700 tabular-nums">{bar.count}</span>
+                              <div className="w-full flex items-end justify-center flex-1">
+                                <div
+                                  className={`w-full max-w-[28px] rounded-t transition-all ${bar.color} ${activeTab === bar.key ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'}`}
+                                  style={{ height: `${hPct}%` }}
+                                />
+                              </div>
+                              <span className={`text-[10px] ${activeTab === bar.key ? 'font-semibold text-neutral-900' : 'text-neutral-400'}`}>{bar.label}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Search Bar */}
-                  <div className="relative mb-6 max-w-sm">
-                    <Search size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme === 'light' ? 'text-gray-400' : 'text-violet-400'}`} />
-                    <input
-                      type="text"
-                      placeholder="Search by name, ID or type..."
-                      className={`w-full pl-9 pr-3 py-2 border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
-                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-white/5 border-violet-500/30 text-white placeholder-slate-400'
-                      }`}
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
+                  {/* Pill Tab Navigation + Search */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap gap-1 overflow-x-auto">
+                      {[
+                        { key: 'pending', label: `Pending (${totalPending})` },
+                        { key: 'approved', label: `Approved Monthly (${totalApproved})` },
+                        { key: 'rejected', label: `Rejected (${totalRejected})` },
+                        { key: 'received', label: `Fixed Advanced (${totalReceived})` },
+                        { key: 'fixed_received', label: `Fixed Received (${totalFixedReceived})` },
+                      ].map(tab => (
+                        <button
+                          key={tab.key}
+                          onClick={() => setActiveTab(tab.key)}
+                          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                            activeTab === tab.key
+                              ? 'bg-neutral-900 text-white'
+                              : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="relative w-full sm:w-60">
+                      <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+                      <input
+                        type="text"
+                        placeholder="Search name, ID or type..."
+                        className="w-full pl-8 pr-3 py-1.5 border rounded-lg text-xs focus:outline-none focus:border-neutral-400 bg-white border-neutral-200 text-neutral-900 placeholder-neutral-400"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                    </div>
                   </div>
 
                   {/* Table */}
-                  <div className={`border rounded-2xl overflow-hidden shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
+                  <div key={activeTab} className="border rounded-xl overflow-hidden bg-white border-neutral-200 animate-tab-enter">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead className={theme === 'light' ? 'bg-gray-50 border-b border-gray-200' : 'bg-white/5 border-b border-violet-500/20'}>
+                      <table className="w-full text-xs">
+                        <thead className="bg-white border-b border-neutral-200">
                           <tr>
-                            <th className={`text-left px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Date</th>
+                            <th className="text-left px-4 py-3 font-medium text-[11px] text-neutral-400">Date</th>
                             <th className={`text-left px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Employee</th>
                             <th className={`text-left px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Category</th>
                             <th className={`text-right px-4 py-3 font-medium text-xs ${theme === 'light' ? 'text-gray-600' : 'text-slate-300'}`}>Amount</th>
@@ -702,10 +741,8 @@ const AdminAdvance = () => {
 
                   {/* Review Modal */}
                   {showModal && selectedRequest && (
-                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
-                      <div className={`max-w-lg w-full max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl ${
-                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
-                      }`} onClick={e => e.stopPropagation()}>
+                    <div className="fixed inset-0 bg-slate-900/25 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+                      <div className="max-w-lg w-full max-h-[90vh] overflow-y-auto rounded-xl border bg-white border-slate-200 text-slate-900" onClick={e => e.stopPropagation()}>
                         <div className={`flex justify-between items-center p-4 border-b sticky top-0 z-10 ${
                           theme === 'light' ? 'bg-white border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
                         }`}>
@@ -870,10 +907,8 @@ const AdminAdvance = () => {
 
                   {/* Add Request Modal */}
                   {showAddModal && (
-                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowAddModal(false)}>
-                      <div className={`max-w-lg w-full rounded-2xl border shadow-2xl overflow-hidden transition-all transform scale-100 ${
-                        theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#0f0a28] border-violet-500/30 text-white'
-                      }`} onClick={e => e.stopPropagation()}>
+                    <div className="fixed inset-0 bg-slate-900/25 z-50 flex items-center justify-center p-4" onClick={() => setShowAddModal(false)}>
+                      <div className="max-w-lg w-full rounded-xl border overflow-hidden bg-white border-slate-200 text-slate-900" onClick={e => e.stopPropagation()}>
                         <div className={`flex justify-between items-center p-4 border-b sticky top-0 z-10 ${
                           theme === 'light' ? 'bg-white border-gray-200' : 'bg-[#0f0a28] border-violet-500/20'
                         }`}>
@@ -913,9 +948,7 @@ const AdminAdvance = () => {
                               {isEmpDropdownOpen && (
                                 <>
                                   <div className="fixed inset-0 z-40" onClick={() => setIsEmpDropdownOpen(false)} />
-                                  <div className={`absolute z-50 w-full mt-1 border rounded-xl shadow-2xl max-h-48 overflow-y-auto text-xs ${
-                                    theme === 'light' ? 'bg-white border-gray-200 text-slate-900' : 'bg-[#150d38] border-violet-500/30 text-white'
-                                  }`}>
+                                  <div className="absolute z-50 w-full mt-1 border border-slate-200 bg-white text-slate-900 rounded-lg max-h-48 overflow-y-auto text-xs">
                                     {employeesList.filter(emp => {
                                       const searchLower = empSearch.toLowerCase();
                                       const nameLower = (emp.name_as_per_aadhar || '').toLowerCase();
@@ -1063,7 +1096,7 @@ const AdminAdvance = () => {
                             <button
                               type="submit"
                               disabled={isSubmittingNew}
-                              className={`px-4 py-2 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm active:scale-95 transition-all disabled:opacity-50 ${
+                              className={`px-4 py-2 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 ${
                                 addModalType === 'Approved' ? 'bg-teal-600 hover:bg-teal-700' : 'bg-indigo-600 hover:bg-indigo-700'
                               }`}
                             >

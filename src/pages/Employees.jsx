@@ -1,11 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Users, UserPlus, Search, Eye, Edit, Trash2, X, Save, XCircle, Sparkles, Filter, Upload, Image, File, User, CreditCard, BookOpen, FileText, ExternalLink, ChevronLeft, ChevronDown, Building2 } from 'lucide-react'
+import { Users, UserPlus, Search, Eye, EyeOff, Edit, Trash2, X, Save, XCircle, Sparkles, Filter, Upload, Image, File, User, CreditCard, BookOpen, FileText, ExternalLink, ChevronLeft, ChevronDown, Building2, LayoutGrid, List } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import JoiningCompany from './JoiningCompany'
 
 // Storage bucket name
 const STORAGE_BUCKET = 'employee_documents'
+
+const AVATAR_PALETTES = [
+  'bg-emerald-600 text-white',
+  'bg-sky-600 text-white',
+  'bg-amber-600 text-white',
+  'bg-rose-600 text-white',
+  'bg-indigo-600 text-white',
+  'bg-teal-600 text-white',
+  'bg-violet-600 text-white',
+  'bg-slate-800 text-white',
+]
+
+const getAvatarColor = (name = '') => {
+  let hash = 0
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  return AVATAR_PALETTES[Math.abs(hash) % AVATAR_PALETTES.length]
+}
 
 export default function EmployeeManagement() {
   const navigate = useNavigate()
@@ -27,6 +46,10 @@ export default function EmployeeManagement() {
   const [isShopDropdownOpen, setIsShopDropdownOpen] = useState(false)
   const shopDropdownRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(1)
+  const [statusTab, setStatusTab] = useState('All')
+  const [viewLayout, setViewLayout] = useState('table') // 'table' | 'cards'
+  const [hoveredJoinIdx, setHoveredJoinIdx] = useState(null)
+  const [showDashboardCards, setShowDashboardCards] = useState(true)
 
 
   // File preview states for add form
@@ -244,8 +267,9 @@ export default function EmployeeManagement() {
       emp.mobile_no?.includes(searchTerm)
 
     const matchesShop = shopFilter === '' || emp.joining_company_name === shopFilter
+    const matchesStatus = statusTab === 'All' || (emp.status || 'Active') === statusTab
 
-    return matchesSearch && matchesShop;
+    return matchesSearch && matchesShop && matchesStatus;
   })
 
   const pageSize = 15;
@@ -255,7 +279,7 @@ export default function EmployeeManagement() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, shopFilter]);
+  }, [searchTerm, shopFilter, statusTab]);
 
   const renderPagination = () => {
     if (totalPages <= 1) return null;
@@ -269,7 +293,7 @@ export default function EmployeeManagement() {
             disabled={activePage === 1}
             type="button"
             onClick={() => setCurrentPage(activePage - 1)}
-            className="px-2.5 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium rounded shadow-sm"
+            className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium rounded-md"
           >
             Previous
           </button>
@@ -299,7 +323,7 @@ export default function EmployeeManagement() {
             disabled={activePage === totalPages}
             type="button"
             onClick={() => setCurrentPage(activePage + 1)}
-            className="px-2.5 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium rounded shadow-sm"
+            className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium rounded-md"
           >
             Next
           </button>
@@ -1059,21 +1083,18 @@ export default function EmployeeManagement() {
   }
 
   return (
-    <div className="p-6 space-y-4">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
+    <div className="min-h-screen bg-[#f8f9fa] text-neutral-900 p-4 lg:p-5 space-y-3.5">
+      {/* Open Borderless Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
-            <div className="p-2 rounded-xl glow-icon-violet">
-              <Users size={18} className="text-violet-400" />
-            </div>
+          <h1 className="text-lg font-semibold text-neutral-900 tracking-tight">
             Employees Directory
           </h1>
-          <p className="text-slate-400 text-xs mt-0.5 ml-10">Manage employee profiles, onboarding records, and shop assignments</p>
+          <p className="text-neutral-500 text-xs mt-0.5">Manage employee profiles, onboarding records, and shop assignments</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 px-3 py-1.5 glass-card hover:brightness-125 transition-all cursor-pointer text-xs font-bold rounded-xl border border-white/10" style={{ color: '#ffffff' }}>
-            <Upload size={13} className="text-violet-400" />
+        <div className="flex flex-wrap items-center gap-1">
+          <label className="inline-flex items-center gap-1 px-2 py-1 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/60 transition-colors cursor-pointer text-[11px] font-medium rounded-md">
+            <Upload size={12} className="text-neutral-400" />
             Import CSV
             <input
               type="file"
@@ -1084,218 +1105,446 @@ export default function EmployeeManagement() {
           </label>
           <button
             onClick={handleExportCSV}
-            className="flex items-center gap-1.5 px-3 py-1.5 glass-card hover:brightness-125 transition-all text-xs font-bold rounded-xl border border-white/10 cursor-pointer"
-            style={{ color: '#ffffff' }}
+            className="inline-flex items-center gap-1 px-2 py-1 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/60 transition-colors text-[11px] font-medium rounded-md cursor-pointer"
           >
-            <ExternalLink size={13} className="text-sky-400" />
+            <ExternalLink size={12} className="text-neutral-400" />
             Export CSV
           </button>
           <button
-            onClick={() => setShowJoiningShopModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 glass-card hover:brightness-125 transition-all text-xs font-bold rounded-xl border border-white/10 cursor-pointer"
-            style={{ color: '#ffffff' }}
+            onClick={() => setShowDashboardCards(prev => !prev)}
+            className="border border-black/20 rounded-lg inline-flex items-center gap-1 px-2 py-1 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/60 transition-colors text-[11px] font-medium rounded-md cursor-pointer"
+            title={showDashboardCards ? 'Hide dashboard cards' : 'Show dashboard cards'}
           >
-            <Building2 size={13} className="text-amber-400" />
-            Joining Company
+            {showDashboardCards ? <EyeOff size={12} className="text-neutral-400" /> : <Eye size={12} className="text-neutral-400" />}
+            <span>{showDashboardCards ? 'Hide Cards' : 'Show Cards'}</span>
           </button>
+         
           <button
             onClick={() => {
               resetForm()
               setShowForm(true)
             }}
-            className="flex items-center gap-1.5 px-4 py-1.5 btn-primary font-bold text-xs rounded-xl shadow-lg cursor-pointer"
-            style={{ color: '#ffffff' }}
+            className="ml-1.5 inline-flex items-center gap-1 px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-[11px] rounded-full transition-colors cursor-pointer"
           >
-            <UserPlus size={14} style={{ color: '#ffffff' }} />
-            <span style={{ color: '#ffffff' }}>New Employee</span>
+            <UserPlus size={12} />
+            <span>New Employee</span>
           </button>
         </div>
       </div>
 
-      {/* Filter and Search Section */}
-      <div className="flex gap-4 items-center flex-wrap">
-        <div className="relative flex-1 max-w-md">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input
-            type="text"
-            placeholder="Search by name, ID, designation, mobile or shop..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs placeholder-slate-500 transition-colors"
-            style={{ color: '#ffffff' }}
-          />
-        </div>
+      {/* Interactive Workforce Chart Cards */}
+      {showDashboardCards && (() => {
+        const activeCount = employees.filter(e => (e.status || 'Active') === 'Active').length;
+        const inactiveCount = employees.filter(e => e.status === 'Inactive').length;
+        const leftCount = employees.filter(e => e.status === 'Left').length;
+        const totalEmp = employees.length || 1;
+        const activePct = Math.round((activeCount / totalEmp) * 100);
 
-        {/* Company / Shop Filter */}
-        <div className="relative min-w-[200px]">
-          <div
-            onClick={() => setIsShopDropdownOpen(!isShopDropdownOpen)}
-            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl text-xs cursor-pointer font-bold flex items-center justify-between gap-2"
-            style={{ color: '#ffffff' }}
-          >
-            <div className="flex items-center gap-1.5 truncate" style={{ color: '#ffffff' }}>
-              <Building2 size={13} className="text-violet-400 shrink-0" />
-              <span className="truncate" style={{ color: '#ffffff' }}>{shopFilter || 'All Company'}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              {shopFilter ? (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setShopFilter('')
-                    setShopSearchInput('')
-                  }}
-                  className="p-0.5 hover:bg-white/10 rounded text-slate-400 hover:text-white"
-                >
-                  <X size={12} />
-                </button>
-              ) : null}
-              <ChevronDown size={12} className="text-slate-400" />
-            </div>
-          </div>
+        // Top 4 shops by headcount
+        const shopCounts = {};
+        employees.forEach(e => {
+          const s = e.joining_company_name || e.joining_place || 'Unassigned';
+          shopCounts[s] = (shopCounts[s] || 0) + 1;
+        });
+        const topShops = Object.entries(shopCounts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 4);
+        const maxShopCount = topShops[0]?.[1] || 1;
 
-          {isShopDropdownOpen && (
-            <div className="absolute z-50 left-0 right-0 mt-1 glass-card rounded-xl border border-violet-500/20 shadow-2xl max-h-60 overflow-y-auto p-1 text-xs backdrop-blur-xl" style={{ background: '#0a0620' }}>
-              <div
-                onClick={() => {
-                  setShopFilter('')
-                  setShopSearchInput('')
-                  setIsShopDropdownOpen(false)
-                }}
-                className="px-3 py-2 text-slate-300 hover:bg-violet-500/20 hover:text-white cursor-pointer font-bold rounded-lg border-b border-white/5"
-              >
-                All Company (Clear)
+        // Last 6 months joining trend
+        const now = new Date();
+        const joinMonths = Array.from({ length: 6 }, (_, i) => {
+          const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const label = d.toLocaleDateString('en-US', { month: 'short' });
+          const count = employees.filter(e => (e.date_of_joining || '').startsWith(key)).length;
+          return { key, label, count };
+        });
+        const maxJoin = Math.max(1, ...joinMonths.map(m => m.count));
+        const sparkW = 200;
+        const sparkH = 44;
+        const pts = joinMonths.map((m, i) => ({
+          ...m,
+          x: (i / 5) * (sparkW - 16) + 8,
+          y: sparkH - 8 - (m.count / maxJoin) * (sparkH - 16)
+        }));
+        const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+        const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)},${sparkH} L ${pts[0].x.toFixed(1)},${sparkH} Z`;
+
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            {/* Card 1: Workforce Status Donut & Interactive Filter */}
+            <div className="bg-white rounded-xl border border-neutral-200 p-4 animate-card-1 flex items-center justify-between gap-4">
+              <div className="space-y-2 flex-1 min-w-0">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Workforce Status</p>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-2xl font-semibold text-neutral-900 tabular-nums">{employees.length}</span>
+                  <span className="text-[11px] font-medium text-emerald-600">{activePct}% active</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[
+                    { key: 'Active', count: activeCount, dot: 'bg-emerald-500' },
+                    { key: 'Inactive', count: inactiveCount, dot: 'bg-amber-400' },
+                    { key: 'Left', count: leftCount, dot: 'bg-rose-500' },
+                  ].map(s => (
+                    <button
+                      key={s.key}
+                      onClick={() => setStatusTab(statusTab === s.key ? 'All' : s.key)}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
+                        statusTab === s.key ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                      }`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
+                      {s.key}: {s.count}
+                    </button>
+                  ))}
+                </div>
               </div>
-              {joiningCompanies
-                .filter(company =>
-                  !shopSearchInput ||
-                  company.company_name?.toLowerCase().includes(shopSearchInput.toLowerCase())
-                )
-                .map((company) => (
+              <svg viewBox="0 0 42 42" className="w-16 h-16 shrink-0 -rotate-90">
+                <circle cx="21" cy="21" r="15.915" fill="none" stroke="#f5f5f5" strokeWidth="4.5" />
+                <circle cx="21" cy="21" r="15.915" fill="none" stroke="#22c55e" strokeWidth="4.5" strokeDasharray={`${(activeCount / totalEmp) * 100} 100`} strokeLinecap="round" className="transition-all duration-700" />
+                {inactiveCount > 0 && (
+                  <circle cx="21" cy="21" r="15.915" fill="none" stroke="#fbbf24" strokeWidth="4.5" strokeDasharray={`${(inactiveCount / totalEmp) * 100} 100`} strokeDashoffset={`-${(activeCount / totalEmp) * 100}`} />
+                )}
+              </svg>
+            </div>
+
+            {/* Card 2: Top Shops Interactive Horizontal Bars */}
+            <div className="bg-white rounded-xl border border-neutral-200 p-4 animate-card-2">
+              <div className="flex items-center justify-between mb-2.5">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Headcount by Shop</p>
+                {shopFilter && (
+                  <button onClick={() => { setShopFilter(''); setShopSearchInput(''); }} className="text-[10px] text-neutral-500 hover:text-neutral-900 cursor-pointer">
+                    Clear
+                  </button>
+                )}
+              </div>
+              <div className="space-y-2">
+                {topShops.map(([shop, count]) => (
                   <div
-                    key={company.id}
+                    key={shop}
                     onClick={() => {
-                      setShopFilter(company.company_name)
-                      setShopSearchInput(company.company_name)
-                      setIsShopDropdownOpen(false)
+                      const next = shopFilter === shop ? '' : shop;
+                      setShopFilter(next);
+                      setShopSearchInput(next);
                     }}
-                    className={`px-3 py-2 text-slate-300 hover:bg-violet-500/20 hover:text-white cursor-pointer rounded-lg transition-colors ${shopFilter === company.company_name ? 'bg-violet-500/20 font-bold text-violet-300' : ''}`}
+                    className="cursor-pointer group"
                   >
-                    {company.company_name}
+                    <div className="flex items-center justify-between text-[11px] mb-0.5">
+                      <span className={`truncate max-w-[140px] ${shopFilter === shop ? 'font-semibold text-neutral-900' : 'text-neutral-600 group-hover:text-neutral-900'}`}>{shop}</span>
+                      <span className="font-mono font-medium text-neutral-800 tabular-nums">{count}</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full animate-grow-x transition-colors ${shopFilter === shop ? 'bg-neutral-900' : 'bg-emerald-500 group-hover:bg-emerald-600'}`}
+                        style={{ width: `${Math.max(8, (count / maxShopCount) * 100)}%` }}
+                      />
+                    </div>
                   </div>
                 ))}
+              </div>
             </div>
-          )}
+
+            {/* Card 3: 6-Month Joining Trend Interactive Sparkline */}
+            <div className="bg-white rounded-xl border border-neutral-200 p-4 animate-card-3 flex flex-col justify-between">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Joining Trend (6M)</p>
+                <span className="text-[11px] font-medium text-neutral-900 tabular-nums">
+                  {hoveredJoinIdx !== null && pts[hoveredJoinIdx]
+                    ? `${pts[hoveredJoinIdx].label}: ${pts[hoveredJoinIdx].count} joined`
+                    : `${joinMonths.reduce((s, m) => s + m.count, 0)} joined`}
+                </span>
+              </div>
+              <svg viewBox={`0 0 ${sparkW} ${sparkH}`} className="w-full h-12 overflow-visible" onMouseLeave={() => setHoveredJoinIdx(null)}>
+                <path d={areaD} fill="rgba(34, 197, 94, 0.12)" />
+                <path d={lineD} fill="none" stroke="#22c55e" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                {pts.map((p, i) => (
+                  <g key={p.key} onMouseEnter={() => setHoveredJoinIdx(i)} className="cursor-pointer">
+                    <circle cx={p.x} cy={p.y} r={hoveredJoinIdx === i ? 4 : 2.5} fill={hoveredJoinIdx === i ? '#111827' : '#22c55e'} className="transition-all duration-150" />
+                    <rect x={p.x - 14} y={0} width={28} height={sparkH} fill="transparent" />
+                  </g>
+                ))}
+              </svg>
+              <div className="flex justify-between text-[10px] text-neutral-400 pt-1">
+                {joinMonths.map(m => (
+                  <span key={m.key}>{m.label}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Unique Status Tabs + View Toggle + Search/Shop Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1">
+          {[
+            { key: 'All', count: employees.length },
+            { key: 'Active', count: employees.filter(e => (e.status || 'Active') === 'Active').length },
+            { key: 'Inactive', count: employees.filter(e => e.status === 'Inactive').length },
+            { key: 'Left', count: employees.filter(e => e.status === 'Left').length },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setStatusTab(tab.key)}
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                statusTab === tab.key
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50'
+              }`}
+            >
+              <span>{tab.key}</span>
+              <span className={`text-[10px] tabular-nums px-1.5 py-0.2 rounded-full ${
+                statusTab === tab.key ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-500'
+              }`}>
+                {tab.count}
+              </span>
+            </button>
+          ))}
         </div>
 
-        <div className="flex items-center gap-4 ml-auto">
-          <div className="flex items-center gap-2 px-3 py-1.5 glass-card rounded-xl border border-violet-500/20">
-            <Users size={14} className="text-violet-400" />
-            <span className="text-xs font-bold text-slate-400">Total Employees:</span>
-            <span className="text-xs font-black text-violet-300">{filteredEmployees.length}</span>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="relative w-56">
+            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="text"
+              placeholder="Search name, ID, shop..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 bg-white border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-400 text-xs text-neutral-900 placeholder-neutral-400 transition-colors"
+            />
+          </div>
+
+          {/* Company / Shop Filter */}
+          <div className="relative min-w-[170px]">
+            <div
+              onClick={() => setIsShopDropdownOpen(!isShopDropdownOpen)}
+              className="w-full px-3 py-1.5 bg-white border border-neutral-200 rounded-lg text-xs cursor-pointer font-medium flex items-center justify-between gap-2 text-neutral-700 hover:border-neutral-300"
+            >
+              <div className="flex items-center gap-1.5 truncate">
+                <Building2 size={13} className="text-neutral-400 shrink-0" />
+                <span className="truncate">{shopFilter || 'All Company'}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                {shopFilter ? (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setShopFilter('')
+                      setShopSearchInput('')
+                    }}
+                    className="p-0.5 hover:bg-neutral-100 rounded text-neutral-400 hover:text-neutral-700"
+                  >
+                    <X size={12} />
+                  </button>
+                ) : null}
+                <ChevronDown size={12} className="text-neutral-400" />
+              </div>
+            </div>
+
+            {isShopDropdownOpen && (
+              <div className="absolute z-50 left-0 right-0 mt-1 bg-white rounded-lg border border-neutral-200 max-h-60 overflow-y-auto p-1 text-xs">
+                <div
+                  onClick={() => {
+                    setShopFilter('')
+                    setShopSearchInput('')
+                    setIsShopDropdownOpen(false)
+                  }}
+                  className="px-3 py-2 text-neutral-700 hover:bg-neutral-100 cursor-pointer font-medium rounded-md border-b border-neutral-100"
+                >
+                  All Company (Clear)
+                </div>
+                {joiningCompanies
+                  .filter(company =>
+                    !shopSearchInput ||
+                    company.company_name?.toLowerCase().includes(shopSearchInput.toLowerCase())
+                  )
+                  .map((company) => (
+                    <div
+                      key={company.id}
+                      onClick={() => {
+                        setShopFilter(company.company_name)
+                        setShopSearchInput(company.company_name)
+                        setIsShopDropdownOpen(false)
+                      }}
+                      className={`px-3 py-2 text-neutral-700 hover:bg-neutral-100 cursor-pointer rounded-md transition-colors ${shopFilter === company.company_name ? 'bg-neutral-100 font-semibold text-neutral-900' : ''}`}
+                    >
+                      {company.company_name}
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+
+          {/* Table / Cards View Switcher */}
+          <div className="flex items-center gap-0.5">
+            <button
+              onClick={() => setViewLayout('table')}
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${viewLayout === 'table' ? 'bg-neutral-900 text-white' : 'text-neutral-400 hover:text-neutral-900'}`}
+              title="Table View"
+            >
+              <List size={14} />
+            </button>
+            <button
+              onClick={() => setViewLayout('cards')}
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${viewLayout === 'cards' ? 'bg-neutral-900 text-white' : 'text-neutral-400 hover:text-neutral-900'}`}
+              title="Cards Grid View"
+            >
+              <LayoutGrid size={14} />
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Table - Dark Glass */}
-      <div className="glass-card rounded-2xl overflow-hidden border border-violet-500/20 shadow-2xl">
+      {/* Content Area (Table or Cards Grid) */}
+      {viewLayout === 'cards' ? (
+        <div key={`cards-${statusTab}-${activePage}`} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-tab-enter">
+          {loading ? (
+            <div className="col-span-full py-16 text-center text-neutral-500 text-xs">Loading employees...</div>
+          ) : paginatedEmployees.length === 0 ? (
+            <div className="col-span-full py-16 text-center text-neutral-500 text-xs bg-white rounded-xl border border-neutral-200">No employees found</div>
+          ) : (
+            paginatedEmployees.map(emp => (
+              <div
+                key={emp.id}
+                onClick={() => handleViewDetails(emp)}
+                className="bg-white rounded-xl border border-neutral-200 p-4 hover:border-neutral-300 transition-colors cursor-pointer flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {emp.candidate_photo ? (
+                      <img src={emp.candidate_photo} alt={emp.name_as_per_aadhar} className="w-9 h-9 rounded-full object-cover border border-neutral-200 shrink-0" />
+                    ) : (
+                      <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${getAvatarColor(emp.name_as_per_aadhar)}`}>
+                        {emp.name_as_per_aadhar?.charAt(0).toUpperCase() || '?'}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-neutral-900 truncate">{emp.name_as_per_aadhar}</p>
+                      <p className="text-[11px] text-neutral-400 font-mono truncate">{emp.employee_id}</p>
+                    </div>
+                  </div>
+                  <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${
+                    (emp.status || 'Active') === 'Active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                    emp.status === 'Inactive' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                    'bg-rose-50 text-rose-700 border-rose-200'
+                  }`}>
+                    {emp.status || 'Active'}
+                  </span>
+                </div>
+                <div className="text-[11px] text-neutral-500 space-y-1 pt-2 border-t border-neutral-100">
+                  <div className="flex justify-between"><span className="text-neutral-400">Role</span><span className="font-medium text-neutral-800 truncate max-w-[140px]">{emp.designation || '-'}</span></div>
+                  <div className="flex justify-between"><span className="text-neutral-400">Shop</span><span className="text-neutral-700 truncate max-w-[140px]">{emp.joining_company_name || '-'}</span></div>
+                  <div className="flex justify-between"><span className="text-neutral-400">Mobile</span><span className="font-mono text-neutral-700">{emp.mobile_no || '-'}</span></div>
+                </div>
+                <div className="flex justify-end gap-1.5 pt-2 border-t border-neutral-100" onClick={e => e.stopPropagation()}>
+                  <button onClick={() => openEditPanel(emp)} className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-neutral-200 hover:bg-neutral-50 text-neutral-700 cursor-pointer">Edit</button>
+                  <button onClick={() => handleDelete(emp)} className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-neutral-200 hover:bg-rose-50 hover:border-rose-200 text-rose-600 cursor-pointer">Delete</button>
+                </div>
+              </div>
+            ))
+          )}
+          <div className="col-span-full">{renderPagination()}</div>
+        </div>
+      ) : (
+      <div key={`table-${statusTab}-${activePage}`} className="bg-white rounded-xl overflow-hidden border border-neutral-200 animate-tab-enter">
         <div className="overflow-x-auto overflow-y-auto max-h-[70vh] scrollbar-thin">
           <table className="w-full text-xs border-collapse">
             <thead className="sticky top-0 z-10">
-              <tr className="border-b border-white/10" style={{ background: 'rgba(15,10,40,0.95)' }}>
-                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Employee ID</th>
-                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Name</th>
-                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Date Of Joining</th>
-                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Mobile Number</th>
-                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Father Name</th>
-                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Work Location</th>
-                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Designation</th>
-                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Shop Name</th>
-                <th className="text-left px-4 py-3 font-bold text-slate-400 text-[10px] uppercase tracking-wider">Actions</th>
+              <tr className="border-b border-neutral-200 bg-white">
+                <th className="text-left px-3 py-2.5 font-medium text-neutral-400 text-[11px]">Employee ID</th>
+                <th className="text-left px-3 py-2.5 font-medium text-neutral-400 text-[11px]">Name</th>
+                <th className="text-left px-3 py-2.5 font-medium text-neutral-400 text-[11px]">Date Of Joining</th>
+                <th className="text-left px-3 py-2.5 font-medium text-neutral-400 text-[11px]">Mobile Number</th>
+                <th className="text-left px-3 py-2.5 font-medium text-neutral-400 text-[11px]">Father Name</th>
+                <th className="text-left px-3 py-2.5 font-medium text-neutral-400 text-[11px]">Work Location</th>
+                <th className="text-left px-3 py-2.5 font-medium text-neutral-400 text-[11px]">Designation</th>
+                <th className="text-left px-3 py-2.5 font-medium text-neutral-400 text-[11px]">Shop Name</th>
+                <th className="text-left px-3 py-2.5 font-medium text-neutral-400 text-[11px]">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-neutral-100">
               {loading ? (
                 <tr>
-                  <td colSpan="9" className="text-center py-10 text-slate-400 text-xs">
+                  <td colSpan="9" className="text-center py-10 text-neutral-500 text-xs">
                     <div className="flex items-center justify-center gap-2">
-                      <div className="w-5 h-5 border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-5 h-5 border-2 border-neutral-200 border-t-neutral-900 rounded-full animate-spin"></div>
                       Loading employees data...
                     </div>
                   </td>
                 </tr>
               ) : filteredEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="text-center py-10 text-slate-500 text-xs">No employees found</td>
+                  <td colSpan="9" className="text-center py-10 text-neutral-500 text-xs">No employees found</td>
                 </tr>
               ) : (
                 paginatedEmployees.map((emp) => (
                   <tr
                     key={emp.id}
-                    className="hover:bg-violet-500/10 cursor-pointer transition-colors border-b border-white/5"
+                    className="hover:bg-neutral-50 cursor-pointer transition-colors"
                     onClick={() => handleViewDetails(emp)}
                   >
-                    <td className="px-4 py-3 font-mono font-semibold text-slate-300 text-xs">
+                    <td className="px-3 py-2 font-mono font-medium text-neutral-600 text-xs">
                       {emp.employee_id}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-2">
                         {emp.candidate_photo ? (
                           <img
                             src={emp.candidate_photo}
                             alt={emp.name_as_per_aadhar}
-                            className="w-7 h-7 rounded-full object-cover border border-violet-500/30 avatar-ring flex-shrink-0"
+                            className="w-6 h-6 rounded-full object-cover border border-neutral-200 flex-shrink-0"
                           />
                         ) : (
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center text-xs font-bold avatar-ring flex-shrink-0">
-                            {emp.name_as_per_aadhar?.charAt(0) || '?'}
+                          <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold flex-shrink-0 ${getAvatarColor(emp.name_as_per_aadhar)}`}>
+                            {emp.name_as_per_aadhar?.charAt(0).toUpperCase() || '?'}
                           </div>
                         )}
-                        <span className="font-bold text-xs" style={{ color: '#ffffff' }}>
+                        <span className="font-semibold text-xs text-neutral-900">
                           {emp.name_as_per_aadhar}
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-400 font-mono text-[11px]">
+                    <td className="px-3 py-2 text-neutral-600 font-mono text-[11px]">
                       {emp.date_of_joining}
                     </td>
-                    <td className="px-4 py-3 text-slate-400 font-mono text-[11px]">
+                    <td className="px-3 py-2 text-neutral-600 font-mono text-[11px]">
                       {emp.mobile_no}
                     </td>
-                    <td className="px-4 py-3 text-slate-400">
+                    <td className="px-3 py-2 text-neutral-600">
                       {emp.father_name || '-'}
                     </td>
-                    <td className="px-4 py-3 text-slate-400">
+                    <td className="px-3 py-2 text-neutral-600">
                       {emp.joining_place}
                     </td>
-                    <td className="px-4 py-3 font-semibold text-slate-300">
+                    <td className="px-3 py-2 font-medium text-neutral-800">
                       {emp.designation}
                     </td>
-                    <td className="px-4 py-3 text-slate-400">
+                    <td className="px-3 py-2 text-neutral-600">
                       {emp.joining_company_name || '-'}
                     </td>
 
-                    <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             openEditPanel(emp);
                           }}
-                          className="p-1.5 rounded-lg glow-icon-blue transition-all hover:scale-110 cursor-pointer text-sky-400"
+                          className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 transition-colors cursor-pointer text-neutral-700"
                           title="Edit Employee"
                         >
-                          <Edit size={14} />
+                          <Edit size={13} />
                         </button>
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDelete(emp);
                           }}
-                          className="p-1.5 rounded-lg glow-icon-red transition-all hover:scale-110 cursor-pointer text-rose-400"
+                          className="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer text-rose-600"
                           title="Delete Employee"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={13} />
                         </button>
                       </div>
                     </td>
@@ -1307,51 +1556,53 @@ export default function EmployeeManagement() {
         </div>
         {renderPagination()}
       </div>
+      )}
 
       {/* Modal Popup for Add Employee Form */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
-          <div className="bg-white max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center p-4 border-b sticky top-0 bg-white z-10">
-              <h2 className="text-lg font-semibold">Add New Employee</h2>
-              <div className="flex gap-2">
-                <button onClick={() => setShowForm(false)} className="p-1 hover:bg-gray-100 rounded">
-                  <X size={18} />
-                </button>
+        <div className="fixed inset-0 bg-neutral-900/25 z-50 flex items-center justify-center p-4 animate-modal-backdrop" onClick={() => setShowForm(false)}>
+          <div className="bg-white border border-neutral-200 rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto animate-modal-panel" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center px-5 py-3.5 border-b border-neutral-200 sticky top-0 bg-white z-10">
+              <div>
+                <h2 className="text-sm font-semibold text-neutral-900">Add New Employee</h2>
+                <p className="text-[11px] text-neutral-500">Create a new employee profile or share the self-registration QR</p>
               </div>
+              <button onClick={() => setShowForm(false)} className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors cursor-pointer">
+                <X size={17} />
+              </button>
             </div>
 
             <form onSubmit={handleSubmit}>
-              <div className="p-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="p-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {/* Self-Registration QR Code Card */}
-                  <div className="lg:col-span-3 bg-gradient-to-br from-indigo-50/90 via-purple-50/50 to-indigo-50/30 border border-indigo-100 rounded-xl p-5 flex flex-col md:flex-row items-center gap-5 mb-2 shadow-sm transition-all duration-300 hover:shadow-md">
-                    <div className="bg-white p-2.5 rounded-xl shadow-sm border border-indigo-100 shrink-0">
+                  <div className="lg:col-span-3 bg-[#f8f9fa] border border-neutral-200 rounded-xl p-4 flex flex-col md:flex-row items-center gap-4 mb-1 animate-card-1">
+                    <div className="bg-white p-2 rounded-lg border border-neutral-200 shrink-0">
                       <img
                         src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(window.location.origin + '/register')}`}
                         alt="Registration QR Code"
-                        className="w-[120px] h-[120px] md:w-[130px] md:h-[130px] block"
+                        className="w-[96px] h-[96px] block"
                       />
                     </div>
-                    <div className="flex-1 text-center md:text-left space-y-2">
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-semibold">
-                        <span className="flex h-2 w-2 rounded-full bg-indigo-600 animate-ping"></span>
-                        New: Self-Registration
+                    <div className="flex-1 text-center md:text-left space-y-1.5">
+                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-medium">
+                        <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                        Self-Registration
                       </div>
-                      <h4 className="text-base font-bold text-slate-800">
+                      <h4 className="text-xs font-semibold text-neutral-900">
                         Let Candidates Fill Out Their Form
                       </h4>
-                      <p className="text-xs text-slate-600 max-w-lg leading-relaxed">
-                        Instead of typing candidate details manually, ask them to scan this QR code on their phone. They can fill out their details and upload their own Aadhar, PAN, photo, and resume directly.
+                      <p className="text-[11px] text-neutral-500 max-w-lg leading-relaxed">
+                        Ask candidates to scan this QR code on their phone to fill out details and upload Aadhar, PAN, photo, and resume directly.
                       </p>
-                      <div className="pt-1 flex flex-wrap gap-2 justify-center md:justify-start">
+                      <div className="pt-0.5 flex flex-wrap gap-2 justify-center md:justify-start">
                         <a
                           href="/register"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3.5 py-1.5  shadow-sm transition-all duration-200"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white bg-neutral-900 hover:bg-neutral-800 px-3 py-1 rounded-md transition-colors"
                         >
-                          Open Page <ExternalLink size={14} />
+                          Open Page <ExternalLink size={12} />
                         </a>
                       </div>
                     </div>
@@ -1583,12 +1834,12 @@ export default function EmployeeManagement() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 p-4 border-t border-violet-500/15 bg-[#0a0620]/40 sticky bottom-0 rounded-b-2xl">
-                <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 btn-secondary rounded-lg text-sm font-medium cursor-pointer">
+              <div className="flex justify-end gap-2 px-5 py-3 border-t border-neutral-200 bg-white sticky bottom-0 rounded-b-xl">
+                <button type="button" onClick={() => setShowForm(false)} className="px-3.5 py-1.5 bg-white border border-neutral-200 text-neutral-600 hover:bg-neutral-50 rounded-lg text-xs font-medium cursor-pointer">
                   Cancel
                 </button>
-                <button type="submit" disabled={saving || uploading} className="px-4 py-2 btn-primary rounded-lg disabled:opacity-50 transition-colors flex items-center gap-2 text-sm font-semibold cursor-pointer">
-                  {(saving || uploading) && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
+                <button type="submit" disabled={saving || uploading} className="px-4 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg disabled:opacity-50 transition-colors flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                  {(saving || uploading) && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
                   {uploading ? 'Uploading...' : saving ? 'Saving...' : 'Save Employee'}
                 </button>
               </div>
@@ -1601,7 +1852,7 @@ export default function EmployeeManagement() {
       <div className={`fixed inset-0 overflow-hidden z-50 ${showEditPanel ? 'pointer-events-auto' : 'pointer-events-none'}`}>
         {/* Overlay */}
         <div
-          className={`absolute inset-0 bg-black transition-opacity duration-300 ${showEditPanel ? 'opacity-50' : 'opacity-0'}`}
+          className={`absolute inset-0 bg-neutral-900/25 transition-opacity duration-300 ${showEditPanel ? 'opacity-100' : 'opacity-0'}`}
           onClick={() => {
             setShowEditPanel(false)
             setEditingEmployee(null)
@@ -1609,408 +1860,399 @@ export default function EmployeeManagement() {
         />
 
         {/* Slide Panel */}
-        <div className={`absolute inset-y-0 right-0 max-w-6xl w-full bg-white shadow-2xl transform transition-transform duration-300 ease-in-out ${showEditPanel ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className={`absolute inset-y-0 right-0 max-w-3xl w-full bg-white border-l border-neutral-200 transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${showEditPanel ? 'translate-x-0' : 'translate-x-full'}`}>
           {editingEmployee && (
-            <div className="h-full flex flex-col">
-              {/* Header */}
-              <div className="flex items-center justify-between p-4 border-b bg-gray-50 text-gray-900">
-                <div className="flex items-center gap-3">
+            <div key={editingEmployee.id} className="h-full flex flex-col">
+              {/* Compact Editorial Header (matching Details panel) */}
+              <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 bg-white">
+                <div className="flex items-center gap-3 min-w-0">
                   <button
                     onClick={() => {
                       setShowEditPanel(false)
                       setEditingEmployee(null)
                     }}
-                    className="p-1.5 hover:bg-gray-200 rounded-full transition-colors"
+                    className="p-1.5 hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900 rounded-md transition-colors cursor-pointer"
                   >
-                    <ChevronLeft size={20} />
+                    <ChevronLeft size={18} />
                   </button>
                   {editFilePreviews.candidatePhoto ? (
                     <img
                       src={editFilePreviews.candidatePhoto}
                       alt={editingEmployee.name_as_per_aadhar}
-                      className="w-10 h-10 rounded-full object-cover border border-gray-200"
+                      className="w-10 h-10 rounded-full object-cover border border-neutral-200 shrink-0"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm shrink-0 ${getAvatarColor(editingEmployee.name_as_per_aadhar)}`}>
                       {editingEmployee.name_as_per_aadhar?.charAt(0).toUpperCase() || '?'}
                     </div>
                   )}
-                  <div>
-                    <h2 className="text-base font-semibold text-gray-900">Edit Employee</h2>
-                    <p className="text-xs text-gray-500">Update employee information</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-semibold text-base text-neutral-900 truncate">{editingEmployee.name_as_per_aadhar}</h2>
+                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${
+                        (editFormData.status || 'Active') === 'Active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                        editFormData.status === 'Inactive' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                        'bg-rose-50 text-rose-700 border-rose-200'
+                      }`}>
+                        Status: {editFormData.status || 'Active'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-neutral-500 truncate">
+                      Editing • {editingEmployee.designation || 'Employee'} • <span className="font-mono">{editingEmployee.employee_id}</span>
+                    </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2 bg-gray-200/50 px-3 py-1 rounded-full text-gray-700">
-                    <span className="text-xs font-medium">ID:</span>
-                    <span className="text-xs font-semibold">{editingEmployee.employee_id}</span>
-                  </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={handleUpdate}
+                    disabled={saving || uploading}
+                    className="px-3 py-1.5 text-xs font-medium rounded-md bg-neutral-900 hover:bg-neutral-800 text-white disabled:opacity-50 transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    {(saving || uploading) && <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
+                    {uploading ? 'Uploading...' : saving ? 'Saving...' : 'Save'}
+                  </button>
                   <button
                     onClick={() => {
                       setShowEditPanel(false)
                       setEditingEmployee(null)
                     }}
-                    className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors"
+                    className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors cursor-pointer"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
-              {/* Content */}
-              <div className="flex-1 overflow-y-auto bg-slate-50/50 p-6">
-                <div className="space-y-6">
-                  {/* Documents Section */}
-                  <div className="bg-white border border-gray-200 shadow-sm p-6">
-                    <h3 className="text-lg font-medium text-gray-900 mb-4 pb-2 border-b border-gray-100 flex items-center gap-2">
-                      <Upload size={16} />
-                      Documents
-                    </h3>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                      {renderEditFileUpload('candidatePhoto', 'Photo', <User size={14} />)}
-                      {renderEditFileUpload('aadharFront', 'Aadhar Front', <Image size={14} />)}
-                      {renderEditFileUpload('aadharBack', 'Aadhar Back', <Image size={14} />)}
-                      {renderEditFileUpload('panCard', 'PAN Card', <CreditCard size={14} />)}
-                      {renderEditFileUpload('bankPassbook', 'Passbook', <BookOpen size={14} />)}
-                      {renderEditFileUpload('resume', 'Resume', <FileText size={14} />)}
+              {/* Compact Borderless Content (matching Details panel structure) */}
+              <div className="flex-1 overflow-y-auto bg-white px-6 py-5 space-y-5 scrollbar-thin">
+                {/* Personal Information Section */}
+                <section className="pb-4 border-b border-neutral-100 animate-card-1">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-3">
+                    Personal Information
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Employee ID</label>
+                      <input
+                        type="text"
+                        name="employee_id"
+                        value={editFormData.employee_id || ''}
+                        onChange={handleEditInputChange}
+                        placeholder="Enter Employee ID"
+                        className={`w-full px-0 py-1 text-xs font-medium font-mono bg-transparent border-0 border-b rounded-none focus:outline-none focus:ring-0 ${editFormEmployeeIdExists ? 'border-rose-500 text-rose-700' : 'border-neutral-200 focus:border-neutral-900 text-neutral-900'}`}
+                      />
+                      {editFormEmployeeIdExists && (
+                        <p className="text-rose-600 text-[10px] mt-0.5">ID already exists</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Full Name <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        name="name_as_per_aadhar"
+                        value={editFormData.name_as_per_aadhar || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 uppercase"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Father&apos;s Name <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        name="father_name"
+                        value={editFormData.father_name || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 uppercase"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Date of Birth <span className="text-rose-500">*</span></label>
+                      <input
+                        type="date"
+                        name="dob"
+                        value={editFormData.dob || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium font-mono bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Gender <span className="text-rose-500">*</span></label>
+                      <select
+                        name="gender"
+                        value={editFormData.gender || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 cursor-pointer"
+                        required
+                      >
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Mobile No <span className="text-rose-500">*</span></label>
+                      <input
+                        type="tel"
+                        name="mobile_no"
+                        value={editFormData.mobile_no || ''}
+                        onChange={handleEditInputChange}
+                        maxLength={10}
+                        pattern="[0-9]{10}"
+                        inputMode="numeric"
+                        placeholder="10 digit number"
+                        className="w-full px-0 py-1 text-xs font-medium font-mono bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Family Mobile</label>
+                      <input
+                        type="tel"
+                        name="family_mobile_no"
+                        value={editFormData.family_mobile_no || ''}
+                        onChange={handleEditInputChange}
+                        maxLength={10}
+                        pattern="[0-9]{10}"
+                        inputMode="numeric"
+                        placeholder="10 digit number"
+                        className="w-full px-0 py-1 text-xs font-medium font-mono bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900"
+                      />
+                    </div>
+
+                    <div className="col-span-2">
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Email</label>
+                      <input
+                        type="email"
+                        name="candidate_email"
+                        value={editFormData.candidate_email || ''}
+                        onChange={handleEditInputChange}
+                        placeholder="name@company.com"
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900"
+                      />
                     </div>
                   </div>
+                </section>
 
-                  {/* Personal Information Section */}
-                  <div className="bg-white border border-gray-200 shadow-sm p-6">
-                    <h3 className="text-lg font-medium text-gray-900 mb-4 pb-2 border-b border-gray-100">
-                      Personal Information
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Employee ID</label>
-                        <input
-                          type="text"
-                          name="employee_id"
-                          value={editFormData.employee_id || ''}
-                          onChange={handleEditInputChange}
-                          placeholder="Enter Employee ID"
-                          className={`w-full px-3 py-2 text-sm border focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 ${editFormEmployeeIdExists ? 'border-red-500 focus:ring-red-500 focus:border-red-500 bg-red-50 text-red-900' : 'border-gray-300 bg-white text-gray-800'
-                            }`}
-                        />
-                        {editFormEmployeeIdExists && (
-                          <p className="text-red-500 text-xs mt-1">Employee ID already exists in DB!</p>
-                        )}
-                      </div>
+                {/* Employment Information Section */}
+                <section className="pb-4 border-b border-neutral-100 animate-card-2">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-3">
+                    Employment Information
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Date of Joining <span className="text-rose-500">*</span></label>
+                      <input
+                        type="date"
+                        name="date_of_joining"
+                        value={editFormData.date_of_joining || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium font-mono bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900"
+                        required
+                      />
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Full Name <span className="text-red-500">*</span></label>
-                        <input
-                          type="text"
-                          name="name_as_per_aadhar"
-                          value={editFormData.name_as_per_aadhar || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800 uppercase"
-                          required
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Work Location <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        name="joining_place"
+                        value={editFormData.joining_place || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 uppercase"
+                        required
+                      />
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Father's Name <span className="text-red-500">*</span></label>
-                        <input
-                          type="text"
-                          name="father_name"
-                          value={editFormData.father_name || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800 uppercase"
-                          required
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Designation <span className="text-rose-500">*</span></label>
+                      <select
+                        name="designation"
+                        value={editFormData.designation || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 cursor-pointer"
+                        required
+                      >
+                        <option value="">Select Designation</option>
+                        <option value="Employee">Employee</option>
+                        <option value="Manager">Manager</option>
+                        <option value="HOD">HOD</option>
+                      </select>
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Date of Birth <span className="text-red-500">*</span></label>
-                        <input
-                          type="date"
-                          name="dob"
-                          value={editFormData.dob || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                          required
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Shop Name</label>
+                      <select
+                        name="joining_company_name"
+                        value={editFormData.joining_company_name || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 cursor-pointer"
+                      >
+                        <option value="">Select Shop</option>
+                        {joiningCompanies.map((company) => (
+                          <option key={company.id} value={company.company_name}>
+                            {company.company_name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Gender <span className="text-red-500">*</span></label>
-                        <select
-                          name="gender"
-                          value={editFormData.gender || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                          required
-                        >
-                          <option value="">Select Gender</option>
-                          <option value="Male">Male</option>
-                          <option value="Female">Female</option>
-                          <option value="Other">Other</option>
-                        </select>
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Monthly Salary</label>
+                      <input
+                        type="number"
+                        name="salary"
+                        value={editFormData.salary || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-semibold font-mono bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-emerald-700"
+                      />
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Mobile No <span className="text-red-500">*</span></label>
-                        <input
-                          type="tel"
-                          name="mobile_no"
-                          value={editFormData.mobile_no || ''}
-                          onChange={handleEditInputChange}
-                          maxLength={10}
-                          pattern="[0-9]{10}"
-                          inputMode="numeric"
-                          placeholder="Enter 10 digit mobile number"
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                          required
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Attendance Mode</label>
+                      <select
+                        name="mode_of_attendance"
+                        value={editFormData.mode_of_attendance || 'Biometric'}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 cursor-pointer"
+                      >
+                        <option value="Biometric">Biometric</option>
+                        <option value="Manual">Manual</option>
+                      </select>
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Email</label>
-                        <input
-                          type="email"
-                          name="candidate_email"
-                          value={editFormData.candidate_email || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Status <span className="text-rose-500">*</span></label>
+                      <select
+                        name="status"
+                        value={editFormData.status || 'Active'}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 cursor-pointer"
+                        required
+                      >
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                      </select>
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Family Mobile No</label>
-                        <input
-                          type="tel"
-                          name="family_mobile_no"
-                          value={editFormData.family_mobile_no || ''}
-                          onChange={handleEditInputChange}
-                          maxLength={10}
-                          pattern="[0-9]{10}"
-                          inputMode="numeric"
-                          placeholder="Enter 10 digit mobile number"
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Aadhar No <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        name="aadhar_no"
+                        value={editFormData.aadhar_no || ''}
+                        onChange={handleEditInputChange}
+                        maxLength={16}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        placeholder="Enter Aadhar Number"
+                        className="w-full px-0 py-1 text-xs font-medium font-mono bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900"
+                        required
+                      />
                     </div>
                   </div>
+                </section>
 
-                  {/* Employment Information Section */}
-                  <div className="bg-white border border-gray-200 shadow-sm p-6">
-                    <h3 className="text-lg font-medium text-gray-900 mb-4 pb-2 border-b border-gray-100">
-                      Employment Information
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Date of Joining <span className="text-red-500">*</span></label>
-                        <input
-                          type="date"
-                          name="date_of_joining"
-                          value={editFormData.date_of_joining || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                          required
-                        />
-                      </div>
+                {/* Banking Information Section */}
+                <section className="pb-4 border-b border-neutral-100 animate-card-3">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-3">
+                    Banking Information
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Account No <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        name="current_account_no"
+                        value={editFormData.current_account_no || ''}
+                        onChange={handleEditInputChange}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        placeholder="Enter Account Number"
+                        className="w-full px-0 py-1 text-xs font-medium font-mono bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900"
+                        required
+                      />
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Joining Place <span className="text-red-500">*</span></label>
-                        <input
-                          type="text"
-                          name="joining_place"
-                          value={editFormData.joining_place || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800 uppercase"
-                          required
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">IFSC Code <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        name="ifsc_code"
+                        value={editFormData.ifsc_code || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium font-mono bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 uppercase"
+                        required
+                      />
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Designation <span className="text-red-500">*</span></label>
-                        <select
-                          name="designation"
-                          value={editFormData.designation || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                          required
-                        >
-                          <option value="">Select Designation</option>
-                          <option value="Employee">Employee</option>
-                          <option value="Manager">Manager</option>
-                          <option value="HOD">HOD</option>
-                        </select>
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Branch Name <span className="text-rose-500">*</span></label>
+                      <input
+                        type="text"
+                        name="branch_name"
+                        value={editFormData.branch_name || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 uppercase"
+                        required
+                      />
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Salary</label>
-                        <input
-                          type="number"
-                          name="salary"
-                          value={editFormData.salary || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Payment Mode <span className="text-rose-500">*</span></label>
+                      <select
+                        name="payment_mode"
+                        value={editFormData.payment_mode || 'Bank Transfer'}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 cursor-pointer"
+                        required
+                      >
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cheque">Cheque</option>
+                        <option value="Cash">Cash</option>
+                      </select>
+                    </div>
 
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Joining Shop Name</label>
-                        <select
-                          name="joining_company_name"
-                          value={editFormData.joining_company_name || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                        >
-                          <option value="">Select Shop</option>
-                          {joiningCompanies.map((company) => (
-                            <option key={company.id} value={company.company_name}>
-                              {company.company_name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Mode of Attendance</label>
-                        <select
-                          name="mode_of_attendance"
-                          value={editFormData.mode_of_attendance || 'Biometric'}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                        >
-                          <option value="Biometric">Biometric</option>
-                          <option value="Manual">Manual</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Employee Status <span className="text-red-500">*</span></label>
-                        <select
-                          name="status"
-                          value={editFormData.status || 'Active'}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                          required
-                        >
-                          <option value="Active">Active</option>
-                          <option value="Inactive">Inactive</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Aadhar No <span className="text-red-500">*</span></label>
-                        <input
-                          type="text"
-                          name="aadhar_no"
-                          value={editFormData.aadhar_no || ''}
-                          onChange={handleEditInputChange}
-                          maxLength={16}
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          placeholder="Enter Aadhar Number"
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                          required
-                        />
-                      </div>
+                    <div className="col-span-2">
+                      <label className="block text-[10px] text-neutral-400 uppercase tracking-wider mb-0.5">Beneficiary Name</label>
+                      <input
+                        type="text"
+                        name="beneficiary_name"
+                        value={editFormData.beneficiary_name || ''}
+                        onChange={handleEditInputChange}
+                        className="w-full px-0 py-1 text-xs font-medium bg-transparent border-0 border-b border-neutral-200 rounded-none focus:outline-none focus:ring-0 focus:border-neutral-900 text-neutral-900 uppercase"
+                      />
                     </div>
                   </div>
+                </section>
 
-                  {/* Banking Information Section */}
-                  <div className="bg-white border border-gray-200 shadow-sm p-6">
-                    <h3 className="text-lg font-medium text-gray-900 mb-4 pb-2 border-b border-gray-100">
-                      Banking Information
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Account No <span className="text-red-500">*</span></label>
-                        <input
-                          type="text"
-                          name="current_account_no"
-                          value={editFormData.current_account_no || ''}
-                          onChange={handleEditInputChange}
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          placeholder="Enter Account Number"
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">IFSC Code <span className="text-red-500">*</span></label>
-                        <input
-                          type="text"
-                          name="ifsc_code"
-                          value={editFormData.ifsc_code || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800 uppercase"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Branch Name <span className="text-red-500">*</span></label>
-                        <input
-                          type="text"
-                          name="branch_name"
-                          value={editFormData.branch_name || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800 uppercase"
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Payment Mode <span className="text-red-500">*</span></label>
-                        <select
-                          name="payment_mode"
-                          value={editFormData.payment_mode || 'Bank Transfer'}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800"
-                          required
-                        >
-                          <option value="Bank Transfer">Bank Transfer</option>
-                          <option value="Cheque">Cheque</option>
-                          <option value="Cash">Cash</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-600 mb-1.5">Beneficiary Name</label>
-                        <input
-                          type="text"
-                          name="beneficiary_name"
-                          value={editFormData.beneficiary_name || ''}
-                          onChange={handleEditInputChange}
-                          className="w-full px-3 py-2 text-sm border border-gray-300  focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-white text-gray-800 uppercase"
-                        />
-                      </div>
-
-
-                    </div>
+                {/* Documents Section */}
+                <section className="animate-card-4">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-3 flex items-center gap-1.5">
+                    <Upload size={11} />
+                    Documents
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {renderEditFileUpload('candidatePhoto', 'Photo', <User size={14} />)}
+                    {renderEditFileUpload('aadharFront', 'Aadhar Front', <Image size={14} />)}
+                    {renderEditFileUpload('aadharBack', 'Aadhar Back', <Image size={14} />)}
+                    {renderEditFileUpload('panCard', 'PAN Card', <CreditCard size={14} />)}
+                    {renderEditFileUpload('bankPassbook', 'Passbook', <BookOpen size={14} />)}
+                    {renderEditFileUpload('resume', 'Resume', <FileText size={14} />)}
                   </div>
-                </div>
+                </section>
               </div>
 
-              {/* Footer */}
-              <div className="flex items-center justify-end gap-3 p-4 border-t bg-gray-50">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowEditPanel(false)
-                    setEditingEmployee(null)
-                  }}
-                  className="px-4 py-2 text-sm text-gray-600 border border-gray-300  hover:bg-gray-200 transition-colors font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleUpdate}
-                  disabled={saving || uploading}
-                  className="px-6 py-2 text-sm bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors flex items-center gap-2 font-medium shadow-sm"
-                >
-                  {(saving || uploading) && <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
-                  {uploading ? 'Uploading...' : saving ? 'Updating...' : 'Update Employee'}
-                </button>
-              </div>
+              {/* Footer removed so Edit panel matches Details panel */}
             </div>
           )}
         </div>
@@ -2020,7 +2262,7 @@ export default function EmployeeManagement() {
       <div className={`fixed inset-0 overflow-hidden z-50 ${showDetailsModal ? 'pointer-events-auto' : 'pointer-events-none'}`}>
         {/* Overlay */}
         <div
-          className={`absolute inset-0 bg-black transition-opacity duration-300 ${showDetailsModal ? 'opacity-50' : 'opacity-0'}`}
+          className={`absolute inset-0 bg-neutral-900/25 transition-opacity duration-300 ${showDetailsModal ? 'opacity-100' : 'opacity-0'}`}
           onClick={() => {
             setShowDetailsModal(false)
             setSelectedEmployee(null)
@@ -2028,394 +2270,213 @@ export default function EmployeeManagement() {
         />
 
         {/* Slide Panel */}
-        <div className={`absolute inset-y-0 right-0 max-w-5xl w-full bg-white shadow-2xl transform transition-transform duration-300 ease-in-out ${showDetailsModal ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className={`absolute inset-y-0 right-0 max-w-3xl w-full bg-white border-l border-neutral-200 transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${showDetailsModal ? 'translate-x-0' : 'translate-x-full'}`}>
           {selectedEmployee && (
-            <div className="h-full flex flex-col">
-              {/* Header */}
-              <div className="flex items-center justify-between p-4 border-b bg-gray-50 text-gray-900">
-                <div className="flex items-center gap-3">
+            <div key={selectedEmployee.id} className="h-full flex flex-col">
+              {/* Compact Editorial Header */}
+              <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200 bg-white">
+                <div className="flex items-center gap-3 min-w-0">
                   <button
                     onClick={() => {
                       setShowDetailsModal(false)
                       setSelectedEmployee(null)
                     }}
-                    className="p-1.5 hover:bg-gray-200 rounded-full transition-colors"
+                    className="p-1.5 hover:bg-neutral-100 text-neutral-500 hover:text-neutral-900 rounded-md transition-colors cursor-pointer"
                   >
-                    <ChevronLeft size={20} />
+                    <ChevronLeft size={18} />
                   </button>
                   {selectedEmployee.candidate_photo ? (
                     <img
                       src={selectedEmployee.candidate_photo}
                       alt={selectedEmployee.name_as_per_aadhar}
-                      className="w-10 h-10 rounded-full object-cover border border-gray-200"
+                      className="w-10 h-10 rounded-full object-cover border border-neutral-200 shrink-0"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm shrink-0 ${getAvatarColor(selectedEmployee.name_as_per_aadhar)}`}>
                       {selectedEmployee.name_as_per_aadhar?.charAt(0).toUpperCase() || '?'}
                     </div>
                   )}
-                  <div>
-                    <h3 className="font-semibold text-base text-gray-900">{selectedEmployee.name_as_per_aadhar}</h3>
-                    <p className="text-xs text-gray-500">{selectedEmployee.designation} • {selectedEmployee.joining_place}</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-base text-neutral-900 truncate">{selectedEmployee.name_as_per_aadhar}</h3>
+                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${
+                        (selectedEmployee.status || 'Active') === 'Active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                        selectedEmployee.status === 'Inactive' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                        'bg-rose-50 text-rose-700 border-rose-200'
+                      }`}>
+                        Status: {selectedEmployee.status || 'Active'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-neutral-500 truncate">
+                      {selectedEmployee.designation || 'Employee'} • {selectedEmployee.joining_place || '-'} • <span className="font-mono">{selectedEmployee.employee_id}</span>
+                    </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2 bg-gray-200/50 px-3 py-1 rounded-full text-gray-700">
-                    <span className="text-xs font-medium">ID:</span>
-                    <span className="text-xs font-semibold">{selectedEmployee.employee_id}</span>
-                  </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => {
+                      const emp = selectedEmployee
+                      setShowDetailsModal(false)
+                      openEditPanel(emp)
+                    }}
+                    className="px-3 py-1.5 text-xs font-medium rounded-md bg-neutral-900 hover:bg-neutral-800 text-white transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Edit size={12} />
+                    Edit
+                  </button>
                   <button
                     onClick={() => {
                       setShowDetailsModal(false)
                       setSelectedEmployee(null)
                     }}
-                    className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors"
+                    className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors cursor-pointer"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
-              {/* Content */}
-              <div className="flex-1 overflow-y-auto bg-slate-50/50 p-6">
-                <div className="space-y-6">
-                  {/* Personal Information */}
-                  <div className="bg-white  border border-gray-200 shadow-sm p-6">
-                    <h3 className="text-sm font-semibold text-gray-800 mb-4 pb-2 border-b border-gray-100">
-                      Personal Information
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Full Name</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.name_as_per_aadhar || ''}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Father's Name</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.father_name || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Date of Birth</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.dob || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Gender</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.gender || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Mobile No</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.mobile_no || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Email</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.candidate_email || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Family Mobile No</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.family_mobile_no || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
+              {/* Compact Borderless Content */}
+              <div className="flex-1 overflow-y-auto bg-white px-6 py-5 space-y-5 scrollbar-thin">
+                {/* Personal Information */}
+                <section className="pb-4 border-b border-neutral-100 animate-card-1">
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-3">
+                    Personal Information
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Full Name</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.name_as_per_aadhar || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Father&apos;s Name</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.father_name || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Date of Birth</p>
+                      <p className="text-xs font-medium text-neutral-900 font-mono mt-0.5">{selectedEmployee.dob || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Gender</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.gender || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Mobile No</p>
+                      <p className="text-xs font-medium text-neutral-900 font-mono mt-0.5">{selectedEmployee.mobile_no || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Family Mobile</p>
+                      <p className="text-xs font-medium text-neutral-900 font-mono mt-0.5">{selectedEmployee.family_mobile_no || '--'}</p>
+                    </div>
+                    <div className="col-span-2 sm:col-span-3">
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Email</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.candidate_email || '--'}</p>
                     </div>
                   </div>
+                </section>
 
-                  {/* Employment Information */}
-                  <div className="bg-white  border border-gray-200 shadow-sm p-6">
-                    <h3 className="text-sm font-semibold text-gray-800 mb-4 pb-2 border-b border-gray-100">
-                      Employment Information
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Date of Joining</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.date_of_joining || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Joining Place</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.joining_place || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Designation</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.designation || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Status</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.status || 'Active'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed font-medium"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Salary</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.salary ? `₹${selectedEmployee.salary.toLocaleString()}` : '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Joining Shop Name</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.joining_company_name || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Mode of Attendance</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.mode_of_attendance || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Aadhar No</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.aadhar_no || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-
+                {/* Employment Information */}
+                <section className="pb-4 border-b border-neutral-100 animate-card-2">
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-3">
+                    Employment Information
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Date of Joining</p>
+                      <p className="text-xs font-medium text-neutral-900 font-mono mt-0.5">{selectedEmployee.date_of_joining || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Work Location</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.joining_place || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Designation</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.designation || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Shop Name</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.joining_company_name || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Monthly Salary</p>
+                      <p className="text-xs font-semibold text-emerald-700 font-mono mt-0.5">
+                        {selectedEmployee.salary ? `₹${selectedEmployee.salary.toLocaleString()}` : '--'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Attendance Mode</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.mode_of_attendance || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Aadhar No</p>
+                      <p className="text-xs font-medium text-neutral-900 font-mono mt-0.5">{selectedEmployee.aadhar_no || '--'}</p>
                     </div>
                   </div>
+                </section>
 
-                  {/* Banking Information */}
-                  <div className="bg-white  border border-gray-200 shadow-sm p-6">
-                    <h3 className="text-sm font-semibold text-gray-800 mb-4 pb-2 border-b border-gray-100">
-                      Banking Information
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Account No</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.current_account_no || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">IFSC Code</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.ifsc_code || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Branch Name</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.branch_name || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Payment Mode</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.payment_mode || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 mb-1.5">Beneficiary Name</label>
-                        <input
-                          type="text"
-                          value={selectedEmployee.beneficiary_name || '--'}
-                          disabled
-                          className="w-full px-3 py-2 text-sm border border-gray-200  bg-gray-50 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
+                {/* Banking Information */}
+                <section className="pb-4 border-b border-neutral-100 animate-card-3">
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-3">
+                    Banking Information
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Account No</p>
+                      <p className="text-xs font-medium text-neutral-900 font-mono mt-0.5">{selectedEmployee.current_account_no || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">IFSC Code</p>
+                      <p className="text-xs font-medium text-neutral-900 font-mono mt-0.5">{selectedEmployee.ifsc_code || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Branch Name</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.branch_name || '--'}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Payment Mode</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.payment_mode || '--'}</p>
+                    </div>
+                    <div className="col-span-2">
+                      <p className="text-[10px] text-neutral-400 uppercase tracking-wider">Beneficiary Name</p>
+                      <p className="text-xs font-medium text-neutral-900 mt-0.5">{selectedEmployee.beneficiary_name || '--'}</p>
                     </div>
                   </div>
+                </section>
 
-                  {/* Documents */}
-                  <div className="bg-white  border border-gray-200 shadow-sm p-6">
-                    <h3 className="text-sm font-semibold text-gray-800 mb-4 pb-2 border-b border-gray-100">
-                      Documents
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                      {selectedEmployee.candidate_photo && (
+                {/* Documents */}
+                <section className="animate-card-4">
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400 mb-3">
+                    Documents
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { url: selectedEmployee.candidate_photo, label: 'Employee Photo', icon: User },
+                      { url: selectedEmployee.aadhar_front_image, label: 'Aadhar Front', icon: Image },
+                      { url: selectedEmployee.aadhar_back_image, label: 'Aadhar Back', icon: Image },
+                      { url: selectedEmployee.pan_card_image, label: 'PAN Card', icon: CreditCard },
+                      { url: selectedEmployee.bank_passbook_image, label: 'Bank Passbook', icon: BookOpen },
+                      { url: selectedEmployee.resume_url, label: 'Resume', icon: FileText },
+                    ].filter(d => Boolean(d.url)).map(doc => {
+                      const DocIcon = doc.icon
+                      return (
                         <a
-                          href={selectedEmployee.candidate_photo}
+                          key={doc.label}
+                          href={doc.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-3 p-3 border border-gray-200  hover:bg-indigo-50/50 hover:border-indigo-200 transition-colors"
+                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#f8f9fa] hover:bg-neutral-100 text-neutral-700 hover:text-neutral-900 transition-colors text-xs font-medium"
                         >
-                          <div className="p-2 bg-indigo-50  text-indigo-600">
-                            <User size={16} />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-gray-700 truncate">Employee Photo</p>
-                            <span className="text-[10px] text-gray-400">Click to view</span>
-                          </div>
-                          <ExternalLink size={14} className="text-gray-400 flex-shrink-0" />
+                          <DocIcon size={13} className="text-neutral-500" />
+                          <span>{doc.label}</span>
+                          <ExternalLink size={11} className="text-neutral-400" />
                         </a>
-                      )}
-                      {selectedEmployee.aadhar_front_image && (
-                        <a
-                          href={selectedEmployee.aadhar_front_image}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 p-3 border border-gray-200  hover:bg-indigo-50/50 hover:border-indigo-200 transition-colors"
-                        >
-                          <div className="p-2 bg-indigo-50  text-indigo-600">
-                            <Image size={16} />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-gray-700 truncate">Aadhar Front</p>
-                            <span className="text-[10px] text-gray-400">Click to view</span>
-                          </div>
-                          <ExternalLink size={14} className="text-gray-400 flex-shrink-0" />
-                        </a>
-                      )}
-                      {selectedEmployee.aadhar_back_image && (
-                        <a
-                          href={selectedEmployee.aadhar_back_image}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 p-3 border border-gray-200  hover:bg-indigo-50/50 hover:border-indigo-200 transition-colors"
-                        >
-                          <div className="p-2 bg-indigo-50  text-indigo-600">
-                            <Image size={16} />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-gray-700 truncate">Aadhar Back</p>
-                            <span className="text-[10px] text-gray-400">Click to view</span>
-                          </div>
-                          <ExternalLink size={14} className="text-gray-400 flex-shrink-0" />
-                        </a>
-                      )}
-                      {selectedEmployee.pan_card_image && (
-                        <a
-                          href={selectedEmployee.pan_card_image}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 p-3 border border-gray-200  hover:bg-indigo-50/50 hover:border-indigo-200 transition-colors"
-                        >
-                          <div className="p-2 bg-indigo-50  text-indigo-600">
-                            <CreditCard size={16} />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-gray-700 truncate">PAN Card</p>
-                            <span className="text-[10px] text-gray-400">Click to view</span>
-                          </div>
-                          <ExternalLink size={14} className="text-gray-400 flex-shrink-0" />
-                        </a>
-                      )}
-                      {selectedEmployee.bank_passbook_image && (
-                        <a
-                          href={selectedEmployee.bank_passbook_image}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 p-3 border border-gray-200  hover:bg-indigo-50/50 hover:border-indigo-200 transition-colors"
-                        >
-                          <div className="p-2 bg-indigo-50  text-indigo-600">
-                            <BookOpen size={16} />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-gray-700 truncate">Bank Passbook</p>
-                            <span className="text-[10px] text-gray-400">Click to view</span>
-                          </div>
-                          <ExternalLink size={14} className="text-gray-400 flex-shrink-0" />
-                        </a>
-                      )}
-                      {selectedEmployee.resume_url && (
-                        <a
-                          href={selectedEmployee.resume_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 p-3 border border-gray-200  hover:bg-indigo-50/50 hover:border-indigo-200 transition-colors"
-                        >
-                          <div className="p-2 bg-indigo-50  text-indigo-600">
-                            <FileText size={16} />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-gray-700 truncate">Resume</p>
-                            <span className="text-[10px] text-gray-400">Click to view</span>
-                          </div>
-                          <ExternalLink size={14} className="text-gray-400 flex-shrink-0" />
-                        </a>
-                      )}
-                      {!(selectedEmployee.candidate_photo || selectedEmployee.aadhar_front_image || selectedEmployee.aadhar_back_image || selectedEmployee.pan_card_image || selectedEmployee.bank_passbook_image || selectedEmployee.resume_url) && (
-                        <div className="col-span-full py-4 text-center text-sm text-gray-400 bg-gray-50 border border-dashed border-gray-200 ">
-                          No documents uploaded
-                        </div>
-                      )}
-                    </div>
+                      )
+                    })}
+                    {!(selectedEmployee.candidate_photo || selectedEmployee.aadhar_front_image || selectedEmployee.aadhar_back_image || selectedEmployee.pan_card_image || selectedEmployee.bank_passbook_image || selectedEmployee.resume_url) && (
+                      <p className="text-xs text-neutral-400 py-2">No documents uploaded</p>
+                    )}
                   </div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="flex items-center justify-end gap-3 p-4 border-t bg-gray-50">
-                <button
-                  onClick={() => {
-                    setShowDetailsModal(false)
-                    setSelectedEmployee(null)
-                  }}
-                  className="px-6 py-2 text-sm bg-gray-200 text-gray-700  hover:bg-gray-300 transition-colors font-medium shadow-sm"
-                >
-                  Close
-                </button>
+                </section>
               </div>
             </div>
           )}
@@ -2424,12 +2485,12 @@ export default function EmployeeManagement() {
 
       {/* Joining Shop Modal popup */}
       {showJoiningShopModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="glass-card w-full max-w-4xl rounded-2xl overflow-hidden shadow-2xl relative max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4">
+          <div className="bg-white border border-slate-200 w-full max-w-4xl rounded-xl overflow-hidden relative max-h-[90vh] flex flex-col">
             {/* Modal Header/Title and Close Button */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-violet-500/10 bg-[#0d0924]/60">
-              <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                <Building2 size={20} className="text-violet-400 drop-shadow-[0_0_8px_rgba(139,92,246,0.5)]" />
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Building2 size={18} className="text-indigo-600" />
                 Configure Shops
               </h2>
               <button
@@ -2437,14 +2498,14 @@ export default function EmployeeManagement() {
                   setShowJoiningShopModal(false)
                   fetchJoiningCompanies() // Refresh company options in parent component dropdown
                 }}
-                className="text-slate-400 hover:text-white p-1 hover:bg-violet-500/10 rounded-lg transition-all cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 p-1.5 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
             {/* Modal Scrollable Body */}
-            <div className="overflow-y-auto p-4 scrollbar-thin bg-[#070412]/30">
+            <div className="overflow-y-auto p-4 scrollbar-thin bg-white">
               <JoiningCompany />
             </div>
           </div>

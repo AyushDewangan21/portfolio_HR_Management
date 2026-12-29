@@ -525,9 +525,9 @@ const MyAttendance = () => {
     const years = [...new Set(attendanceData.map(r => r.year))].filter(Boolean);
 
     const StatCard = ({ title, value, icon: Icon, colorClass }) => (
-        <div className="bg-white rounded-3xl p-6 shadow-xl border border-gray-100 transition-all hover:-translate-y-1">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 transition-colors hover:border-slate-300">
             <div className="flex items-center gap-4">
-                <div className={`p-3 rounded-2xl ${colorClass} shadow-lg`}>
+                <div className={`p-3 rounded-xl ${colorClass}`}>
                     <Icon size={24} className="text-white" />
                 </div>
                 <div>
@@ -556,7 +556,7 @@ const MyAttendance = () => {
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 bg-white p-2 rounded-2xl shadow-sm border border-gray-100">
+                <div className="flex flex-wrap items-center gap-4 bg-white p-2 rounded-xl border border-slate-200">
                     <div className="flex items-center gap-2 px-2 border-r border-gray-100 mr-2">
                         <Filter size={16} className="text-indigo-400" />
                         <span className="text-xs font-bold text-gray-400 uppercase">Filters</span>
@@ -587,7 +587,7 @@ const MyAttendance = () => {
                 <StatCard title="Total Records" value={totalDays} icon={FileText} colorClass="bg-blue-500" />
             </div>
 
-            <div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
                 <div className="px-8 py-6 border-b border-gray-50 flex items-center justify-between bg-gray-50/50">
                     <h2 className="text-xl font-bold text-gray-800">
                         Attendance Records - {selectedMonth || 'All'} {selectedYear || 'Time'}
@@ -600,7 +600,7 @@ const MyAttendance = () => {
 
                 <div className="overflow-auto max-h-[60vh]">
                     <table className="w-full text-left border-collapse relative">
-                        <thead className="sticky top-0 z-20 bg-white shadow-sm ring-1 ring-gray-100">
+                        <thead className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200">
                             <tr className="bg-white text-gray-400 uppercase text-[10px] font-black tracking-widest">
                                 <th className="bg-white px-6 py-4 border-b border-gray-100 whitespace-nowrap">Emp Code</th>
                                 <th className="bg-white px-6 py-4 border-b border-gray-100 whitespace-nowrap">Emp Name</th>
@@ -648,7 +648,7 @@ const MyAttendance = () => {
                                     <td className="px-6 py-5">
                                         <span
                                             title={record.punchMiss ? record.punchMissReason : ''}
-                                            className={`px-3 py-1 text-[10px] font-black uppercase rounded-full cursor-help transition-all shadow-sm border ${record.status.trim().toLowerCase() === 'present' ? 'bg-green-50 text-green-700 border-green-200' :
+                                            className={`px-3 py-1 text-[10px] font-semibold uppercase rounded-full cursor-help transition-colors border ${record.status.trim().toLowerCase() === 'present' ? 'bg-green-50 text-green-700 border-green-200' :
                                                 record.status.trim().toLowerCase() === 'late' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
                                                     record.status.trim().toLowerCase() === 'holiday' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' :
                                                         'bg-red-50 text-red-700 border-red-200'

@@ -615,15 +615,15 @@ const Payroll = () => {
     const renderPagination = () => {
         if (totalPages <= 1) return null;
         return (
-            <div className="flex items-center justify-between px-4 py-3 bg-gray-50 border-t border-gray-100 text-xs">
-                <div className="text-gray-500">
-                    Showing <span className="font-semibold">{(activePage - 1) * pageSize + 1}</span> to <span className="font-semibold">{Math.min(activePage * pageSize, filteredRows.length)}</span> of <span className="font-semibold">{filteredRows.length}</span> records
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-t border-neutral-100 bg-white text-xs">
+                <div className="text-neutral-500 tabular-nums">
+                    Showing <span className="font-semibold text-neutral-900">{(activePage - 1) * pageSize + 1}</span> to <span className="font-semibold text-neutral-900">{Math.min(activePage * pageSize, filteredRows.length)}</span> of <span className="font-semibold text-neutral-900">{filteredRows.length}</span> records
                 </div>
                 <div className="flex items-center gap-1.5">
                     <button
                         disabled={activePage === 1}
                         onClick={() => setCurrentPage(activePage - 1)}
-                        className="px-2.5 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold rounded shadow-sm cursor-pointer"
+                        className="px-2.5 py-1 border border-neutral-200 bg-white hover:bg-neutral-50 rounded-md text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
                     >
                         Previous
                     </button>
@@ -634,12 +634,12 @@ const Payroll = () => {
                                 const showEllipsis = index > 0 && page - arr[index - 1] > 1;
                                 return (
                                     <React.Fragment key={page}>
-                                        {showEllipsis && <span className="text-gray-400 px-1">...</span>}
+                                        {showEllipsis && <span className="text-neutral-400 px-1">...</span>}
                                         <button
                                             onClick={() => setCurrentPage(page)}
-                                            className={`px-2.5 py-1.5 font-semibold rounded border transition-all cursor-pointer ${activePage === page
-                                                ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
-                                                : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                                            className={`w-7 h-7 flex items-center justify-center font-medium rounded-md transition-colors text-xs cursor-pointer tabular-nums ${activePage === page
+                                                ? 'bg-neutral-900 text-white'
+                                                : 'text-neutral-600 hover:bg-neutral-100'
                                                 }`}
                                         >
                                             {page}
@@ -651,7 +651,7 @@ const Payroll = () => {
                     <button
                         disabled={activePage === totalPages}
                         onClick={() => setCurrentPage(activePage + 1)}
-                        className="px-2.5 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-semibold rounded shadow-sm cursor-pointer"
+                        className="px-2.5 py-1 border border-neutral-200 bg-white hover:bg-neutral-50 rounded-md text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
                     >
                         Next
                     </button>
@@ -692,28 +692,24 @@ const Payroll = () => {
     };
 
     return (
-        <div className="px-8 py-6 mesh-surface min-h-screen space-y-5 w-full max-w-full overflow-x-hidden">
-            {/* Header Area */}
-            <div className="flex flex-wrap justify-between items-center gap-4 mb-2">
+        <div className="p-4 lg:p-5 bg-[#f8f9fa] text-neutral-900 min-h-screen space-y-3.5 w-full max-w-full overflow-x-hidden">
+            {/* Open Editorial Header Area */}
+            <div className="flex flex-wrap justify-between items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-black tracking-tight flex items-center gap-2" style={{ color: '#ffffff', textShadow: '0 0 20px rgba(167, 139, 250, 0.6)' }}>
-                        <div className="p-2 rounded-xl glow-icon-violet">
-                            <DollarSign size={20} className="text-violet-400" />
-                        </div>
+                    <h1 className="text-lg font-semibold tracking-tight text-neutral-900">
                         Payroll Management
                     </h1>
-                    <p className="text-slate-400 text-xs mt-0.5 ml-11">
-                        Dynamic payroll generated directly from employees table and attendance monthly database logs
+                    <p className="text-neutral-500 text-xs mt-0.5">
+                        Dynamic payroll generated directly from employees and monthly attendance logs
                     </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                     <div className="relative">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
                         <input
                             type="text"
                             placeholder="Search records..."
-                            className="pl-9 pr-3 py-1.5 bg-white/5 border border-white/10 rounded-xl text-xs focus:outline-none focus:border-violet-500 w-60 placeholder-slate-500 font-medium"
-                            style={{ color: '#ffffff' }}
+                            className="pl-8 pr-3 py-1.5 bg-white border-0 rounded-lg text-xs focus:outline-none focus:ring-0 w-52 text-neutral-900 placeholder-neutral-400"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -723,53 +719,48 @@ const Payroll = () => {
                             <select
                                 value={sortOrder}
                                 onChange={(e) => setSortOrder(e.target.value)}
-                                className="appearance-none pl-3 pr-8 py-1.5 bg-white/5 border border-white/10 rounded-xl text-xs focus:outline-none focus:border-violet-500 font-bold cursor-pointer"
-                                style={{ color: '#ffffff' }}
+                                className="appearance-none pl-2.5 pr-7 py-1.5 bg-white border-0 rounded-md text-[11px] focus:outline-none focus:ring-0 font-medium text-neutral-700 cursor-pointer"
                             >
-                                <option value="ASC" className="bg-slate-900 text-slate-200">Sort: ID Ascending</option>
-                                <option value="DESC" className="bg-slate-900 text-slate-200">Sort: ID Descending</option>
-                                <option value="DEFAULT" className="bg-slate-900 text-slate-200">Sort: Default</option>
+                                <option value="ASC">Sort: ID Ascending</option>
+                                <option value="DESC">Sort: ID Descending</option>
+                                <option value="DEFAULT">Sort: Default</option>
                             </select>
-                            <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                            <ChevronDown size={12} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                         </div>
                     )}
                     <button
                         onClick={handleExportExcel}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 btn-primary font-bold text-xs transition-all rounded-xl shadow-lg cursor-pointer"
-                        style={{ color: '#ffffff' }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/60 rounded-md transition-colors cursor-pointer"
                     >
-                        <Download size={14} style={{ color: '#ffffff' }} />
-                        <span style={{ color: '#ffffff' }}>Export Excel</span>
+                        <Download size={13} />
+                        <span>Export Excel</span>
                     </button>
                     {activeTab === 'salary' && (
                         <button
                             onClick={handleExportBankCSV}
-                            className="flex items-center gap-1.5 px-3.5 py-1.5 glass-card font-bold text-xs transition-all rounded-xl border border-white/10 cursor-pointer hover:brightness-125"
-                            style={{ color: '#ffffff' }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/60 rounded-md transition-colors cursor-pointer"
                         >
-                            <Download size={14} className="text-sky-400" />
-                            <span style={{ color: '#ffffff' }}>Export Bank CSV</span>
+                            <Download size={13} />
+                            <span>Export Bank CSV</span>
                         </button>
                     )}
                     {activeTab === 'salary' && (
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                             <button
                                 onClick={fetchPayrollData}
                                 disabled={loading}
-                                className="flex items-center gap-1.5 px-3.5 py-1.5 glass-card font-bold text-xs transition-all rounded-xl border border-white/10 disabled:opacity-50 cursor-pointer hover:brightness-125"
-                                style={{ color: '#ffffff' }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/60 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
                             >
-                                <RefreshCw size={14} className={loading ? "animate-spin text-violet-400" : "text-violet-400"} />
-                                <span style={{ color: '#ffffff' }}>{loading ? 'Refreshing...' : 'Refresh'}</span>
+                                <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+                                <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
                             </button>
                             <button
                                 onClick={handleSavePayrollToDB}
                                 disabled={isSavingToDB || !salaryData?.rows?.length}
-                                className="flex items-center gap-1.5 px-3.5 py-1.5 btn-primary font-bold text-xs transition-all rounded-xl disabled:opacity-50 shadow-lg cursor-pointer"
-                                style={{ color: '#ffffff' }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-[11px] transition-colors rounded-full disabled:opacity-50 cursor-pointer"
                             >
-                                {isSavingToDB ? <Loader2 size={14} className="animate-spin" style={{ color: '#ffffff' }} /> : <Database size={14} style={{ color: '#ffffff' }} />}
-                                <span style={{ color: '#ffffff' }}>{isSavingToDB ? 'Saving...' : 'Save to Storage'}</span>
+                                {isSavingToDB ? <Loader2 size={13} className="animate-spin" /> : <Database size={13} />}
+                                <span>{isSavingToDB ? 'Saving...' : 'Save to Storage'}</span>
                             </button>
                         </div>
                     )}
@@ -778,73 +769,89 @@ const Payroll = () => {
 
             {/* Summary Stats Panels */}
             {activeTab === 'salary' && !loading && salaryData.rows?.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                    <div className={`p-4 rounded-2xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
-                        <div className="flex items-center justify-between">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div className="p-3.5 rounded-xl border border-neutral-200 bg-white animate-card-1">
+                        <div className="flex items-center justify-between mb-2">
                             <div>
-                                <p className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Active Employees</p>
-                                <p className={`text-xl font-bold mt-1 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>{totalEmployeesCount}</p>
+                                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Active Employees</p>
+                                <p className="text-xl font-semibold mt-0.5 text-neutral-900 tabular-nums">{totalEmployeesCount}</p>
                             </div>
-                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-indigo-50 text-indigo-600' : 'bg-violet-500/20 text-violet-400'}`}>
-                                <Users size={18} />
-                            </div>
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-700">Payroll</span>
+                        </div>
+                        <div className="flex items-end gap-[3px] h-4 pt-1">
+                            {Array.from({ length: 14 }).map((_, i) => (
+                                <div key={i} className={`flex-1 rounded-[1px] ${i < 12 ? 'bg-emerald-500 h-3.5' : 'bg-neutral-200 h-2.5'}`} />
+                            ))}
                         </div>
                     </div>
 
-                    <div className={`p-4 rounded-2xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
-                        <div className="flex items-center justify-between">
+                    <div className="p-3.5 rounded-xl border border-neutral-200 bg-white animate-card-2">
+                        <div className="flex items-center justify-between mb-2">
                             <div>
-                                <p className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Total Base Salary</p>
-                                <p className={`text-xl font-bold mt-1 ${theme === 'light' ? 'text-slate-800' : 'text-white'}`}>₹{totalBaseSalarySum.toLocaleString()}</p>
+                                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Total Base Salary</p>
+                                <p className="text-xl font-semibold mt-0.5 text-neutral-900 tabular-nums">₹{totalBaseSalarySum.toLocaleString()}</p>
                             </div>
-                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-blue-50 text-blue-600' : 'bg-blue-500/20 text-blue-400'}`}>
-                                <DollarSign size={18} />
-                            </div>
+                            <span className="text-[10px] font-medium text-neutral-400">100%</span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-2">
+                            <div className="h-full bg-neutral-900 rounded-full animate-grow-x" style={{ width: '100%' }} />
                         </div>
                     </div>
 
-                    <div className={`p-4 rounded-2xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
-                        <div className="flex items-center justify-between">
+                    <div className="p-3.5 rounded-xl border border-neutral-200 bg-white animate-card-3">
+                        <div className="flex items-center justify-between mb-2">
                             <div>
-                                <p className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Advance Deductions</p>
-                                <p className="text-xl font-bold text-orange-400 mt-1">₹{totalDeductionsSum.toLocaleString()}</p>
+                                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Advance Deductions</p>
+                                <p className="text-xl font-semibold text-rose-600 mt-0.5 tabular-nums">₹{totalDeductionsSum.toLocaleString()}</p>
                             </div>
-                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-orange-50 text-orange-600' : 'bg-orange-500/20 text-orange-400'}`}>
-                                <TrendingUp size={18} />
-                            </div>
+                            <span className="text-[10px] font-medium text-rose-600 tabular-nums">
+                                {totalBaseSalarySum > 0 ? `${((totalDeductionsSum / totalBaseSalarySum) * 100).toFixed(1)}%` : '0%'}
+                            </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-2">
+                            <div
+                                className="h-full bg-rose-500 rounded-full animate-grow-x"
+                                style={{ width: `${totalBaseSalarySum > 0 ? Math.min(100, Math.max(4, (totalDeductionsSum / totalBaseSalarySum) * 100)) : 0}%` }}
+                            />
                         </div>
                     </div>
 
-                    <div className={`p-4 rounded-2xl border transition-all shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
-                        <div className="flex items-center justify-between">
+                    <div className="p-3.5 rounded-xl border border-neutral-200 bg-white animate-card-4">
+                        <div className="flex items-center justify-between mb-2">
                             <div>
-                                <p className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'light' ? 'text-gray-500' : 'text-slate-400'}`}>Total Net Payable</p>
-                                <p className="text-xl font-bold text-emerald-400 mt-1">₹{totalNetPayableSum.toLocaleString()}</p>
+                                <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Total Net Payable</p>
+                                <p className="text-xl font-semibold text-emerald-600 mt-0.5 tabular-nums">₹{totalNetPayableSum.toLocaleString()}</p>
                             </div>
-                            <div className={`p-2 rounded-xl ${theme === 'light' ? 'bg-green-50 text-green-600' : 'bg-emerald-500/20 text-emerald-400'}`}>
-                                <DollarSign size={18} />
-                            </div>
+                            <span className="text-[10px] font-medium text-emerald-600 tabular-nums">
+                                {totalBaseSalarySum > 0 ? `${((totalNetPayableSum / totalBaseSalarySum) * 100).toFixed(1)}%` : '100%'}
+                            </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-2">
+                            <div
+                                className="h-full bg-emerald-500 rounded-full animate-grow-x"
+                                style={{ width: `${totalBaseSalarySum > 0 ? Math.min(100, Math.max(8, (totalNetPayableSum / totalBaseSalarySum) * 100)) : 100}%` }}
+                            />
                         </div>
                     </div>
                 </div>
             )}
 
             {/* Navigation Tabs & Date Filters */}
-            <div className={`flex flex-wrap items-center justify-between gap-4 border-b mb-5 ${theme === 'light' ? 'border-gray-200' : 'border-violet-500/20'}`}>
-                <div className="flex gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-1">
                     <button
-                        className={`pb-2.5 px-1 text-xs font-bold border-b-2 transition-all cursor-pointer ${activeTab === 'salary'
-                            ? 'border-indigo-500 text-indigo-400'
-                            : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
+                        className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${activeTab === 'salary'
+                            ? 'bg-neutral-900 text-white'
+                            : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50'
                             }`}
                         onClick={() => setActiveTab('salary')}
                     >
                         Salary Sheet
                     </button>
                     <button
-                        className={`pb-2.5 px-1 text-xs font-bold border-b-2 transition-all cursor-pointer ${activeTab === 'history'
-                            ? 'border-indigo-500 text-indigo-400'
-                            : theme === 'light' ? 'border-transparent text-gray-500 hover:text-gray-700' : 'border-transparent text-slate-400 hover:text-white'
+                        className={`px-3.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${activeTab === 'history'
+                            ? 'bg-neutral-900 text-white'
+                            : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50'
                             }`}
                         onClick={() => setActiveTab('history')}
                     >
@@ -899,7 +906,7 @@ const Payroll = () => {
                     </button>
                 </div>
             ) : (
-                <div className={`border rounded-2xl overflow-hidden max-w-full shadow-sm ${theme === 'light' ? 'bg-white border-gray-200' : 'glass-card border-violet-500/20'}`}>
+                <div className="border rounded-xl overflow-hidden max-w-full bg-white border-slate-200">
                     {selectedEmpIds.size > 0 && (
                         <div className={`flex items-center justify-between px-4 py-2.5 border-b transition-all ${theme === 'light' ? 'bg-indigo-50 border-indigo-100' : 'bg-violet-500/20 border-violet-500/30'}`}>
                             <div className="flex items-center gap-2">
@@ -914,7 +921,7 @@ const Payroll = () => {
                                 <button
                                     onClick={handleSavePayrollToDB}
                                     disabled={isSavingToDB}
-                                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors rounded-xl shadow-sm cursor-pointer disabled:opacity-50"
+                                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors rounded-lg cursor-pointer disabled:opacity-50"
                                 >
                                     {isSavingToDB ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
                                     Update Records
@@ -1148,8 +1155,8 @@ const Payroll = () => {
             )}
 
             {showSchemaModal && (
-                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-xl shadow-2xl border border-gray-100 max-w-lg w-full overflow-hidden transition-all transform scale-100">
+                <div className="fixed inset-0 bg-slate-900/25 z-50 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-xl border border-slate-200 max-w-lg w-full overflow-hidden">
                         <div className="p-5 border-b border-gray-100 flex items-center justify-between bg-slate-50">
                             <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                                 <Database size={16} className="text-indigo-600" />

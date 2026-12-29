@@ -60,12 +60,10 @@ function getStackTransform(stackPos, total, isHovered, isActive) {
     const ty = stackPos * step
 
     if (isActive) {
-        // Fly out to the right and slightly forward
         return {
-            transform: `translate(${tx + 80}px, ${ty - 40}px) scale(${scale}) rotateX(-8deg)`,
+            transform: `translate(${tx + 80}px, ${ty - 40}px) scale(${scale})`,
             opacity: 1,
             zIndex: 100,
-            boxShadow: `0 40px 80px -10px rgba(0,0,0,0.7), 0 0 0 1.5px rgba(255,255,255,0.12), 0 0 40px 4px rgba(255,255,255,0.06)`,
         }
     }
     if (isHovered) {
@@ -73,14 +71,12 @@ function getStackTransform(stackPos, total, isHovered, isActive) {
             transform: `translate(${tx - 14}px, ${ty - 16}px) scale(${scale + 0.02})`,
             opacity: 1,
             zIndex: total - stackPos + 5,
-            boxShadow: `0 28px 60px -8px rgba(0,0,0,0.65), 0 0 0 1.5px rgba(255,255,255,0.14)`,
         }
     }
     return {
         transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
         opacity: 1 - stackPos * 0.08,
         zIndex: total - stackPos,
-        boxShadow: `0 ${12 + stackPos * 4}px ${30 + stackPos * 8}px -6px rgba(0,0,0,0.55)`,
     }
 }
 
@@ -112,34 +108,12 @@ function KPICard({ card, value, subtext, stackPos, total, isHovered, isActive, o
                     position: 'relative',
                     width: '100%',
                     height: '100%',
-                    borderRadius: '20px',
+                    borderRadius: '16px',
                     overflow: 'hidden',
-                    background: `linear-gradient(145deg, ${card.bgFrom} 0%, ${card.bgTo} 100%)`,
-                    border: `1.5px solid rgba(255,255,255,0.09)`,
-                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.12)',
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
                 }}
             >
-                {/* Top specular sheen line */}
-                <div style={{
-                    position: 'absolute', top: 0, left: 0, right: 0, height: '1.5px',
-                    background: `linear-gradient(90deg, transparent, ${card.accentLight}88, transparent)`
-                }} />
-
-                {/* Subtle inner glow at bottom */}
-                <div style={{
-                    position: 'absolute', bottom: 0, left: 0, right: 0, height: '80px',
-                    background: `linear-gradient(0deg, ${card.accentColor}18 0%, transparent 100%)`
-                }} />
-
-                {/* Animated accent corner sweep */}
-                {isHovered && (
-                    <div style={{
-                        position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                        background: `radial-gradient(ellipse at 10% 10%, ${card.accentColor}22 0%, transparent 60%)`,
-                        borderRadius: '20px', pointerEvents: 'none',
-                    }} />
-                )}
-
                 {/* Card Content */}
                 <div style={{ position: 'relative', padding: '22px 24px', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', zIndex: 10 }}>
                     {/* Top row */}
@@ -149,8 +123,8 @@ function KPICard({ card, value, subtext, stackPos, total, isHovered, isActive, o
                             <div style={{
                                 padding: '10px',
                                 borderRadius: '12px',
-                                background: `${card.accentColor}20`,
-                                border: `1px solid ${card.accentColor}44`,
+                                background: `${card.accentColor}12`,
+                                border: `1px solid ${card.accentColor}30`,
                                 color: card.accentColor,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 flexShrink: 0,
@@ -158,21 +132,21 @@ function KPICard({ card, value, subtext, stackPos, total, isHovered, isActive, o
                                 <Icon size={22} strokeWidth={2} />
                             </div>
                             <div>
-                                <p style={{ fontSize: '11px', color: 'rgba(148,163,184,0.9)', fontWeight: 600, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: '2px' }}>
+                                <p style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '2px' }}>
                                     {card.subtitle}
                                 </p>
-                                <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#fff', margin: 0, lineHeight: 1.2 }}>
+                                <h3 style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.2 }}>
                                     {card.title}
                                 </h3>
                             </div>
                         </div>
                         {/* Live badge */}
                         <span style={{
-                            fontSize: '10px', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
+                            fontSize: '10px', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase',
                             padding: '4px 10px', borderRadius: '999px',
-                            background: `${card.accentColor}22`,
-                            border: `1px solid ${card.accentColor}55`,
-                            color: card.accentLight,
+                            background: `${card.accentColor}12`,
+                            border: `1px solid ${card.accentColor}30`,
+                            color: card.accentColor,
                         }}>
                             {card.badgeText}
                         </span>
@@ -181,19 +155,19 @@ function KPICard({ card, value, subtext, stackPos, total, isHovered, isActive, o
                     {/* Bottom row */}
                     <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                         <div>
-                            <p style={{ fontSize: '46px', fontWeight: 800, color: '#fff', lineHeight: 1, letterSpacing: '-0.03em', margin: 0 }}>
+                            <p style={{ fontSize: '42px', fontWeight: 800, color: '#0f172a', lineHeight: 1, letterSpacing: '-0.03em', margin: 0 }}>
                                 {value ?? 0}
                             </p>
-                            <p style={{ fontSize: '12px', color: 'rgba(148,163,184,0.75)', marginTop: '4px' }}>
+                            <p style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
                                 {subtext}
                             </p>
                         </div>
                         <div style={{
                             display: 'flex', alignItems: 'center', gap: '4px',
                             fontSize: '12px', fontWeight: 600,
-                            color: card.accentLight,
-                            opacity: isHovered ? 1 : 0.6,
-                            transition: 'opacity 0.25s ease',
+                            color: card.accentColor,
+                            opacity: isHovered ? 1 : 0.7,
+                            transition: 'opacity 0.2s ease',
                         }}>
                             <span>View</span>
                             <ChevronRight size={14} />

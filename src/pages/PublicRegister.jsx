@@ -87,7 +87,7 @@ const CropperModal = ({ isOpen, imageSrc, aspectRatio, onClose, onCrop, onSkip }
 
   return (
     <div className="fixed inset-0 bg-black/80 z-[100] flex items-center justify-center p-4" onMouseUp={handleMouseUp} onMouseMove={handleMouseMove}>
-      <div className="bg-white max-w-lg w-full rounded-xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <div className="bg-white max-w-lg w-full rounded-xl overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
         <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
           <h3 className="font-bold text-gray-800 text-sm flex items-center gap-1.5">
             <Crop size={16} className="text-indigo-600" />
@@ -501,8 +501,8 @@ export default function PublicRegister() {
   if (submitted) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="bg-white rounded-xl shadow-xl p-8 max-w-md w-full text-center space-y-6 border border-gray-100">
-          <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
+        <div className="bg-white rounded-xl p-8 max-w-md w-full text-center space-y-6 border border-slate-200">
+          <div className="w-16 h-16 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-full flex items-center justify-center mx-auto">
             <CheckCircle size={36} />
           </div>
           <div>
@@ -535,7 +535,7 @@ export default function PublicRegister() {
 
   return (
     <div className="min-h-screen bg-slate-100/60 p-4 sm:p-8 flex items-center justify-center">
-      <div className="max-w-4xl w-full bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
+      <div className="max-w-4xl w-full bg-white rounded-2xl overflow-hidden border border-slate-200">
 
         {/* Banner header */}
         <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-indigo-800 px-6 py-8 text-white relative">

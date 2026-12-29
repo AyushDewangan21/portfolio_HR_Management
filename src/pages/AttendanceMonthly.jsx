@@ -4,6 +4,25 @@ import * as XLSX from 'xlsx';
 import { getMonthlyAttendanceFromSupabase, syncMonthlyAttendanceFromApi } from '../services/attendanceSync';
 import { supabase } from '../lib/supabase';
 
+const AVATAR_PALETTES = [
+    'bg-emerald-600 text-white',
+    'bg-sky-600 text-white',
+    'bg-amber-600 text-white',
+    'bg-rose-600 text-white',
+    'bg-indigo-600 text-white',
+    'bg-teal-600 text-white',
+    'bg-violet-600 text-white',
+    'bg-slate-800 text-white',
+];
+
+const getAvatarColor = (name = '') => {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return AVATAR_PALETTES[Math.abs(hash) % AVATAR_PALETTES.length];
+};
+
 const DEVICES = [
     { name: 'BAWDHAN', apiName: 'BAVDHAN', serial: 'C26238441B1E342D' },
     { name: 'HINJEWADI', apiName: 'HINJEWADI', serial: 'AMDB25061400335' },
@@ -319,169 +338,267 @@ const AttendanceMonthly = () => {
     const totalPresent = attendanceData.reduce((sum, d) => sum + (parseInt(d.presentDays) || 0), 0);
     const totalAbsent = attendanceData.reduce((sum, d) => sum + (parseInt(d.absentDays) || 0), 0);
     const totalLate = attendanceData.reduce((sum, d) => sum + (parseInt(d.lateDays) || 0), 0);
+    const [monthlyTab, setMonthlyTab] = useState('sheet'); // 'sheet' | 'analytics'
 
     return (
-        <div className="p-4 space-y-4">
-            {/* Header - Compact */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div>
-                    <h1 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
-                        <div className="p-2 rounded-xl glow-icon-violet">
-                            <Calendar size={18} className="text-violet-400" />
-                        </div>
-                        Monthly Attendance
-                    </h1>
-                    <p className="text-slate-400 text-xs mt-0.5">
-                        Track and manage employee monthly attendance records & working statistics
-                    </p>
+        <div className="space-y-3.5 text-neutral-900">
+            {/* Top Toolbar: Month/Year & Tabs at Left, Device Filter + Sync + Export at Right */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                    <select
+                        value={selectedMonth}
+                        onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+                        className="px-2.5 py-1 border-0 bg-white rounded-md focus:outline-none focus:ring-0 text-xs font-medium text-neutral-800 cursor-pointer"
+                    >
+                        {monthNames.map((m, idx) => (
+                            <option key={m} value={idx + 1}>{m}</option>
+                        ))}
+                    </select>
+                    <select
+                        value={selectedYear}
+                        onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+                        className="px-2.5 py-1 border-0 bg-white rounded-md focus:outline-none focus:ring-0 text-xs font-medium text-neutral-800 cursor-pointer"
+                    >
+                        {[2024, 2025, 2026].map(y => (
+                            <option key={y} value={y}>{y}</option>
+                        ))}
+                    </select>
+
+                    <div className="flex items-center gap-1 pl-1">
+                        <button
+                            onClick={() => setMonthlyTab('sheet')}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                                monthlyTab === 'sheet' ? 'bg-neutral-900 text-white' : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60'
+                            }`}
+                        >
+                            Monthly Sheet
+                        </button>
+                        <button
+                            onClick={() => setMonthlyTab('analytics')}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                                monthlyTab === 'analytics' ? 'bg-neutral-900 text-white' : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/60'
+                            }`}
+                        >
+                            Summary &amp; Punctuality
+                        </button>
+                    </div>
                 </div>
+
                 <div className="flex flex-wrap items-center gap-2">
                     {lastSynced && (
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 glass-card rounded-xl border border-white/10">
-                            <Database size={12} className="text-violet-400" />
-                            <span className="text-[11px] text-slate-400">
-                                Synced: <span className="text-slate-200 font-mono">{new Date(lastSynced).toLocaleString('en-IN')}</span>
-                            </span>
-                        </div>
+                        <span className="text-[11px] text-neutral-400 hidden sm:inline">
+                            Synced: <span className="text-neutral-600 font-mono">{new Date(lastSynced).toLocaleString('en-IN')}</span>
+                        </span>
                     )}
+
                     <div className="relative">
                         <select
-                            value={matchFilter}
-                            onChange={(e) => setMatchFilter(e.target.value)}
-                            className={`flex h-9 appearance-none items-center gap-1.5 pl-3 pr-8 font-bold text-xs rounded-xl cursor-pointer transition-all focus:outline-none border ${matchFilter === 'ALL'
-                                    ? 'bg-violet-500/15 text-violet-300 border-violet-500/30'
-                                    : matchFilter === 'MATCHED'
-                                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                        : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                                }`}
+                            value={selectedDevice.name}
+                            onChange={(e) => {
+                                const selected = e.target.value;
+                                if (selected === 'ALL DEVICES') {
+                                    setSelectedDevice(ALL_DEVICES_OPTION);
+                                } else {
+                                    const device = DEVICES.find(d => d.name === selected);
+                                    if (device) setSelectedDevice(device);
+                                }
+                            }}
+                            className="appearance-none pl-2.5 pr-7 py-1 border-0 bg-white rounded-md focus:outline-none focus:ring-0 text-[11px] font-medium text-neutral-700 hover:text-neutral-900 cursor-pointer"
                         >
-                            <option value="ALL" className="bg-slate-900 text-slate-200">All Employees</option>
-                            <option value="MATCHED" className="bg-slate-900 text-slate-200">Matched Only</option>
-                            <option value="UNMATCHED" className="bg-slate-900 text-slate-200">Unmatched Only</option>
+                            <option value="ALL DEVICES">All Devices</option>
+                            {DEVICES.map(d => (
+                                <option key={d.name} value={d.name}>{d.name}</option>
+                            ))}
                         </select>
-                        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
-                            <ChevronDown size={12} className={
-                                matchFilter === 'ALL'
-                                    ? 'text-violet-400'
-                                    : matchFilter === 'MATCHED'
-                                        ? 'text-emerald-400'
-                                        : 'text-amber-400'
-                            } />
-                        </div>
+                        <Filter size={11} className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                     </div>
 
                     <button
                         onClick={downloadExcel}
                         disabled={filteredData.length === 0}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${filteredData.length === 0
-                                ? 'bg-slate-800 text-slate-600 border border-white/5 cursor-not-allowed'
-                                : 'btn-primary text-white shadow-lg'
+                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-full font-medium text-[11px] transition-colors cursor-pointer ${filteredData.length === 0
+                                ? 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
+                                : 'bg-neutral-900 hover:bg-neutral-800 text-white'
                             }`}
                     >
-                        <Download size={13} />
+                        <Download size={12} />
                         Export Excel
                     </button>
                 </div>
             </div>
 
-            {/* Filter Section - Dark Glass */}
-            <div className="glass-card rounded-2xl p-4 border border-violet-500/20">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div>
-                        <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Search Employee</label>
-                        <div className="relative">
-                            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                            <input
-                                type="text"
-                                placeholder="Search by name or code..."
-                                className="w-full pl-8 pr-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs text-white placeholder-slate-500 transition-colors"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
+            {/* 4 Interactive Monthly KPI Cards */}
+            {(() => {
+                const totalAll = Math.max(1, totalPresent + totalAbsent + totalLate);
+                const presentPct = Math.round((totalPresent / totalAll) * 100);
+                const latePct = Math.round((totalLate / totalAll) * 100);
+                const absentPct = Math.round((totalAbsent / totalAll) * 100);
+                return (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div
+                        onClick={() => setMonthlyTab(monthlyTab === 'sheet' ? 'analytics' : 'sheet')}
+                        className="bg-white rounded-xl border border-neutral-200 p-3.5 animate-card-1 cursor-pointer hover:border-neutral-300 active:scale-[0.99] transition-all flex items-center justify-between gap-3"
+                    >
+                        <div>
+                            <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Employees</p>
+                            <p className="text-xl font-semibold text-neutral-900 tabular-nums mt-0.5">{totalEmployees}</p>
+                            <p className="text-[10px] text-neutral-400 mt-0.5">{selectedDevice.name === 'ALL DEVICES' ? 'All devices' : selectedDevice.name}</p>
+                        </div>
+                        <svg viewBox="0 0 42 42" className="w-12 h-12 shrink-0 -rotate-90">
+                            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#f5f5f5" strokeWidth="4.5" />
+                            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#22c55e" strokeWidth="4.5" strokeDasharray={`${presentPct} 100`} strokeLinecap="round" className="transition-all duration-700" />
+                        </svg>
+                    </div>
+
+                    <div
+                        onClick={() => setMonthlyTab('analytics')}
+                        className="bg-white rounded-xl border border-neutral-200 p-3.5 animate-card-2 cursor-pointer hover:border-neutral-300 active:scale-[0.99] transition-all"
+                    >
+                        <div className="flex items-center justify-between mb-1.5">
+                            <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Present Days</p>
+                            <span className="text-[10px] font-medium text-emerald-600 tabular-nums">{presentPct}%</span>
+                        </div>
+                        <p className="text-xl font-semibold text-emerald-600 tabular-nums">{totalPresent}</p>
+                        <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-2">
+                            <div className="h-full bg-emerald-500 rounded-full animate-grow-x" style={{ width: `${Math.max(4, presentPct)}%` }} />
                         </div>
                     </div>
 
-                    <div>
-                        <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Device / Location</label>
-                        <div className="relative">
-                            <select
-                                value={selectedDevice.name}
-                                onChange={(e) => {
-                                    const selected = e.target.value;
-                                    if (selected === 'ALL DEVICES') {
-                                        setSelectedDevice(ALL_DEVICES_OPTION);
-                                    } else {
-                                        const device = DEVICES.find(d => d.name === selected);
-                                        if (device) setSelectedDevice(device);
-                                    }
-                                }}
-                                className="w-full appearance-none pl-3 pr-8 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs text-slate-200 cursor-pointer"
-                            >
-                                <option value="ALL DEVICES" className="bg-slate-900 text-slate-200">📊 All Devices</option>
-                                {DEVICES.map(d => (
-                                    <option key={d.name} value={d.name} className="bg-slate-900 text-slate-200">{d.name}</option>
-                                ))}
-                            </select>
-                            <Filter size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                    <div
+                        onClick={() => setMonthlyTab('analytics')}
+                        className="bg-white rounded-xl border border-neutral-200 p-3.5 animate-card-3 cursor-pointer hover:border-neutral-300 active:scale-[0.99] transition-all"
+                    >
+                        <div className="flex items-center justify-between mb-1.5">
+                            <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Late Days</p>
+                            <span className="text-[10px] font-medium text-amber-600 tabular-nums">{latePct}%</span>
+                        </div>
+                        <p className="text-xl font-semibold text-amber-600 tabular-nums">{totalLate}</p>
+                        <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-2">
+                            <div className="h-full bg-amber-400 rounded-full animate-grow-x" style={{ width: `${Math.max(4, latePct)}%` }} />
                         </div>
                     </div>
 
-                    <div>
-                        <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Select Month</label>
-                        <select
-                            value={selectedMonth}
-                            onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-                            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs font-bold cursor-pointer"
-                            style={{ color: '#ffffff' }}
-                        >
-                            {monthNames.map((m, idx) => (
-                                <option key={m} value={idx + 1} className="bg-slate-900 text-slate-200">{m}</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div>
-                        <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Select Year</label>
-                        <select
-                            value={selectedYear}
-                            onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-                            className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl focus:outline-none focus:border-violet-500 text-xs font-bold cursor-pointer"
-                            style={{ color: '#ffffff' }}
-                        >
-                            {[2024, 2025, 2026].map(y => (
-                                <option key={y} value={y} className="bg-slate-900 text-slate-200">{y}</option>
-                            ))}
-                        </select>
+                    <div
+                        onClick={() => setMonthlyTab('analytics')}
+                        className="bg-white rounded-xl border border-neutral-200 p-3.5 animate-card-4 cursor-pointer hover:border-neutral-300 active:scale-[0.99] transition-all"
+                    >
+                        <div className="flex items-center justify-between mb-1.5">
+                            <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">Absent Days</p>
+                            <span className="text-[10px] font-medium text-rose-600 tabular-nums">{absentPct}%</span>
+                        </div>
+                        <p className="text-xl font-semibold text-rose-600 tabular-nums">{totalAbsent}</p>
+                        <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden mt-2">
+                            <div className="h-full bg-rose-500 rounded-full animate-grow-x" style={{ width: `${Math.max(4, absentPct)}%` }} />
+                        </div>
                     </div>
                 </div>
+                );
+            })()}
+
+            {monthlyTab === 'analytics' && (() => {
+                const totalAll = Math.max(1, totalPresent + totalAbsent + totalLate);
+                const presentPct = Math.round((totalPresent / totalAll) * 100);
+                const storeMap = {};
+                attendanceData.forEach(d => {
+                    const s = d.store || 'Other';
+                    storeMap[s] = (storeMap[s] || 0) + (parseInt(d.presentDays) || 0);
+                });
+                const topStores = Object.entries(storeMap).sort((a, b) => b[1] - a[1]).slice(0, 3);
+                const maxStore = topStores[0]?.[1] || 1;
+                return (
+                <div key="monthly-analytics" className="grid grid-cols-1 md:grid-cols-3 gap-3.5 animate-tab-enter">
+                    {/* Card 1: Monthly Attendance Rate Ring */}
+                    <div className="bg-white rounded-xl border border-neutral-200 p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Monthly Attendance Rate</p>
+                            <p className="text-2xl font-semibold text-emerald-600 tabular-nums">{presentPct}%</p>
+                            <p className="text-[11px] text-neutral-500 mt-1">{totalPresent} present days across {attendanceData.length} staff</p>
+                        </div>
+                        <svg viewBox="0 0 42 42" className="w-16 h-16 shrink-0 -rotate-90">
+                            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#f5f5f5" strokeWidth="4.5" />
+                            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#22c55e" strokeWidth="4.5" strokeDasharray={`${presentPct} 100`} strokeLinecap="round" className="transition-all duration-700" />
+                        </svg>
+                    </div>
+
+                    {/* Card 2: Top Stores by Present Days */}
+                    <div className="bg-white rounded-xl border border-neutral-200 p-4">
+                        <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-2">Top Stores (Present Days)</p>
+                        <div className="space-y-2">
+                            {topStores.map(([store, days]) => (
+                                <div key={store}>
+                                    <div className="flex justify-between text-[11px] mb-0.5">
+                                        <span className="text-neutral-600 truncate">{store}</span>
+                                        <span className="font-mono font-medium text-neutral-900 tabular-nums">{days}d</span>
+                                    </div>
+                                    <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden">
+                                        <div className="h-full rounded-full bg-emerald-500 animate-grow-x" style={{ width: `${Math.max(8, (days / maxStore) * 100)}%` }} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Card 3: Punctuality vs Absence Breakdown */}
+                    <div className="bg-white rounded-xl border border-neutral-200 p-4 flex flex-col justify-between">
+                        <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-2">Punctuality &amp; Absence</p>
+                        <div className="flex h-2.5 w-full rounded-full overflow-hidden bg-neutral-100 gap-0.5 my-2">
+                            <div style={{ width: `${(totalPresent / totalAll) * 100}%` }} className="h-full bg-emerald-500 animate-grow-x" />
+                            <div style={{ width: `${(totalLate / totalAll) * 100}%` }} className="h-full bg-amber-400 animate-grow-x" />
+                            <div style={{ width: `${(totalAbsent / totalAll) * 100}%` }} className="h-full bg-rose-500 animate-grow-x" />
+                        </div>
+                        <div className="flex justify-between text-[11px] text-neutral-500 pt-1">
+                            <span>Present: <strong className="text-emerald-600 tabular-nums">{totalPresent}</strong></span>
+                            <span>Late: <strong className="text-amber-600 tabular-nums">{totalLate}</strong></span>
+                            <span>Absent: <strong className="text-rose-600 tabular-nums">{totalAbsent}</strong></span>
+                        </div>
+                    </div>
+                </div>
+                );
+            })()}
+
+            {/* Clean Borderless Search Row */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-sm">
+                    <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+                    <input
+                        type="text"
+                        placeholder="Search employee by name or code..."
+                        className="w-full pl-8 pr-3 py-1.5 border-0 bg-white rounded-lg focus:outline-none focus:ring-0 text-xs text-neutral-900 placeholder-neutral-400"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                <span className="text-[11px] text-neutral-400 font-medium tabular-nums">
+                    {filteredData.length} records
+                </span>
             </div>
 
-            {/* Table - Dark Glass */}
-            <div className="glass-card rounded-2xl border border-violet-500/20 overflow-hidden">
-                <div className="overflow-x-auto h-[60vh] overflow-y-auto scrollbar-thin">
+            {/* Table */}
+            <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden animate-tab-enter">
+                <div className="overflow-x-auto scrollbar-thin">
                     <table className="w-full text-xs relative border-collapse">
-                        <thead className="sticky top-0 z-10">
-                            <tr className="border-b border-white/10" style={{ background: 'rgba(15,10,40,0.95)' }}>
-                                <th className="sticky top-0 text-left px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider w-12 z-10">#</th>
-                                <th className="sticky top-0 text-left px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider min-w-24 z-10">Month/Year</th>
-                                <th className="sticky top-0 text-left px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider min-w-24 z-10">Employee Id</th>
-                                <th className="sticky top-0 text-left px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider min-w-32 z-10">Employee Name</th>
-                                <th className="sticky top-0 text-left px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider min-w-24 z-10">Store</th>
-                                <th className="sticky top-0 text-left px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider min-w-20 z-10">Device ID</th>
-                                <th className="sticky top-0 text-left px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider min-w-28 z-10">Serial No</th>
-                                <th className="sticky top-0 text-center px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider w-20 z-10">Present</th>
-                                <th className="sticky top-0 text-center px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider w-20 z-10">Absent</th>
-                                <th className="sticky top-0 text-center px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider w-16 z-10">Late</th>
-                                <th className="sticky top-0 text-center px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider w-24 z-10">Avg Work Hrs</th>
-                                <th className="sticky top-0 text-center px-3 py-2.5 font-bold text-slate-400 text-[10px] uppercase tracking-wider w-24 z-10">Avg Lunch Time</th>
+                        <thead>
+                            <tr className="border-b border-neutral-200 bg-white">
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-12">#</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] min-w-24">Month/Year</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] min-w-24">Employee Id</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] min-w-40">Employee Name</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] min-w-24">Store</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] min-w-20">Device ID</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] min-w-28">Serial No</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-20">Present</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-20">Absent</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-16">Late</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-24">Avg Work Hrs</th>
+                                <th className="text-center px-3 py-2.5 font-medium text-neutral-400 text-[11px] w-24">Avg Lunch Time</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className="divide-y divide-neutral-100">
                             {loading ? (
                                 <tr>
                                     <td colSpan="12" className="text-center py-12">
-                                        <div className="flex flex-col items-center justify-center gap-2 text-slate-400 text-xs">
-                                            <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin"></div>
+                                        <div className="flex flex-col items-center justify-center gap-2 text-neutral-500 text-xs">
+                                            <div className="w-6 h-6 border-2 border-neutral-200 border-t-neutral-900 rounded-full animate-spin"></div>
                                             Loading monthly attendance records...
                                         </div>
                                     </td>
@@ -489,10 +606,10 @@ const AttendanceMonthly = () => {
                             ) : error ? (
                                 <tr>
                                     <td colSpan="12" className="text-center py-10">
-                                        <p className="text-rose-400 text-xs mb-2 font-medium">{error}</p>
+                                        <p className="text-rose-600 text-xs mb-2 font-medium">{error}</p>
                                         <button
                                             onClick={() => fetchAttendanceData()}
-                                            className="px-3 py-1.5 btn-primary rounded-xl text-white text-xs font-bold"
+                                            className="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 rounded-lg text-white text-xs font-medium cursor-pointer"
                                         >
                                             Retry
                                         </button>
@@ -500,67 +617,54 @@ const AttendanceMonthly = () => {
                                 </tr>
                             ) : paginatedData.length > 0 ? (
                                 paginatedData.map((item, index) => {
-                                    const isInEmployeesTable = isEmployeeInTable(item.employeeCode);
                                     const actualIndex = (activePage - 1) * pageSize + index;
                                     const employeeProfile = employeesData.find(e => e.employee_id === item.employeeCode || e.id === item.employeeCode);
                                     const candidatePhoto = employeeProfile?.candidate_photo;
                                     return (
                                         <tr
                                             key={index}
-                                            className={`transition-colors hover:bg-violet-500/10 ${item.isRemaining
-                                                    ? 'bg-sky-500/5'
-                                                    : isInEmployeesTable
-                                                        ? 'bg-emerald-500/5'
-                                                        : 'bg-rose-500/5'
-                                                }`}
+                                            className="transition-colors hover:bg-neutral-50"
                                         >
-                                            <td className="px-3 py-2 text-[10px] font-mono text-slate-500">{actualIndex + 1}</td>
-                                            <td className="px-3 py-2 text-[10px] font-bold text-slate-300">{item.month} {item.year}</td>
-                                            <td className="px-3 py-2 text-[10px] font-mono font-semibold" style={{ color: '#cbd5e1' }}>{item.employeeCode}</td>
+                                            <td className="px-3 py-2 text-center text-[11px] font-mono text-neutral-400">{actualIndex + 1}</td>
+                                            <td className="px-3 py-2 text-center text-[11px] font-medium text-neutral-600">{item.month} {item.year}</td>
+                                            <td className="px-3 py-2 text-center text-[11px] font-mono font-medium text-neutral-600">{item.employeeCode}</td>
                                             <td className="px-3 py-2">
-                                                <div className="flex items-center gap-2">
+                                                <div className="flex items-center justify-center gap-2">
                                                     {candidatePhoto ? (
                                                         <img
                                                             src={candidatePhoto}
                                                             alt={item.employeeName}
-                                                            className="w-6 h-6 rounded-full object-cover border border-violet-500/30 flex-shrink-0 avatar-ring"
+                                                            className="w-6 h-6 rounded-full object-cover border border-neutral-200 flex-shrink-0"
                                                         />
                                                     ) : (
-                                                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 bg-gradient-to-br from-indigo-500 to-violet-600 text-white avatar-ring`}>
-                                                            {item.employeeName?.charAt(0) || '?'}
+                                                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold flex-shrink-0 ${getAvatarColor(item.employeeName)}`}>
+                                                            {item.employeeName?.charAt(0).toUpperCase() || '?'}
                                                         </div>
                                                     )}
-                                                    <div>
-                                                        <span className="text-[11px] font-bold block" style={{ color: '#ffffff' }}>{item.employeeName}</span>
-                                                        {isInEmployeesTable ? (
-                                                            <span className="text-[8px] text-emerald-400 font-bold block">✓ Matched</span>
-                                                        ) : (
-                                                            <span className="text-[8px] text-amber-400 font-bold block">⚠️ Unmatched</span>
-                                                        )}
-                                                    </div>
+                                                    <span className="text-xs font-semibold text-neutral-900 truncate max-w-[140px]">{item.employeeName}</span>
                                                 </div>
                                             </td>
 
-                                            <td className="px-3 py-2 text-[10px] text-slate-400">{item.storeName || '-'}</td>
-                                            <td className="px-3 py-2 text-[10px] font-mono text-slate-500">{item.deviceId || '-'}</td>
-                                            <td className="px-3 py-2 text-[10px] font-mono text-slate-500">{item.serialNo || '-'}</td>
+                                            <td className="px-3 py-2 text-center text-[11px] text-neutral-600">{item.storeName || '-'}</td>
+                                            <td className="px-3 py-2 text-center text-[11px] font-mono text-neutral-500">{item.deviceId || '-'}</td>
+                                            <td className="px-3 py-2 text-center text-[11px] font-mono text-neutral-500">{item.serialNo || '-'}</td>
                                             <td className="px-3 py-2 text-center">
-                                                <span className="inline-flex px-2 py-0.5 bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 rounded-full text-[10px] font-bold">
+                                                <span className="inline-flex px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full text-[10px] font-semibold">
                                                     {item.presentDays}
                                                 </span>
                                             </td>
                                             <td className="px-3 py-2 text-center">
-                                                <span className="inline-flex px-2 py-0.5 bg-rose-500/20 border border-rose-500/30 text-rose-300 rounded-full text-[10px] font-bold">
+                                                <span className="inline-flex px-2 py-0.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-full text-[10px] font-semibold">
                                                     {item.absentDays}
                                                 </span>
                                             </td>
-                                            <td className="px-3 py-2 text-center text-[10px] text-orange-300 font-bold">
+                                            <td className="px-3 py-2 text-center text-[11px] text-amber-600 font-semibold">
                                                 {item.lateDays > 0 ? `${item.lateDays}d` : '-'}
                                             </td>
-                                            <td className="px-3 py-2 text-center text-[10px] font-bold text-slate-200">
+                                            <td className="px-3 py-2 text-center text-[11px] font-medium text-neutral-800">
                                                 {formatSecsToHrsMins(item.presentDays > 0 ? (item.totalWorkSecs || 0) / item.presentDays : 0)}
                                             </td>
-                                            <td className="px-3 py-2 text-center text-[10px] font-bold text-sky-400">
+                                            <td className="px-3 py-2 text-center text-[11px] font-medium text-neutral-600">
                                                 {formatSecsToHrsMins(item.presentDays > 0 ? (item.totalLunchSecs || 0) / item.presentDays : 0)}
                                             </td>
                                         </tr>
@@ -569,10 +673,10 @@ const AttendanceMonthly = () => {
                             ) : (
                                 <tr>
                                     <td colSpan="12" className="text-center py-12">
-                                        <div className="flex flex-col items-center justify-center text-slate-500">
-                                            <Search size={28} className="mb-2 text-slate-600" />
-                                            <p className="text-xs font-semibold text-slate-400">No monthly attendance records found</p>
-                                            <p className="text-[10px] text-slate-600 mt-0.5">Adjust search criteria or date filters</p>
+                                        <div className="flex flex-col items-center justify-center text-neutral-400">
+                                            <Search size={26} className="mb-2 text-neutral-300" />
+                                            <p className="text-xs font-medium text-neutral-600">No monthly attendance records found</p>
+                                            <p className="text-[11px] text-neutral-400 mt-0.5">Adjust search criteria or date filters</p>
                                         </div>
                                     </td>
                                 </tr>
@@ -581,15 +685,15 @@ const AttendanceMonthly = () => {
                     </table>
                 </div>
                 {totalPages > 1 && (
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-violet-500/15 text-xs">
-                        <div className="text-slate-500">
-                            Showing <span className="font-semibold text-slate-300">{(activePage - 1) * pageSize + 1}</span> to <span className="font-semibold text-slate-300">{Math.min(activePage * pageSize, filteredData.length)}</span> of <span className="font-semibold text-violet-300">{filteredData.length}</span> employees
+                    <div className="flex items-center justify-between px-4 py-2.5 border-t border-neutral-100 text-xs">
+                        <div className="text-neutral-500">
+                            Showing <span className="font-semibold text-neutral-900">{(activePage - 1) * pageSize + 1}</span> to <span className="font-semibold text-neutral-900">{Math.min(activePage * pageSize, filteredData.length)}</span> of <span className="font-semibold text-neutral-900">{filteredData.length}</span> employees
                         </div>
                         <div className="flex items-center gap-1.5">
                             <button
                                 disabled={activePage === 1}
                                 onClick={() => setCurrentPage(activePage - 1)}
-                                className="px-2.5 py-1.5 btn-secondary rounded-lg text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
+                                className="px-2.5 py-1 border border-neutral-200 bg-white hover:bg-neutral-50 rounded-md text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
                             >
                                 Previous
                             </button>
@@ -600,12 +704,12 @@ const AttendanceMonthly = () => {
                                         const showEllipsis = index > 0 && page - arr[index - 1] > 1;
                                         return (
                                             <React.Fragment key={page}>
-                                                {showEllipsis && <span className="text-slate-600 px-1">...</span>}
+                                                {showEllipsis && <span className="text-neutral-400 px-1">...</span>}
                                                 <button
                                                     onClick={() => setCurrentPage(page)}
-                                                    className={`w-7 h-7 flex items-center justify-center font-bold rounded-lg transition-colors text-xs cursor-pointer ${activePage === page
-                                                            ? 'bg-violet-500/30 text-violet-300 border border-violet-500/50'
-                                                            : 'btn-secondary text-slate-400 hover:text-white'
+                                                    className={`w-7 h-7 flex items-center justify-center font-medium rounded-md transition-colors text-xs cursor-pointer ${activePage === page
+                                                            ? 'bg-neutral-900 text-white'
+                                                            : 'text-neutral-600 hover:bg-neutral-100'
                                                         }`}
                                                 >
                                                     {page}
@@ -617,7 +721,7 @@ const AttendanceMonthly = () => {
                             <button
                                 disabled={activePage === totalPages}
                                 onClick={() => setCurrentPage(activePage + 1)}
-                                className="px-2.5 py-1.5 btn-secondary rounded-lg text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
+                                className="px-2.5 py-1 border border-neutral-200 bg-white hover:bg-neutral-50 rounded-md text-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-medium text-xs cursor-pointer"
                             >
                                 Next
                             </button>
