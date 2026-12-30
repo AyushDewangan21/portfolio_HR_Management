@@ -108,68 +108,76 @@ export default function Login({ onLogin }) {
     }
 
     return (
-        <div className="min-h-screen w-full flex items-center justify-center bg-white p-4 relative overflow-hidden text-slate-900 font-sans">
+        <div className="min-h-screen w-full flex items-center justify-center bg-white p-6 relative overflow-hidden text-neutral-900 font-sans">
             {/* Main Content */}
-            <div className={`w-full max-w-md relative z-10 transition-all duration-500 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+            <div className="w-full max-w-sm relative z-10">
                 {/* Logo/Brand Section */}
-                <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600 text-white mb-4 font-bold text-base">
-                        HR
+                <div className="text-center mb-8 animate-card-1">
+                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-neutral-900 text-white mb-3.5 font-bold text-xs tracking-tight animate-login-float">
+                        HRFM
                     </div>
-                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-1">
-                        HR Management
+                    <h1 className="text-2xl font-semibold text-neutral-900 tracking-tight mb-1">
+                        HRFMS
                     </h1>
-                    <p className="text-slate-500 text-xs font-medium">
-                        Streamline your workforce operations
+                    <p className="text-neutral-500 text-xs font-medium">
+                        Human Resource & Financial Management System
                     </p>
+                    <div className="inline-flex items-center gap-3 mt-3 animate-card-2">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neutral-100 text-[10px] font-medium text-neutral-600 transition-transform hover:-translate-y-0.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-neutral-900" />
+                            HRMS
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neutral-100 text-[10px] font-medium text-neutral-600 transition-transform hover:-translate-y-0.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            FMS
+                        </span>
+                    </div>
                 </div>
 
-                {/* Auth Card */}
-                <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white">
-                    {/* Tab Navigation */}
-                    <div className="flex border-b border-slate-200 bg-white">
+                {/* Borderless Auth Section */}
+                <div className="animate-card-3">
+                    {/* Tab Navigation with Sliding Indicator */}
+                    <div className="flex relative mb-6 bg-neutral-100/80 p-1 rounded-full">
                         <button
                             onClick={() => {
                                 setActiveTab('login')
                                 setPassword('')
                             }}
-                            className={`flex-1 py-3.5 text-xs font-semibold transition-colors cursor-pointer relative ${activeTab === 'login'
-                                ? 'text-indigo-600 bg-white'
-                                : 'text-slate-500 hover:text-slate-800 bg-slate-50/50'
+                            className={`flex-1 py-2 text-xs font-semibold transition-colors cursor-pointer relative z-10 rounded-full ${activeTab === 'login'
+                                ? 'text-neutral-900'
+                                : 'text-neutral-500 hover:text-neutral-800'
                                 }`}
                         >
                             <div className="flex items-center justify-center gap-1.5">
                                 <LogIn size={14} />
                                 Sign In
                             </div>
-                            {activeTab === 'login' && (
-                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600" />
-                            )}
                         </button>
                         <button
                             onClick={() => {
                                 setActiveTab('register')
                                 setPassword('')
                             }}
-                            className={`flex-1 py-3.5 text-xs font-semibold transition-colors cursor-pointer relative ${activeTab === 'register'
-                                ? 'text-indigo-600 bg-white'
-                                : 'text-slate-500 hover:text-slate-800 bg-slate-50/50'
+                            className={`flex-1 py-2 text-xs font-semibold transition-colors cursor-pointer relative z-10 rounded-full ${activeTab === 'register'
+                                ? 'text-neutral-900'
+                                : 'text-neutral-500 hover:text-neutral-800'
                                 }`}
                         >
                             <div className="flex items-center justify-center gap-1.5">
                                 <UserPlus size={14} />
                                 Register
                             </div>
-                            {activeTab === 'register' && (
-                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600" />
-                            )}
                         </button>
+                        <div
+                            className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-white rounded-full transition-transform duration-300 ease-out"
+                            style={{ transform: activeTab === 'register' ? 'translateX(100%)' : 'translateX(0%)' }}
+                        />
                     </div>
 
                     {/* Form Content */}
-                    <div className="p-6">
+                    <div>
                         {activeTab === 'login' ? (
-                            <form onSubmit={handleLoginSubmit} className="space-y-4">
+                            <form key="login-form" onSubmit={handleLoginSubmit} className="space-y-4 animate-tab-enter">
                                 <div className="space-y-1.5">
                                     <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                                         Email Address
@@ -181,7 +189,7 @@ export default function Login({ onLogin }) {
                                             required
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
+                                            className="w-full pl-9 pr-3 py-2.5 border-0 rounded-xl focus:outline-none focus:ring-0 text-xs bg-neutral-100/80 focus:bg-neutral-100 text-neutral-900 placeholder-neutral-400 transition-colors"
                                             placeholder="name@company.com"
                                         />
                                     </div>
@@ -198,7 +206,7 @@ export default function Login({ onLogin }) {
                                             required
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
-                                            className="w-full pl-9 pr-10 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
+                                            className="w-full pl-9 pr-10 py-2.5 border-0 rounded-xl focus:outline-none focus:ring-0 text-xs bg-neutral-100/80 focus:bg-neutral-100 text-neutral-900 placeholder-neutral-400 transition-colors"
                                             placeholder="••••••••"
                                         />
                                         <button
@@ -214,14 +222,14 @@ export default function Login({ onLogin }) {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full py-2.5 rounded-lg font-semibold text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 mt-5 cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white"
+                                    className="w-full py-2.5 rounded-full font-semibold text-xs transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 mt-5 cursor-pointer bg-neutral-900 hover:bg-neutral-800 text-white group"
                                 >
                                     {loading ? (
                                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                                     ) : (
                                         <>
-                                            Sign In
-                                            <ArrowRight size={14} />
+                                            Sign In to HRFMS
+                                            <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
                                         </>
                                     )}
                                 </button>
@@ -233,14 +241,14 @@ export default function Login({ onLogin }) {
                                         setPassword('123456')
                                         toast.success('Demo admin credentials filled!')
                                     }}
-                                    className="w-full py-2 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer mt-2"
+                                    className="w-full py-2.5 px-3 rounded-full border-0 bg-neutral-100/80 hover:bg-neutral-200/70 active:scale-[0.98] text-neutral-700 text-[11px] font-medium transition-all flex items-center justify-center gap-1.5 cursor-pointer mt-2"
                                 >
-                                    <Sparkles size={12} className="text-indigo-600" />
+                                    <Sparkles size={12} className="text-emerald-600" />
                                     Quick Demo Access
                                 </button>
                             </form>
                         ) : (
-                            <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                            <form key="register-form" onSubmit={handleRegisterSubmit} className="space-y-4 animate-tab-enter">
                                 <div className="space-y-1.5">
                                     <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                                         Full Name
@@ -252,7 +260,7 @@ export default function Login({ onLogin }) {
                                             required
                                             value={name}
                                             onChange={(e) => setName(e.target.value)}
-                                            className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
+                                            className="w-full pl-9 pr-3 py-2.5 border-0 rounded-xl focus:outline-none focus:ring-0 text-xs bg-neutral-100/80 focus:bg-neutral-100 text-neutral-900 placeholder-neutral-400 transition-colors"
                                             placeholder="John Doe"
                                         />
                                     </div>
@@ -269,7 +277,7 @@ export default function Login({ onLogin }) {
                                             required
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
+                                            className="w-full pl-9 pr-3 py-2.5 border-0 rounded-xl focus:outline-none focus:ring-0 text-xs bg-neutral-100/80 focus:bg-neutral-100 text-neutral-900 placeholder-neutral-400 transition-colors"
                                             placeholder="name@company.com"
                                         />
                                     </div>
@@ -286,7 +294,7 @@ export default function Login({ onLogin }) {
                                             required
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
-                                            className="w-full pl-9 pr-10 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs bg-white text-slate-900 placeholder-slate-400"
+                                            className="w-full pl-9 pr-10 py-2.5 border-0 rounded-xl focus:outline-none focus:ring-0 text-xs bg-neutral-100/80 focus:bg-neutral-100 text-neutral-900 placeholder-neutral-400 transition-colors"
                                             placeholder="Min. 6 characters"
                                         />
                                         <button
@@ -308,10 +316,11 @@ export default function Login({ onLogin }) {
                                         <select
                                             value={role}
                                             onChange={(e) => setRole(e.target.value)}
-                                            className="w-full pl-9 pr-8 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-600 text-xs appearance-none bg-white text-slate-900 cursor-pointer"
+                                            className="w-full pl-9 pr-8 py-2.5 border-0 rounded-xl focus:outline-none focus:ring-0 text-xs appearance-none bg-neutral-100/80 focus:bg-neutral-100 text-neutral-900 cursor-pointer transition-colors"
                                         >
-                                            <option value="user">Employee (User)</option>
-                                            <option value="admin">HR Manager (Admin)</option>
+                                            <option value="user">Employee / Staff (User)</option>
+                                            <option value="finance">Finance Analyst (FMS)</option>
+                                            <option value="admin">HR & Finance Manager (Admin)</option>
                                         </select>
                                         <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10" />
                                     </div>
@@ -320,7 +329,7 @@ export default function Login({ onLogin }) {
                                 <button
                                     type="submit"
                                     disabled={loading}
-                                    className="w-full py-2.5 rounded-lg font-semibold text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 mt-5 cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white"
+                                    className="w-full py-2.5 rounded-full font-semibold text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 mt-5 cursor-pointer bg-neutral-900 hover:bg-neutral-800 text-white"
                                 >
                                     {loading ? (
                                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -337,11 +346,11 @@ export default function Login({ onLogin }) {
                 </div>
 
                 {/* Footer */}
-                <div className="text-center mt-6">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200">
+                <div className="text-center mt-6 animate-card-4">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-100/70">
                         <Fingerprint size={12} className="text-slate-400" />
-                        <p className="text-[11px] text-slate-500 font-medium">
-                            Secure Access Portal
+                        <p className="text-[11px] text-neutral-500 font-medium">
+                            HRFMS Secure Access Portal
                         </p>
                     </div>
                 </div>

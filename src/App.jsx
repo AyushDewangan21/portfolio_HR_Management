@@ -19,6 +19,21 @@ import PublicRegister from './pages/PublicRegister'
 import JoiningCompany from './pages/JoiningCompany'
 import Roaster from './pages/Roaster'
 import { ThemeProvider } from './context/ThemeContext'
+import FMSDashboard from './pages/fms/FMSDashboard'
+import FMSAccounts from './pages/fms/FMSAccounts'
+import FMSLedger from './pages/fms/FMSLedger'
+import FMSJournal from './pages/fms/FMSJournal'
+import FMSInvoices from './pages/fms/FMSInvoices'
+import FMSCustomers from './pages/fms/FMSCustomers'
+import FMSExpenses from './pages/fms/FMSExpenses'
+import FMSVendors from './pages/fms/FMSVendors'
+import FMSBanking from './pages/fms/FMSBanking'
+import FMSReconciliation from './pages/fms/FMSReconciliation'
+import FMSCashManagement from './pages/fms/FMSCashManagement'
+import FMSBudgets from './pages/fms/FMSBudgets'
+import FMSTaxManagement from './pages/fms/FMSTaxManagement'
+import FMSReports from './pages/fms/FMSReports'
+import FMSSettings from './pages/fms/FMSSettings'
 
 function MainContent({ collapsed, setCollapsed, user, handleLogout }) {
   const location = useLocation()
@@ -39,7 +54,7 @@ function MainContent({ collapsed, setCollapsed, user, handleLogout }) {
           collapsed ? 'lg:ml-20' : 'lg:ml-56'
         }`}
       >
-        <main className="flex-1 overflow-auto min-w-0 scrollbar-thin bg-white">
+        <main className="flex-1 overflow-auto min-w-0 scrollbar-thin bg-[#f8f9fa]">
           <div key={location.pathname} className="animate-page-enter min-h-full">
             <Routes>
               <Route path="/" element={<Dashboard />} />
@@ -60,6 +75,22 @@ function MainContent({ collapsed, setCollapsed, user, handleLogout }) {
               <Route path="/misreport" element={<MisReport />} />
               <Route path="/admin-advance" element={<AdminAdvance />} />
               <Route path="/roaster" element={<Roaster />} />
+              <Route path="/fms" element={<Navigate to="/fms/dashboard" replace />} />
+              <Route path="/fms/dashboard" element={<FMSDashboard />} />
+              <Route path="/fms/accounts" element={<FMSAccounts />} />
+              <Route path="/fms/ledger" element={<FMSLedger />} />
+              <Route path="/fms/journal" element={<FMSJournal />} />
+              <Route path="/fms/invoices" element={<FMSInvoices />} />
+              <Route path="/fms/customers" element={<FMSCustomers />} />
+              <Route path="/fms/expenses" element={<FMSExpenses />} />
+              <Route path="/fms/vendors" element={<FMSVendors />} />
+              <Route path="/fms/banking" element={<FMSBanking />} />
+              <Route path="/fms/reconciliation" element={<FMSReconciliation />} />
+              <Route path="/fms/cash" element={<FMSCashManagement />} />
+              <Route path="/fms/budgets" element={<FMSBudgets />} />
+              <Route path="/fms/tax" element={<FMSTaxManagement />} />
+              <Route path="/fms/reports" element={<FMSReports />} />
+              <Route path="/fms/settings" element={<FMSSettings />} />
             </Routes>
           </div>
         </main>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import {
     Users, UserCheck, Clock, UserX, Calendar, AlertCircle,
     Search, MoreVertical, TrendingUp, BarChart2, ChevronLeft, ChevronRight, RefreshCw
@@ -57,8 +58,21 @@ export default function Dashboard() {
         title: '',
         subtitle: '',
         employees: [],
-        type: 'Present'
+        type: 'Present',
+        originDx: 0,
+        originDy: 0
     })
+    const [pieFilter, setPieFilter] = useState('ALL')
+    const [hoveredPieSlice, setHoveredPieSlice] = useState(null)
+
+    useEffect(() => {
+        if (!detailModal.isOpen) return
+        const prevOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        return () => {
+            document.body.style.overflow = prevOverflow
+        }
+    }, [detailModal.isOpen])
 
     useEffect(() => {
         fetchEmployees()
@@ -242,7 +256,15 @@ export default function Dashboard() {
         }
     }
 
-    const handleCardClick = (type) => {
+    const handleCardClick = (type, event) => {
+        let originDx = 0
+        let originDy = 0
+        if (event?.currentTarget) {
+            const rect = event.currentTarget.getBoundingClientRect()
+            originDx = Math.round((rect.left + rect.width / 2) - window.innerWidth / 2)
+            originDy = Math.round((rect.top + rect.height / 2) - window.innerHeight / 2)
+        }
+
         let title = ''
         let subtitle = ''
         let employeesList = []
@@ -269,16 +291,25 @@ export default function Dashboard() {
                 subtitle = `Employees marked on half day for ${dateDisplay}`
                 employeesList = halfDayEmployeesList
                 break
+            case 'TotalPresent':
+                title = 'Attendance Overview'
+                subtitle = ``
+                employeesList = [...presentEmployeesList, ...lateEmployeesList, ...absentEmployeesList]
+                break
             default:
                 return
         }
 
+        setPieFilter('ALL')
+        setHoveredPieSlice(null)
         setDetailModal({
             isOpen: true,
             title,
             subtitle,
             employees: employeesList,
-            type
+            type,
+            originDx,
+            originDy
         })
     }
 
@@ -532,91 +563,7 @@ export default function Dashboard() {
     return (
         <div className="min-h-screen bg-[#f8f9fa] text-neutral-900">
             {/* Top Sub-header Bar (Open, borderless editorial bar) */}
-            <div className="bg-white px-4 lg:px-5 py-2 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-4 flex-wrap">
-                    {/* Open Date Stepper + Picker */}
-                    <div className="inline-flex items-center gap-1">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const d = new Date(selectedDate + 'T00:00:00')
-                                d.setDate(d.getDate() - 1)
-                                const yyyy = d.getFullYear()
-                                const mm = String(d.getMonth() + 1).padStart(2, '0')
-                                const dd = String(d.getDate()).padStart(2, '0')
-                                setSelectedDate(`${yyyy}-${mm}-${dd}`)
-                            }}
-                            className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
-                            title="Previous day"
-                        >
-                            <ChevronLeft size={14} />
-                        </button>
-
-                        <label className="relative px-2 py-1 rounded-md inline-flex items-center gap-2 text-xs font-medium text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer select-none">
-                            <Calendar size={14} className="text-neutral-400 shrink-0" />
-                            <span className="tabular-nums">
-                                {new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-IN', {
-                                    weekday: 'short',
-                                    day: '2-digit',
-                                    month: 'short',
-                                    year: 'numeric'
-                                })}
-                            </span>
-                            <input
-                                type="date"
-                                value={selectedDate}
-                                onChange={(e) => {
-                                    if (e.target.value) setSelectedDate(e.target.value)
-                                }}
-                                onClick={(e) => e.currentTarget.showPicker?.()}
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer border-0 p-0"
-                                aria-label="Select date"
-                            />
-                        </label>
-
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const d = new Date(selectedDate + 'T00:00:00')
-                                d.setDate(d.getDate() + 1)
-                                const yyyy = d.getFullYear()
-                                const mm = String(d.getMonth() + 1).padStart(2, '0')
-                                const dd = String(d.getDate()).padStart(2, '0')
-                                setSelectedDate(`${yyyy}-${mm}-${dd}`)
-                            }}
-                            className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
-                            title="Next day"
-                        >
-                            <ChevronRight size={14} />
-                        </button>
-                    </div>
-
-                    {selectedDate !== getTodayStr() ? (
-                        <button
-                            type="button"
-                            onClick={() => setSelectedDate(getTodayStr())}
-                            className="px-2 py-1 rounded-md hover:bg-neutral-100 text-xs font-medium text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer"
-                        >
-                            Today
-                        </button>
-                    ) : (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-600">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            Live Today
-                        </span>
-                    )}
-                </div>
-
-                <div className="flex items-center gap-3">
-                    <button
-                        onClick={refreshAttendance}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md hover:bg-neutral-100 text-xs font-medium text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer"
-                    >
-                        <RefreshCw size={13} className={loading ? 'animate-spin text-neutral-500' : 'text-neutral-400'} />
-                        Refresh
-                    </button>
-                </div>
-            </div>
+          
 
             {/* Loading State */}
             {loading ? (
@@ -639,7 +586,7 @@ export default function Dashboard() {
                                 <div className="flex items-center justify-between mb-3">
                                     <h2 className="text-[15px] font-semibold text-neutral-900 tracking-tight">Attendance</h2>
                                     <button
-                                        onClick={() => handleCardClick('Present')}
+                                        onClick={(e) => handleCardClick('Present', e)}
                                         className="p-1 rounded-md text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 cursor-pointer"
                                         title="View Attendance Details"
                                     >
@@ -650,7 +597,7 @@ export default function Dashboard() {
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                                     {/* Mini-KPI 1: Present Rate + 20 segmented bars */}
                                     <div
-                                        onClick={() => handleCardClick('Present')}
+                                        onClick={(e) => handleCardClick('Present', e)}
                                         className="cursor-pointer group rounded-lg p-1.5 -m-1.5 hover:bg-neutral-50 active:scale-[0.98] transition-all duration-150"
                                     >
                                         <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">
@@ -682,7 +629,7 @@ export default function Dashboard() {
 
                                     {/* Mini-KPI 2: On-Time Rate + gradient bar */}
                                     <div
-                                        onClick={() => handleCardClick('Late')}
+                                        onClick={(e) => handleCardClick('Late', e)}
                                         className="cursor-pointer group rounded-lg p-1.5 -m-1.5 hover:bg-neutral-50 active:scale-[0.98] transition-all duration-150"
                                     >
                                         <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">
@@ -715,7 +662,7 @@ export default function Dashboard() {
 
                                     {/* Mini-KPI 3: Total Present + Sparkline */}
                                     <div
-                                        onClick={() => handleCardClick('Half Day')}
+                                        onClick={(e) => handleCardClick('TotalPresent', e)}
                                         className="cursor-pointer group rounded-lg p-1.5 -m-1.5 hover:bg-neutral-50 active:scale-[0.98] transition-all duration-150"
                                     >
                                         <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">
@@ -875,7 +822,7 @@ export default function Dashboard() {
                             {/* 3-Column Summary Strip */}
                             <div className="grid grid-cols-3 border-b border-neutral-100 pb-3 mb-3">
                                 <div
-                                    onClick={() => handleCardClick('Present')}
+                                    onClick={(e) => handleCardClick('Present', e)}
                                     className="pr-3 border-r border-neutral-200 cursor-pointer hover:opacity-80"
                                 >
                                     <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Present</p>
@@ -883,7 +830,7 @@ export default function Dashboard() {
                                     <p className="text-[11px] text-neutral-400 mt-1 tabular-nums">{presentPct}%</p>
                                 </div>
                                 <div
-                                    onClick={() => handleCardClick('Late')}
+                                    onClick={(e) => handleCardClick('Late', e)}
                                     className="px-3 border-r border-neutral-200 cursor-pointer hover:opacity-80"
                                 >
                                     <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Late / Half</p>
@@ -891,7 +838,7 @@ export default function Dashboard() {
                                     <p className="text-[11px] text-neutral-400 mt-1 tabular-nums">{latePct}%</p>
                                 </div>
                                 <div
-                                    onClick={() => handleCardClick('Absent')}
+                                    onClick={(e) => handleCardClick('Absent', e)}
                                     className="pl-3 cursor-pointer hover:opacity-80"
                                 >
                                     <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 mb-1">Absent</p>
@@ -964,10 +911,11 @@ export default function Dashboard() {
                                             paginatedRows.map((emp, idx) => (
                                                 <tr
                                                     key={`${emp.employee_id || emp.id}-${idx}`}
-                                                    onClick={() => handleCardClick(
+                                                    onClick={(e) => handleCardClick(
                                                         emp.status === 'Late' ? 'Late' :
                                                         emp.status === 'Half Day' ? 'Half Day' :
-                                                        emp.status === 'Absent' ? 'Absent' : 'Present'
+                                                        emp.status === 'Absent' ? 'Absent' : 'Present',
+                                                        e
                                                     )}
                                                     className="hover:bg-neutral-50 cursor-pointer transition-colors"
                                                 >
@@ -1050,10 +998,17 @@ export default function Dashboard() {
             )}
 
             {/* Detailed Employees Modal */}
-            {detailModal.isOpen && (
-                <div className="fixed inset-0 bg-neutral-900/25 z-50 flex items-center justify-center p-4 animate-modal-backdrop" onClick={() => setDetailModal({ ...detailModal, isOpen: false })}>
+            {detailModal.isOpen && createPortal(
+                <div
+                    className="fixed inset-0 bg-neutral-900/25 z-50 flex items-center justify-center p-4 overflow-hidden animate-modal-backdrop"
+                    onClick={() => setDetailModal({ ...detailModal, isOpen: false })}
+                >
                     <div
-                        className="max-w-4xl w-full max-h-[80vh] rounded-xl overflow-hidden flex flex-col bg-white border border-neutral-200 text-neutral-900 animate-modal-panel"
+                        className="max-w-4xl w-full max-h-[80vh] rounded-xl overflow-hidden flex flex-col bg-white border border-neutral-200 text-neutral-900 animate-modal-from-origin"
+                        style={{
+                            '--origin-x': `${detailModal.originDx || 0}px`,
+                            '--origin-y': `${detailModal.originDy || 0}px`
+                        }}
                         onClick={e => e.stopPropagation()}
                     >
                         {/* Modal Header */}
@@ -1089,8 +1044,136 @@ export default function Dashboard() {
                         </div>
 
                         {/* Modal Body */}
-                        <div className="p-5 overflow-y-auto max-h-[60vh] flex-1 bg-white">
-                            {detailModal.employees.length === 0 ? (
+                        <div className="p-5 overflow-y-auto max-h-[60vh] flex-1 bg-white space-y-4">
+                            {detailModal.type === 'TotalPresent' && (() => {
+                                const pCount = presentEmployeesList.length
+                                const lCount = lateEmployeesList.length
+                                const aCount = absentEmployeesList.length
+                                const total = Math.max(1, pCount + lCount + aCount)
+
+                                const slices = [
+                                    { key: 'Present', label: 'Present', count: pCount, color: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-700', dotBg: 'bg-emerald-500' },
+                                    { key: 'Late', label: 'Late', count: lCount, color: '#f59e0b', badgeBg: 'bg-amber-50 text-amber-700', dotBg: 'bg-amber-500' },
+                                    { key: 'Absent', label: 'Absent', count: aCount, color: '#f43f5e', badgeBg: 'bg-rose-50 text-rose-700', dotBg: 'bg-rose-500' }
+                                ]
+
+                                let cumulativeAngle = -90
+                                const cx = 90
+                                const cy = 90
+                                const r = 74
+
+                                const describeWedge = (startDeg, endDeg) => {
+                                    const angleDiff = endDeg - startDeg
+                                    if (angleDiff >= 359.99) {
+                                        return `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`
+                                    }
+                                    const rad1 = (startDeg * Math.PI) / 180
+                                    const rad2 = (endDeg * Math.PI) / 180
+                                    const x1 = cx + r * Math.cos(rad1)
+                                    const y1 = cy + r * Math.sin(rad1)
+                                    const x2 = cx + r * Math.cos(rad2)
+                                    const y2 = cy + r * Math.sin(rad2)
+                                    const largeArc = angleDiff > 180 ? 1 : 0
+                                    return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`
+                                }
+
+                                const activeSlice = hoveredPieSlice
+                                    ? slices.find(s => s.key === hoveredPieSlice)
+                                    : null
+
+                                return (
+                                    <div className=" rounded-xl p-4 flex flex-col sm:flex-row items-center gap-6">
+                                        <div className="relative shrink-0">
+                                            <svg viewBox="0 0 180 180" className="w-40 h-40">
+                                                {slices.map((slice) => {
+                                                    if (slice.count === 0) return null
+                                                    const sweep = (slice.count / total) * 360
+                                                    const start = cumulativeAngle
+                                                    const end = cumulativeAngle + sweep
+                                                    cumulativeAngle = end
+                                                    const isSelected = pieFilter === slice.key
+                                                    const isHovered = hoveredPieSlice === slice.key
+                                                    return (
+                                                        <path
+                                                            key={slice.key}
+                                                            d={describeWedge(start, end)}
+                                                            fill={slice.color}
+                                                            stroke="#ffffff"
+                                                            strokeWidth="2"
+                                                            className="cursor-pointer transition-all duration-200"
+                                                            style={{
+                                                                transformOrigin: `${cx}px ${cy}px`,
+                                                                transform: isHovered || isSelected ? 'scale(1.04)' : 'scale(1)',
+                                                                opacity: pieFilter !== 'ALL' && !isSelected ? 0.45 : 1
+                                                            }}
+                                                            onMouseEnter={() => setHoveredPieSlice(slice.key)}
+                                                            onMouseLeave={() => setHoveredPieSlice(null)}
+                                                            onClick={() => setPieFilter(prev => prev === slice.key ? 'ALL' : slice.key)}
+                                                        />
+                                                    )
+                                                })}
+                                            </svg>
+                                        </div>
+
+                                        <div className="flex-1 w-full space-y-2.5">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <p className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">
+                                                        Attendance Distribution
+                                                    </p>
+                                                    <p className="text-xs font-semibold text-neutral-900 mt-0.5">
+                                                        {activeSlice
+                                                            ? `${activeSlice.label}: ${activeSlice.count} employees (${Math.round((activeSlice.count / total) * 100)}%)`
+                                                            : `${pCount + lCount} Present • ${aCount} Absent (${pCount + lCount + aCount} total)`}
+                                                    </p>
+                                                </div>
+                                                {pieFilter !== 'ALL' && (
+                                                    <button
+                                                        onClick={() => setPieFilter('ALL')}
+                                                        className="text-[11px] font-medium text-neutral-600 hover:text-neutral-900 px-2 py-0.5 rounded-md hover:bg-neutral-200/60 cursor-pointer"
+                                                    >
+                                                        Show All
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            <div className="grid grid-cols-3 gap-2">
+                                                {slices.map(slice => {
+                                                    const pct = Math.round((slice.count / total) * 100)
+                                                    const isSelected = pieFilter === slice.key
+                                                    return (
+                                                        <button
+                                                            key={slice.key}
+                                                            onClick={() => setPieFilter(prev => prev === slice.key ? 'ALL' : slice.key)}
+                                                            onMouseEnter={() => setHoveredPieSlice(slice.key)}
+                                                            onMouseLeave={() => setHoveredPieSlice(null)}
+                                                            className={`text-left p-2.5 rounded-lg border transition-all cursor-pointer ${
+                                                                isSelected
+                                                                    ? 'bg-white border-neutral-900'
+                                                                    : 'bg-white border-neutral-200 hover:border-neutral-300'
+                                                            }`}
+                                                        >
+                                                            <div className="flex items-center gap-1.5">
+                                                                <span className={`w-2 h-2 rounded-full ${slice.dotBg}`} />
+                                                                <span className="text-[10px] font-medium text-neutral-500">{slice.label}</span>
+                                                            </div>
+                                                            <div className="flex items-baseline justify-between mt-1">
+                                                                <span className="text-base font-semibold text-neutral-900 tabular-nums">{slice.count}</span>
+                                                                <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full tabular-nums ${slice.badgeBg}`}>{pct}%</span>
+                                                            </div>
+                                                        </button>
+                                                    )
+                                                })}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )
+                            })()}
+                            {(() => {
+                                const visibleModalEmployees = detailModal.type === 'TotalPresent' && pieFilter !== 'ALL'
+                                    ? detailModal.employees.filter(emp => (emp.status || 'Present') === pieFilter)
+                                    : detailModal.employees
+                                return visibleModalEmployees.length === 0 ? (
                                 <div className="text-center py-12">
                                     <div className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-3 border border-neutral-200 bg-neutral-50">
                                         <Users size={26} className="text-neutral-400" />
@@ -1112,7 +1195,7 @@ export default function Dashboard() {
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-neutral-200 bg-white">
-                                            {detailModal.employees.map((emp, index) => (
+                                            {visibleModalEmployees.map((emp, index) => (
                                                 <tr
                                                     key={emp.employee_id}
                                                     className="transition-colors hover:bg-neutral-50"
@@ -1175,7 +1258,8 @@ export default function Dashboard() {
                                         </tbody>
                                     </table>
                                 </div>
-                            )}
+                                )
+                            })()}
                         </div>
 
                         {/* Modal Footer */}
@@ -1188,7 +1272,8 @@ export default function Dashboard() {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     )

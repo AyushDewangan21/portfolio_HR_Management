@@ -197,6 +197,17 @@ body {
   }
 }
 
+@keyframes modalFromOrigin {
+  from {
+    opacity: 0;
+    transform: translate(var(--origin-x, 0px), var(--origin-y, 0px)) scale(0.28);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
 @keyframes growWidth {
   from {
     transform: scaleX(0);
@@ -242,7 +253,24 @@ body {
   animation: modalPanelIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.animate-modal-from-origin {
+  animation: modalFromOrigin 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .animate-grow-x {
   transform-origin: left center;
   animation: growWidth 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes loginFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-login-float {
+  animation: loginFloat 4s ease-in-out infinite;
 }
